@@ -22,8 +22,8 @@ class ErrorReplay:
         fresh, truth = sample(n, self.shape, self.feature, "mixed", self.generator, self.device)
         self.label_queries += n
         # Construct the gradient batch before admitting current fresh points to memory.
-        if self.points is not None:
-            replay_count = int(n * self.fraction)
+        replay_count = int(n * self.fraction)
+        if self.points is not None and replay_count > 0:
             index = torch.multinomial(self.weights, replay_count, replacement=True,
                                       generator=self.generator)
             order = torch.randperm(n, generator=self.generator, device=self.device)[:n - replay_count]

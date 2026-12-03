@@ -1,0 +1,2106 @@
+{
+  "neural_geometry/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0000-__init__.py",
+    "sha256": "59c5ed4664862b6c08b14d7f40c8fc307feceaff848ff73bb569d8d8f66cfa30"
+  },
+  "neural_geometry/compact_field.py": {
+    "release_path": "integration/package-smoke/evidence/0001-compact_field.py",
+    "sha256": "2bae7dc7a2929a3272179023de3806186b5318db998b9a5f6451f689a371e1bb"
+  },
+  "neural_geometry/compact_field_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0002-compact_field_v2.py",
+    "sha256": "d8810cb9616b2da23b3b72039edfb0e2cce527cab1dea06d021a327e13bcded5"
+  },
+  "neural_geometry/compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0003-compact_field_v3.py",
+    "sha256": "bcdb95adac43bca4accf349783252ebdd82817035ec1a5a3809841c039ce657a"
+  },
+  "neural_geometry/compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0004-compact_field_v4.py",
+    "sha256": "8f1b4fb66c355ed27e3aeab4ef638709603452ac6e05762b0e16125b4ed85766"
+  },
+  "neural_geometry/metrics.py": {
+    "release_path": "integration/package-smoke/evidence/0005-metrics.py",
+    "sha256": "1537f87e2828d2e23a28413f18afb47227ff6d3c93e78980ce02478d1077d03f"
+  },
+  "neural_geometry/models.py": {
+    "release_path": "integration/package-smoke/evidence/0006-models.py",
+    "sha256": "127be4fdcb345448c764b6c9897b81617c1433a72c8d249826a1b0d388ef02b9"
+  },
+  "neural_geometry/streamed_native_field.py": {
+    "release_path": "integration/package-smoke/evidence/0007-streamed_native_field.py",
+    "sha256": "0cc915e6ddf873997148be6c9992c7442900a9df0185de3a325bdc6cd2807d8b"
+  },
+  "neural_geometry_scale/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0008-__init__.py",
+    "sha256": "97375066330634069181753103bee5ffe96b00295ff2f4e861b14423c2cb96c0"
+  },
+  "neural_geometry_scale/evaluation.py": {
+    "release_path": "integration/package-smoke/evidence/0009-evaluation.py",
+    "sha256": "e4df239b9810581d3cc19ec8a3e031f79357c5e5d678936c4f1659e0d1bfbf83"
+  },
+  "neural_geometry_scale/geometry.py": {
+    "release_path": "integration/package-smoke/evidence/0010-geometry.py",
+    "sha256": "44a0771ccbafc90bc6647e0db620d0db4e22a664df1899f0a0d5ee0854e87d3f"
+  },
+  "neural_geometry_scale/study.py": {
+    "release_path": "integration/package-smoke/evidence/0011-study.py",
+    "sha256": "76de265f6bf57396709dd656d2a29c616bf93e4b20ef82ad58ebe25cfbd919b0"
+  },
+  "pyproject.toml": {
+    "release_path": "integration/package-smoke/evidence/0012-pyproject.toml",
+    "sha256": "338ea33b700cad7e2458d3dd35236e487c0b002ce412a9d18bdbb47c20f3ebb5"
+  },
+  "release_tools/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0013-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "release_tools/integrate_bounded_release_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0014-integrate_bounded_release_v3.py",
+    "sha256": "88d0840a89e4984121ef6e7df85af792463c7f6045c06fda8a48d87e1d4ac7b9"
+  },
+  "release_tools/package_replay_smoke_config_v1.json": {
+    "release_path": "integration/package-smoke/evidence/0015-package_replay_smoke_config_v1.json",
+    "sha256": "d29486dcf6e3156a50857a25b0e510eb1f09d84a35baf552bbaa74db89829bf3"
+  },
+  "release_tools/package_replay_smoke_config_v2.json": {
+    "release_path": "integration/package-smoke/evidence/0016-package_replay_smoke_config_v2.json",
+    "sha256": "212e62094dec4eb3bd1349718e12127e69c2118e76c7d06e114f8c073ecb3a0d"
+  },
+  "release_tools/package_replay_smoke_config_v3.json": {
+    "release_path": "integration/package-smoke/evidence/0017-package_replay_smoke_config_v3.json",
+    "sha256": "6041162a594aa24aed8e0b128750a43ee99f204b5a7355826626428e3745601f"
+  },
+  "release_tools/package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0018-package_replay_smoke_v1.py",
+    "sha256": "143446da4c328b5babcd39804b99b892870eb1601e5a8f737a9d874910d55b8e"
+  },
+  "release_tools/package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0019-package_replay_smoke_v2.py",
+    "sha256": "d87a16675533db62265f0cd9986583dd7935b39e96666b1f77083b2f11df37ff"
+  },
+  "release_tools/package_replay_smoke_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0020-package_replay_smoke_v3.py",
+    "sha256": "a95084f452451ae6f8158971d90abc0251f3c0a454f8c2b40b8d185c2cfbde5d"
+  },
+  "release_tools/test_package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0021-test_package_replay_smoke_v1.py",
+    "sha256": "4ca86146218d74a6781231e35c07d12bc9f076e0cf2d628b0b620e6aff8de65b"
+  },
+  "release_tools/test_package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0022-test_package_replay_smoke_v2.py",
+    "sha256": "1b39dac61c00c0a95a6453e89876d89163ad749e2287663da1f8fde0a52d7376"
+  },
+  "release_tools/test_package_replay_smoke_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0023-test_package_replay_smoke_v3.py",
+    "sha256": "a812aa8de06638e34954738c2a7153d22880255798d1f362af8d699444f019b7"
+  },
+  "requirements-windows-cu126.txt": {
+    "release_path": "integration/package-smoke/evidence/0024-requirements-windows-cu126.txt",
+    "sha256": "a52cb62d2d7f65bbf826813478a99f3447f0f677d85f51d71425f8c87283040b"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/protocol.json": {
+    "release_path": "integration/package-smoke/evidence/0025-protocol.json",
+    "sha256": "814c2811d54edab6c77a253a74456bf038d37430d56bfd8858e3119c71f6624c"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/protocol.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0026-protocol.json.sha256",
+    "sha256": "adce8cbd26dfb63cf13a3ce091e86b72aa1b7a0d0125de01fd0608f8e4bc13d5"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0027-__init__.py",
+    "sha256": "59c5ed4664862b6c08b14d7f40c8fc307feceaff848ff73bb569d8d8f66cfa30"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry/compact_field.py": {
+    "release_path": "integration/package-smoke/evidence/0028-compact_field.py",
+    "sha256": "2bae7dc7a2929a3272179023de3806186b5318db998b9a5f6451f689a371e1bb"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry/compact_field_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0029-compact_field_v2.py",
+    "sha256": "d8810cb9616b2da23b3b72039edfb0e2cce527cab1dea06d021a327e13bcded5"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry/compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0030-compact_field_v3.py",
+    "sha256": "bcdb95adac43bca4accf349783252ebdd82817035ec1a5a3809841c039ce657a"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry/compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0031-compact_field_v4.py",
+    "sha256": "8f1b4fb66c355ed27e3aeab4ef638709603452ac6e05762b0e16125b4ed85766"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry/metrics.py": {
+    "release_path": "integration/package-smoke/evidence/0032-metrics.py",
+    "sha256": "1537f87e2828d2e23a28413f18afb47227ff6d3c93e78980ce02478d1077d03f"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry/models.py": {
+    "release_path": "integration/package-smoke/evidence/0033-models.py",
+    "sha256": "127be4fdcb345448c764b6c9897b81617c1433a72c8d249826a1b0d388ef02b9"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry/streamed_native_field.py": {
+    "release_path": "integration/package-smoke/evidence/0034-streamed_native_field.py",
+    "sha256": "0cc915e6ddf873997148be6c9992c7442900a9df0185de3a325bdc6cd2807d8b"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry_scale/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0035-__init__.py",
+    "sha256": "97375066330634069181753103bee5ffe96b00295ff2f4e861b14423c2cb96c0"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry_scale/evaluation.py": {
+    "release_path": "integration/package-smoke/evidence/0036-evaluation.py",
+    "sha256": "e4df239b9810581d3cc19ec8a3e031f79357c5e5d678936c4f1659e0d1bfbf83"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry_scale/geometry.py": {
+    "release_path": "integration/package-smoke/evidence/0037-geometry.py",
+    "sha256": "44a0771ccbafc90bc6647e0db620d0db4e22a664df1899f0a0d5ee0854e87d3f"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/neural_geometry_scale/study.py": {
+    "release_path": "integration/package-smoke/evidence/0038-study.py",
+    "sha256": "76de265f6bf57396709dd656d2a29c616bf93e4b20ef82ad58ebe25cfbd919b0"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/pyproject.toml": {
+    "release_path": "integration/package-smoke/evidence/0039-pyproject.toml",
+    "sha256": "338ea33b700cad7e2458d3dd35236e487c0b002ce412a9d18bdbb47c20f3ebb5"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/requirements-windows-cu126.txt": {
+    "release_path": "integration/package-smoke/evidence/0040-requirements-windows-cu126.txt",
+    "sha256": "a52cb62d2d7f65bbf826813478a99f3447f0f677d85f51d71425f8c87283040b"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/audit_compact_payload.py": {
+    "release_path": "integration/package-smoke/evidence/0041-audit_compact_payload.py",
+    "sha256": "fe018a5bc81e2b83b4d6fcc923ae2e4a0544ee0116cf3c847cc22e8d6e1ec8c6"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/compact_field_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0042-compact_field_campaign.py",
+    "sha256": "543af9152b0aa19a9f0e2731cf3779a144724a62f977b4a71b4b1048b4692776"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_check_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0043-cv_improvement_check_v1.py",
+    "sha256": "4b002b54a9ea9ec0b711f92fc833341a33c21c41982baebc97a57285d1b3bb54"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_check_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0044-cv_improvement_check_v2.py",
+    "sha256": "f3eee58eccbb23514bf5b36c07c3c8773afb57fb5e9472c78979034f2c34d29c"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0045-cv_improvement_confirmation_v1.py",
+    "sha256": "0ac23c34a5f04cbf1eec7e8cef771a13af153cd19dae3573c206bcdc783ebd84"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0046-cv_improvement_confirmation_v2.py",
+    "sha256": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_crash_record_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0047-cv_improvement_crash_record_v1.py",
+    "sha256": "bc94b8a5e0f61599ed375d9cbde6019ced312420a5333b8821595b61fa3052f0"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_cycle01_spec_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0048-cv_improvement_cycle01_spec_v1.py",
+    "sha256": "6b0ef7d7319dc2289c5416665da7b71b86c8f73cb8ae3f0478df03f1c627e031"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0049-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0050-cv_improvement_development_v2.py",
+    "sha256": "3d4d5fdf33bbbf5e20772ac2bf52d1e8af8a807b5ca5f3ed2eb7aa14c5b4a18b"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0051-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0052-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_exposed_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0053-cv_improvement_exposed_v1.py",
+    "sha256": "5ad125a6c4fb61ecb2aef7a1bd296a8c891e4289f5604fac9740691d35b7e0ee"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_measure_independent_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0054-cv_improvement_measure_independent_v1.py",
+    "sha256": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0055-cv_improvement_phase_screen_v1.py",
+    "sha256": "234d0fc7a1875bce9ff3676ed084a57bd166d6315ebdb48ffd9fd745d9bee25f"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0056-cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "2cd41d15bbf109cefb02d7feb499934bf557859f982f107d4da64094d1310354"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0057-cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "4c558762a2587b2bac07dbb83cbfda1707f4109baccf4454687f89977c2f63ce"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_release_preflight_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0058-cv_improvement_release_preflight_v1.py",
+    "sha256": "cb549e1427d65bf61a91c6e04afc951ca32f67fa9988103bd58783d491ef7793"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_release_preflight_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0059-cv_improvement_release_preflight_v2.py",
+    "sha256": "e03f18a2007c9158ae771f87e411d201df92af77a37c49c0676fbd2b6bde9ce5"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0060-cv_improvement_release_v1.py",
+    "sha256": "5915013dff900b5b3b540d08e974ba5cdf0ff14fdbd02f5eaea1e2d7080ad9a8"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0061-cv_improvement_release_v2.py",
+    "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0062-cv_improvement_replay_v1.py",
+    "sha256": "e1ffe5b2c7111e43c64bf4082e17dafa67fb7f009fe92aa10f425a74efeea107"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_report_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0063-cv_improvement_report_screen_v1.py",
+    "sha256": "6a3e687a43c320c835a1ef6d0d50d90fd5a59213d249e014a8a8769dad2c085d"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0064-cv_improvement_resources_v1.py",
+    "sha256": "bd1a002695702d9902dfb40dff47881ceb20fd5e248f1f6a0c23d2e4b7fa9d2c"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0065-cv_improvement_resources_v2.py",
+    "sha256": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_status_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0066-cv_improvement_status_v1.py",
+    "sha256": "8f5239ca4aed8508c40fb493e1bd3580ab243afccb7f2e76f0d159134669ecb8"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/cv_improvement_training_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0067-cv_improvement_training_replay_v1.py",
+    "sha256": "1ecd345c0558122fb85a9385698ac45da686fccee869049fff92ef2389a1bf05"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/gap_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0068-gap_confirmation.py",
+    "sha256": "639ec483e3d5e5ad21d6c11d027f0cae57c7d6349258dbd1b96a6a3f4a3378fc"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/gap_density_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0069-gap_density_controls.py",
+    "sha256": "641065cac18d3dd69aa0c9afcb2ff2f747ee590119c93e395fc253002aabf22f"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/gap_lr_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0070-gap_lr_controls.py",
+    "sha256": "753c3065964fbbfe0c4c2cc420859d15aa8c56a6ef9e6dff8c5948c78d44e9c1"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/gap_reserved_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0071-gap_reserved_confirmation.py",
+    "sha256": "e82da6c91c4b5f72cf7e26d6cd1fa7e90a0b45c3e2e9c6cd370b3ca0dd846b24"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/gap_training_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0072-gap_training_controls.py",
+    "sha256": "13b3b7dab546ca5bf4a6edacd4a53376a2f66d3157e915610c7d0aa5394b2593"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/oracle_data_repair.py": {
+    "release_path": "integration/package-smoke/evidence/0073-oracle_data_repair.py",
+    "sha256": "005cf525c2f45fba9b149c3aff9549134079aacccccf6b7fee7735cd323591cf"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/recover_gap_confirmation_io.py": {
+    "release_path": "integration/package-smoke/evidence/0074-recover_gap_confirmation_io.py",
+    "sha256": "b897a24851fe1f5d24b576fb0f2222c81e1c86446810dd02e9fb7ce746b81d06"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/replay_compact_independent.py": {
+    "release_path": "integration/package-smoke/evidence/0075-replay_compact_independent.py",
+    "sha256": "96d342df409fdef5f5487d70a288038bb72e322ca1e56e4ead461a9a356ce1d8"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/thin_feature_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0076-thin_feature_campaign.py",
+    "sha256": "0875a1f20679c1fd27c31423c35c3ce1081667e23c24883a46c2b44e65ef0f69"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/three_direction_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0077-three_direction_campaign.py",
+    "sha256": "cfc03e24d67d16bbbf688bb2e4350b2319b68954e91ef304865e893bf89053a5"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/scripts/training_access_counter.py": {
+    "release_path": "integration/package-smoke/evidence/0078-training_access_counter.py",
+    "sha256": "9d01636091a621c68a73dbe399ae512a81b2113b49042c1b0143acd4d938edde"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0079-test_compact_field_v3.py",
+    "sha256": "cd0ca68e8ea5375ef76bc93fc880ad4f8f5ea1d665aef19e7ba8d2a415cc0a36"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0080-test_compact_field_v4.py",
+    "sha256": "b873adc70cee583a8647e38f45caca19970aa3e79ac2080d450294e24c536ecd"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0081-test_cv_improvement_confirmation_v1.py",
+    "sha256": "7f52c85b7c0c224264d1ceaa1c6423243655533cb61fdef2ae45205800025fc8"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0082-test_cv_improvement_confirmation_v2.py",
+    "sha256": "e10d24b8749625ccb3f85e222729e9924394eb0130dbeda513f370ec41bce296"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0083-test_cv_improvement_development_v2.py",
+    "sha256": "808bb0496bac8b7bcebdbb4e7f705049e5814d04a27f8a584e389820f1a6dcc2"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0084-test_cv_improvement_durable_io_v1.py",
+    "sha256": "e75078f981c788afb335a76900ebca1d01f9daaa3843e38f7f0389c7367f7fd4"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0085-test_cv_improvement_phase_screen_v1.py",
+    "sha256": "332e79cc48f4a9918e9802f449957d706e8a0fc4fc8db067468fb4fce8c361f2"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0086-test_cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "85c62b569b4b270b1ef8aed40088b4ed5cab85e1dfed45eaf98dd8ae04624096"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0087-test_cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "23b472b3c21c6506b187ff31ee2ca57c6224a8bae805414a435ce15b814fefc3"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0088-test_cv_improvement_release_v1.py",
+    "sha256": "78bb6809567075cb430536cba874abaa44266b01f53935864620dc4d866d060f"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0089-test_cv_improvement_release_v2.py",
+    "sha256": "58bf2edadb529da903d24213323757edff28886afb08fb0f338483ddfbe18442"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0090-test_cv_improvement_resources_v1.py",
+    "sha256": "c9940c20c1a8d635e3abbc1d332a7e5292b1d16ff45ca26892e9a64558112e21"
+  },
+  "results/cv-improvement-20261016/confirmation-v2/source/tests/test_cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0091-test_cv_improvement_resources_v2.py",
+    "sha256": "0e3def13171da3d2aace8ee43947f93a29df7499d82fe45a7053808880a29550"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/000-package-cpu-fixture-archive.log": {
+    "release_path": "integration/package-smoke/evidence/0092-000-package-cpu-fixture-archive.log",
+    "sha256": "4391e757c0ac3fad169c1becc8c86d620419affaad6eb7da0b08e78b800566a3"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/archive-result.json": {
+    "release_path": "integration/package-smoke/evidence/0093-archive-result.json",
+    "sha256": "ebe8bbe0653e3fdaf3776a9da626f1e67cb1ea45431d637f827375e86dfc8654"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/execution.json": {
+    "release_path": "integration/package-smoke/evidence/0094-execution.json",
+    "sha256": "f412e43b6fba06d8e9dfc122340eb71bed9504228816a7391c5455ccbe5afb1f"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/000-package-replay-cpu.log": {
+    "release_path": "integration/package-smoke/evidence/0095-000-package-replay-cpu.log",
+    "sha256": "c6eeffeac8d6629548866ef0f166556ea2b33339a35a2b73ce727b9423d57e6a"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/execution.json": {
+    "release_path": "integration/package-smoke/evidence/0096-execution.json",
+    "sha256": "4f51d7d395967ba60357712f57d34fbaae0839b9a3f701a2f5a13716be2d05be"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0097-manifest.json",
+    "sha256": "72b427f66c1816c9d6b11d20e86cac27bb2a40386f570bf1461b236bf550ba36"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/manifest.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0098-manifest.json.sha256",
+    "sha256": "28a3ec86fa502d7a41d98700dc1ae567ab0a6e3b604666b58c25ae6cc58cb52e"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0099-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/integrate_bounded_release_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0100-integrate_bounded_release_v3.py",
+    "sha256": "88d0840a89e4984121ef6e7df85af792463c7f6045c06fda8a48d87e1d4ac7b9"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/package_replay_smoke_config_v1.json": {
+    "release_path": "integration/package-smoke/evidence/0101-package_replay_smoke_config_v1.json",
+    "sha256": "d29486dcf6e3156a50857a25b0e510eb1f09d84a35baf552bbaa74db89829bf3"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0102-package_replay_smoke_v1.py",
+    "sha256": "143446da4c328b5babcd39804b99b892870eb1601e5a8f737a9d874910d55b8e"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/test_package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0103-test_package_replay_smoke_v1.py",
+    "sha256": "4ca86146218d74a6781231e35c07d12bc9f076e0cf2d628b0b620e6aff8de65b"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/source/scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0104-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/source/scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0105-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-batch01/source/scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0106-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-fixture-inventory-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0107-package-replay-cpu-fixture-inventory-v1.json",
+    "sha256": "79ba326c9fb66a3d4c38b92dc9c99ffe6e44df6ea51c0f4c4e66f4d18271bbb0"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-fixture-inventory-v1.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0108-package-replay-cpu-fixture-inventory-v1.json.sha256",
+    "sha256": "ab2ab9ba270c9309c4f824c6e58b8a50d587f54beb2a984f04d360c5f0999ac6"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-cpu-spec-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0109-package-replay-cpu-spec-v1.json",
+    "sha256": "62e3deb428633db48f8f7b267916bd5c27a6d24a4a11c6aeaa0db3b29ba28bb3"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-fixture-archive-spec-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0110-package-replay-fixture-archive-spec-v1.json",
+    "sha256": "27e43efd4085b43e004232a463ad2a277150dddf89ffa4d06bc26c6a8d18d2ca"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-independent-audit-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0111-package-replay-independent-audit-v1.json",
+    "sha256": "7f35b6f616760a5beea21a26c492482a66ed81952b3673f8dea3c41c05276774"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-replay-smoke-handoff-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0112-package-replay-smoke-handoff-v1.json",
+    "sha256": "aecefd4438c439e2870409daa7e7a11c09dee1fdcfbc8537a11ac8e0abe0dc9c"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/inputs/results/cv-improvement-20261016/package-reproduction-source-audit-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0113-package-reproduction-source-audit-v1.json",
+    "sha256": "e027889dca95343606e7cafdb394f95ecae32591f88a5ec09588f517bc39224d"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0114-manifest.json",
+    "sha256": "92bf6b03e23d13de037c86054033118b962b088220beea95377432d259504b5a"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/manifest.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0115-manifest.json.sha256",
+    "sha256": "1df6f5751d47a61c535becd32b70a642301fe04c5fbf9607ab5601b24d7332c6"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/source/release_tools/archive_package_cpu_fixtures_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0116-archive_package_cpu_fixtures_v1.py",
+    "sha256": "981cdd3e01bcc610191e5ad2805385af6c491a968c94e0ffa5070ea7af33787d"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/source/scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0117-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/source/scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0118-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "results/cv-improvement-20261016/package-fixtures-batch01/source/scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0119-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/000-package-replay.log": {
+    "release_path": "integration/package-smoke/evidence/0120-000-package-replay.log",
+    "sha256": "a6378f3d3ebcfd932cb92016cf7b21f4a97e622aeffc71f069cd8ad878d61a05"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/execution.json": {
+    "release_path": "integration/package-smoke/evidence/0121-execution.json",
+    "sha256": "8c97a928d1d1e176a4df5d715fd55a0541abdbf0b2fe3119d4c15d6e2e893f4c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0122-manifest.json",
+    "sha256": "c458a1a842b03479f0d8e60b97415546c9747370397f4a78792db55ebef0cf06"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/manifest.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0123-manifest.json.sha256",
+    "sha256": "bface2865922a54fbc7d609b41feb06c42df5373cd02828eb011daa6d8563aee"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/archive-audit.json": {
+    "release_path": "integration/package-smoke/evidence/0124-archive-audit.json",
+    "sha256": "fa7a57c5aa3a36f9b680bcebaf8ba8b72ecc94850ee50b394840ab2df01406a2"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/input-inventories.json": {
+    "release_path": "integration/package-smoke/evidence/0125-input-inventories.json",
+    "sha256": "0f827305420542f683b76ca829f95cc2805b3162a6f0dd73b7df61ac524d3ace"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/module-origins.json": {
+    "release_path": "integration/package-smoke/evidence/0126-module-origins.json",
+    "sha256": "2176b39468b4c84d5eedb6bf723a7a99764b26f4461660dd78c329dc2b2852e5"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/origin-probe-closed.json": {
+    "release_path": "integration/package-smoke/evidence/0127-origin-probe-closed.json",
+    "sha256": "297a041b40445f9758a81b42d623a5acb0391e54bf8c3eb83d1775d0a41e1c0c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/origin-probe-identity.json": {
+    "release_path": "integration/package-smoke/evidence/0128-origin-probe-identity.json",
+    "sha256": "18fd490d8b6c0428d1d42f65272161a414b82a6d85b0053dcf1f3b426eca247e"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/origin-probe-launch.json": {
+    "release_path": "integration/package-smoke/evidence/0129-origin-probe-launch.json",
+    "sha256": "767875ae3ca2fec659381e0e40306740dd5bf4bc444425e8baec26ba5706c2cd"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/origin-probe-ownership.json": {
+    "release_path": "integration/package-smoke/evidence/0130-origin-probe-ownership.json",
+    "sha256": "f4ad1cecaa5d06880720bc66aea558003721fa4abc3d8383637d8d00232bb55e"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/origin-probe.log": {
+    "release_path": "integration/package-smoke/evidence/0131-origin-probe.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/origin-probe.py": {
+    "release_path": "integration/package-smoke/evidence/0132-origin-probe.py",
+    "sha256": "555fae98cb05243218d0f4306aa7aabe210bac346155cd9bf6fb944f53b4d394"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-replay-proof/source-inventory.json": {
+    "release_path": "integration/package-smoke/evidence/0133-source-inventory.json",
+    "sha256": "f606b3eee94e1d76db14de34c45e643671271b57259c952fcb5e81409e014df3"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/package-smoke-failure.json": {
+    "release_path": "integration/package-smoke/evidence/0134-package-smoke-failure.json",
+    "sha256": "7abd1dc03740b8251994ef2cddb11714e66e5ebd3f596dc7da8c0d1085f2e3d4"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0135-__init__.py",
+    "sha256": "59c5ed4664862b6c08b14d7f40c8fc307feceaff848ff73bb569d8d8f66cfa30"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry/compact_field.py": {
+    "release_path": "integration/package-smoke/evidence/0136-compact_field.py",
+    "sha256": "2bae7dc7a2929a3272179023de3806186b5318db998b9a5f6451f689a371e1bb"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry/compact_field_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0137-compact_field_v2.py",
+    "sha256": "d8810cb9616b2da23b3b72039edfb0e2cce527cab1dea06d021a327e13bcded5"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry/compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0138-compact_field_v3.py",
+    "sha256": "bcdb95adac43bca4accf349783252ebdd82817035ec1a5a3809841c039ce657a"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry/compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0139-compact_field_v4.py",
+    "sha256": "8f1b4fb66c355ed27e3aeab4ef638709603452ac6e05762b0e16125b4ed85766"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry/metrics.py": {
+    "release_path": "integration/package-smoke/evidence/0140-metrics.py",
+    "sha256": "1537f87e2828d2e23a28413f18afb47227ff6d3c93e78980ce02478d1077d03f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry/models.py": {
+    "release_path": "integration/package-smoke/evidence/0141-models.py",
+    "sha256": "127be4fdcb345448c764b6c9897b81617c1433a72c8d249826a1b0d388ef02b9"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry/streamed_native_field.py": {
+    "release_path": "integration/package-smoke/evidence/0142-streamed_native_field.py",
+    "sha256": "0cc915e6ddf873997148be6c9992c7442900a9df0185de3a325bdc6cd2807d8b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry_scale/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0143-__init__.py",
+    "sha256": "97375066330634069181753103bee5ffe96b00295ff2f4e861b14423c2cb96c0"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry_scale/evaluation.py": {
+    "release_path": "integration/package-smoke/evidence/0144-evaluation.py",
+    "sha256": "e4df239b9810581d3cc19ec8a3e031f79357c5e5d678936c4f1659e0d1bfbf83"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry_scale/geometry.py": {
+    "release_path": "integration/package-smoke/evidence/0145-geometry.py",
+    "sha256": "44a0771ccbafc90bc6647e0db620d0db4e22a664df1899f0a0d5ee0854e87d3f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/neural_geometry_scale/study.py": {
+    "release_path": "integration/package-smoke/evidence/0146-study.py",
+    "sha256": "76de265f6bf57396709dd656d2a29c616bf93e4b20ef82ad58ebe25cfbd919b0"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/pyproject.toml": {
+    "release_path": "integration/package-smoke/evidence/0147-pyproject.toml",
+    "sha256": "338ea33b700cad7e2458d3dd35236e487c0b002ce412a9d18bdbb47c20f3ebb5"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/release_tools/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0148-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/release_tools/integrate_bounded_release_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0149-integrate_bounded_release_v3.py",
+    "sha256": "88d0840a89e4984121ef6e7df85af792463c7f6045c06fda8a48d87e1d4ac7b9"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/release_tools/package_replay_smoke_config_v1.json": {
+    "release_path": "integration/package-smoke/evidence/0150-package_replay_smoke_config_v1.json",
+    "sha256": "d29486dcf6e3156a50857a25b0e510eb1f09d84a35baf552bbaa74db89829bf3"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/release_tools/package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0151-package_replay_smoke_v1.py",
+    "sha256": "143446da4c328b5babcd39804b99b892870eb1601e5a8f737a9d874910d55b8e"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/release_tools/test_package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0152-test_package_replay_smoke_v1.py",
+    "sha256": "4ca86146218d74a6781231e35c07d12bc9f076e0cf2d628b0b620e6aff8de65b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/requirements-windows-cu126.txt": {
+    "release_path": "integration/package-smoke/evidence/0153-requirements-windows-cu126.txt",
+    "sha256": "a52cb62d2d7f65bbf826813478a99f3447f0f677d85f51d71425f8c87283040b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/results/t/ngc4/REPLAY_EXISTING.py": {
+    "release_path": "integration/package-smoke/evidence/0154-REPLAY_EXISTING.py",
+    "sha256": "f21151d52a2755b1f21aab6546f6a5c48c8ab18f9f8cbf8284f4dd82ec165300"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/results/t/ngc4/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0155-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/results/t/ngc4/cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0156-cv_improvement_release_v2.py",
+    "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/audit_compact_payload.py": {
+    "release_path": "integration/package-smoke/evidence/0157-audit_compact_payload.py",
+    "sha256": "fe018a5bc81e2b83b4d6fcc923ae2e4a0544ee0116cf3c847cc22e8d6e1ec8c6"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/compact_field_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0158-compact_field_campaign.py",
+    "sha256": "543af9152b0aa19a9f0e2731cf3779a144724a62f977b4a71b4b1048b4692776"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_check_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0159-cv_improvement_check_v1.py",
+    "sha256": "4b002b54a9ea9ec0b711f92fc833341a33c21c41982baebc97a57285d1b3bb54"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_check_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0160-cv_improvement_check_v2.py",
+    "sha256": "f3eee58eccbb23514bf5b36c07c3c8773afb57fb5e9472c78979034f2c34d29c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0161-cv_improvement_confirmation_v1.py",
+    "sha256": "0ac23c34a5f04cbf1eec7e8cef771a13af153cd19dae3573c206bcdc783ebd84"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0162-cv_improvement_confirmation_v2.py",
+    "sha256": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_crash_record_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0163-cv_improvement_crash_record_v1.py",
+    "sha256": "bc94b8a5e0f61599ed375d9cbde6019ced312420a5333b8821595b61fa3052f0"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_cycle01_spec_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0164-cv_improvement_cycle01_spec_v1.py",
+    "sha256": "6b0ef7d7319dc2289c5416665da7b71b86c8f73cb8ae3f0478df03f1c627e031"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0165-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0166-cv_improvement_development_v2.py",
+    "sha256": "3d4d5fdf33bbbf5e20772ac2bf52d1e8af8a807b5ca5f3ed2eb7aa14c5b4a18b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0167-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0168-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_exposed_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0169-cv_improvement_exposed_v1.py",
+    "sha256": "5ad125a6c4fb61ecb2aef7a1bd296a8c891e4289f5604fac9740691d35b7e0ee"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_measure_independent_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0170-cv_improvement_measure_independent_v1.py",
+    "sha256": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0171-cv_improvement_phase_screen_v1.py",
+    "sha256": "234d0fc7a1875bce9ff3676ed084a57bd166d6315ebdb48ffd9fd745d9bee25f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0172-cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "2cd41d15bbf109cefb02d7feb499934bf557859f982f107d4da64094d1310354"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0173-cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "4c558762a2587b2bac07dbb83cbfda1707f4109baccf4454687f89977c2f63ce"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_release_preflight_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0174-cv_improvement_release_preflight_v1.py",
+    "sha256": "cb549e1427d65bf61a91c6e04afc951ca32f67fa9988103bd58783d491ef7793"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_release_preflight_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0175-cv_improvement_release_preflight_v2.py",
+    "sha256": "e03f18a2007c9158ae771f87e411d201df92af77a37c49c0676fbd2b6bde9ce5"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0176-cv_improvement_release_v1.py",
+    "sha256": "5915013dff900b5b3b540d08e974ba5cdf0ff14fdbd02f5eaea1e2d7080ad9a8"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0177-cv_improvement_release_v2.py",
+    "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0178-cv_improvement_replay_v1.py",
+    "sha256": "e1ffe5b2c7111e43c64bf4082e17dafa67fb7f009fe92aa10f425a74efeea107"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_report_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0179-cv_improvement_report_screen_v1.py",
+    "sha256": "6a3e687a43c320c835a1ef6d0d50d90fd5a59213d249e014a8a8769dad2c085d"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0180-cv_improvement_resources_v1.py",
+    "sha256": "bd1a002695702d9902dfb40dff47881ceb20fd5e248f1f6a0c23d2e4b7fa9d2c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0181-cv_improvement_resources_v2.py",
+    "sha256": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_status_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0182-cv_improvement_status_v1.py",
+    "sha256": "8f5239ca4aed8508c40fb493e1bd3580ab243afccb7f2e76f0d159134669ecb8"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/cv_improvement_training_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0183-cv_improvement_training_replay_v1.py",
+    "sha256": "1ecd345c0558122fb85a9385698ac45da686fccee869049fff92ef2389a1bf05"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/gap_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0184-gap_confirmation.py",
+    "sha256": "639ec483e3d5e5ad21d6c11d027f0cae57c7d6349258dbd1b96a6a3f4a3378fc"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/gap_density_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0185-gap_density_controls.py",
+    "sha256": "641065cac18d3dd69aa0c9afcb2ff2f747ee590119c93e395fc253002aabf22f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/gap_lr_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0186-gap_lr_controls.py",
+    "sha256": "753c3065964fbbfe0c4c2cc420859d15aa8c56a6ef9e6dff8c5948c78d44e9c1"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/gap_reserved_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0187-gap_reserved_confirmation.py",
+    "sha256": "e82da6c91c4b5f72cf7e26d6cd1fa7e90a0b45c3e2e9c6cd370b3ca0dd846b24"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/gap_training_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0188-gap_training_controls.py",
+    "sha256": "13b3b7dab546ca5bf4a6edacd4a53376a2f66d3157e915610c7d0aa5394b2593"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/oracle_data_repair.py": {
+    "release_path": "integration/package-smoke/evidence/0189-oracle_data_repair.py",
+    "sha256": "005cf525c2f45fba9b149c3aff9549134079aacccccf6b7fee7735cd323591cf"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/recover_gap_confirmation_io.py": {
+    "release_path": "integration/package-smoke/evidence/0190-recover_gap_confirmation_io.py",
+    "sha256": "b897a24851fe1f5d24b576fb0f2222c81e1c86446810dd02e9fb7ce746b81d06"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/replay_compact_independent.py": {
+    "release_path": "integration/package-smoke/evidence/0191-replay_compact_independent.py",
+    "sha256": "96d342df409fdef5f5487d70a288038bb72e322ca1e56e4ead461a9a356ce1d8"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/thin_feature_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0192-thin_feature_campaign.py",
+    "sha256": "0875a1f20679c1fd27c31423c35c3ce1081667e23c24883a46c2b44e65ef0f69"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/three_direction_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0193-three_direction_campaign.py",
+    "sha256": "cfc03e24d67d16bbbf688bb2e4350b2319b68954e91ef304865e893bf89053a5"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/scripts/training_access_counter.py": {
+    "release_path": "integration/package-smoke/evidence/0194-training_access_counter.py",
+    "sha256": "9d01636091a621c68a73dbe399ae512a81b2113b49042c1b0143acd4d938edde"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0195-test_compact_field_v3.py",
+    "sha256": "cd0ca68e8ea5375ef76bc93fc880ad4f8f5ea1d665aef19e7ba8d2a415cc0a36"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0196-test_compact_field_v4.py",
+    "sha256": "b873adc70cee583a8647e38f45caca19970aa3e79ac2080d450294e24c536ecd"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0197-test_cv_improvement_confirmation_v1.py",
+    "sha256": "7f52c85b7c0c224264d1ceaa1c6423243655533cb61fdef2ae45205800025fc8"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0198-test_cv_improvement_confirmation_v2.py",
+    "sha256": "e10d24b8749625ccb3f85e222729e9924394eb0130dbeda513f370ec41bce296"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0199-test_cv_improvement_development_v2.py",
+    "sha256": "808bb0496bac8b7bcebdbb4e7f705049e5814d04a27f8a584e389820f1a6dcc2"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0200-test_cv_improvement_durable_io_v1.py",
+    "sha256": "e75078f981c788afb335a76900ebca1d01f9daaa3843e38f7f0389c7367f7fd4"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0201-test_cv_improvement_phase_screen_v1.py",
+    "sha256": "332e79cc48f4a9918e9802f449957d706e8a0fc4fc8db067468fb4fce8c361f2"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0202-test_cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "85c62b569b4b270b1ef8aed40088b4ed5cab85e1dfed45eaf98dd8ae04624096"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0203-test_cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "23b472b3c21c6506b187ff31ee2ca57c6224a8bae805414a435ce15b814fefc3"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0204-test_cv_improvement_release_v1.py",
+    "sha256": "78bb6809567075cb430536cba874abaa44266b01f53935864620dc4d866d060f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0205-test_cv_improvement_release_v2.py",
+    "sha256": "58bf2edadb529da903d24213323757edff28886afb08fb0f338483ddfbe18442"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0206-test_cv_improvement_resources_v1.py",
+    "sha256": "c9940c20c1a8d635e3abbc1d332a7e5292b1d16ff45ca26892e9a64558112e21"
+  },
+  "results/cv-improvement-20261016/package-replay-batch01/source/tests/test_cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0207-test_cv_improvement_resources_v2.py",
+    "sha256": "0e3def13171da3d2aace8ee43947f93a29df7499d82fe45a7053808880a29550"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/000-package-replay-v3.log": {
+    "release_path": "integration/package-smoke/evidence/0208-000-package-replay-v3.log",
+    "sha256": "be638eeebffabcf4415c4fdfd4dcf8e2d5f95d33733be78dcf9f58d1e25e447d"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/execution.json": {
+    "release_path": "integration/package-smoke/evidence/0209-execution.json",
+    "sha256": "546d2d69254b713e0f94b3c94f73ce53ab1db556904073f1bccaea9c504ceb7a"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0210-manifest.json",
+    "sha256": "725849eaf1996acef57869380fd2f2f6a51d11648480b72d30dc160d75f68e2c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/manifest.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0211-manifest.json.sha256",
+    "sha256": "56372b338474ed9a5cac017d9e4ae1ed5d1cac26d9e7cd21bf026723893dd755"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/copied-wrapper-closed.json": {
+    "release_path": "integration/package-smoke/evidence/0212-copied-wrapper-closed.json",
+    "sha256": "f16d1e96a493b0435589c955aa593e29663c847efa4229a20e33fa37d32e5caa"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/copied-wrapper-identity.json": {
+    "release_path": "integration/package-smoke/evidence/0213-copied-wrapper-identity.json",
+    "sha256": "e54249e43f9df463fd79e79c8df3ab796c44b9efec6e453173b0cfbad99a399e"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/copied-wrapper-launch.json": {
+    "release_path": "integration/package-smoke/evidence/0214-copied-wrapper-launch.json",
+    "sha256": "789782f0e070a9f1d25d786faeabe40d8179631d2d9b7072ec548df36e92bd28"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/copied-wrapper-ownership.json": {
+    "release_path": "integration/package-smoke/evidence/0215-copied-wrapper-ownership.json",
+    "sha256": "eb7b6fc91638a1902fdb82522639e6126dbd1177c84bd6afaa86eac6e9979012"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/copied-wrapper.log": {
+    "release_path": "integration/package-smoke/evidence/0216-copied-wrapper.log",
+    "sha256": "2978739c273c1ab74df074faed8203c0ceb4203f095dcd3bded636758280b222"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/module-origins.json": {
+    "release_path": "integration/package-smoke/evidence/0217-module-origins.json",
+    "sha256": "db1cce7c86e52b969436089f44d34a2e3916896fb9db2ea1b8e13f6f681377dc"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/origin-probe-closed.json": {
+    "release_path": "integration/package-smoke/evidence/0218-origin-probe-closed.json",
+    "sha256": "6e1d1c8b4b374f49ea8321bcebec7922fccc768e844f1163f22ba338c6855736"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/origin-probe-identity.json": {
+    "release_path": "integration/package-smoke/evidence/0219-origin-probe-identity.json",
+    "sha256": "121fb880b7674ea5e958378caed5dce3667dedb01dd45e49cc3c88b3af5a2df0"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/origin-probe-launch.json": {
+    "release_path": "integration/package-smoke/evidence/0220-origin-probe-launch.json",
+    "sha256": "f60ac5b5bb3f5f112563af57fc1842392b1bdb277e2d70ebcebaa76ced505fc9"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/origin-probe-ownership.json": {
+    "release_path": "integration/package-smoke/evidence/0221-origin-probe-ownership.json",
+    "sha256": "a1a37816c344b01fc8cfa6c4cb06ff9a6b0ca72b7babc1180f096fa1f32bef2d"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/origin-probe.log": {
+    "release_path": "integration/package-smoke/evidence/0222-origin-probe.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/origin-probe.py": {
+    "release_path": "integration/package-smoke/evidence/0223-origin-probe.py",
+    "sha256": "555fae98cb05243218d0f4306aa7aabe210bac346155cd9bf6fb944f53b4d394"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/attempt-0001-launch.json": {
+    "release_path": "integration/package-smoke/evidence/0224-attempt-0001-launch.json",
+    "sha256": "3802b858be7ae1955df770f5f324a0d883bff9916cd1e45e9ce97f1b936d11cb"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/attempt-0001-process.json": {
+    "release_path": "integration/package-smoke/evidence/0225-attempt-0001-process.json",
+    "sha256": "79cb4c455c80015bc2ad91adca5868368e2aee96aebe3932e55687336527e8de"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/attempt-0001.json": {
+    "release_path": "integration/package-smoke/evidence/0226-attempt-0001.json",
+    "sha256": "d2c07ba901abd679ad30ba4e2b6d6e4d25bcc773138ac0e74c4ab3c784a7115c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/attempt-0001.log": {
+    "release_path": "integration/package-smoke/evidence/0227-attempt-0001.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/bootstrap-identity.json": {
+    "release_path": "integration/package-smoke/evidence/0228-bootstrap-identity.json",
+    "sha256": "5d4b7a9e908a542bf9eaf7d0d1b0dfd33914cc0c92e6285388c8f6cd3d67c2ad"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0229-manifest.json",
+    "sha256": "dfcc774db74c7e262ac7cb8accbadeaa6d42499a3628099527d3304ae63d4850"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/manifest.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0230-manifest.json.sha256",
+    "sha256": "381aaf3df6d94389d13e0ef63e57f970c1ce19a9324a224b53f7e5b86ff9e07e"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/ownership-events.json": {
+    "release_path": "integration/package-smoke/evidence/0231-ownership-events.json",
+    "sha256": "dbb6b972859fe4ce11d6db8efb79255b7d1308b67f35e56888d6ca811240a6fc"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/replay/case0-seed471-launch.json": {
+    "release_path": "integration/package-smoke/evidence/0232-case0-seed471-launch.json",
+    "sha256": "949f2d1f75bda9bfd4b4a4b3c57bdba35b7c201ad8db25524a67afb6a814a39f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/replay/case0-seed471.json": {
+    "release_path": "integration/package-smoke/evidence/0233-case0-seed471.json",
+    "sha256": "92061380658dd0bf4c78102927b455f4d78f1933ccd7e212ff6451df35dc911e"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/replay/case0-seed471.log": {
+    "release_path": "integration/package-smoke/evidence/0234-case0-seed471.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/replay/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0235-manifest.json",
+    "sha256": "7813ff9e8bcfbb23bc82ebbad2b5c2fcb0ea4cb880145e0eb4fc0a4483747c0b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/replay/original-files.json": {
+    "release_path": "integration/package-smoke/evidence/0236-original-files.json",
+    "sha256": "1b44ad62ecbc8f04a2edba52780fdb9fe966140e908e327512bae1154b515c47"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/replay/summary.json": {
+    "release_path": "integration/package-smoke/evidence/0237-summary.json",
+    "sha256": "8c1565332f00fcdac1d488d4d06101b798238e00b99ffd4ae786e96bc22e33ae"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/outer/summary.json": {
+    "release_path": "integration/package-smoke/evidence/0238-summary.json",
+    "sha256": "823b76270299c6d107953ca4f62f7297b6e0fec81f8739e8c2e3cf0916207f4f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-replay-proof/source-inventory.json": {
+    "release_path": "integration/package-smoke/evidence/0239-source-inventory.json",
+    "sha256": "f606b3eee94e1d76db14de34c45e643671271b57259c952fcb5e81409e014df3"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/package-smoke.json": {
+    "release_path": "integration/package-smoke/evidence/0240-package-smoke.json",
+    "sha256": "8048f51e121578ffd23a9ac4851ca60742b9cacff6dbff4e3d12890f01ff6685"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0241-__init__.py",
+    "sha256": "59c5ed4664862b6c08b14d7f40c8fc307feceaff848ff73bb569d8d8f66cfa30"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry/compact_field.py": {
+    "release_path": "integration/package-smoke/evidence/0242-compact_field.py",
+    "sha256": "2bae7dc7a2929a3272179023de3806186b5318db998b9a5f6451f689a371e1bb"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry/compact_field_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0243-compact_field_v2.py",
+    "sha256": "d8810cb9616b2da23b3b72039edfb0e2cce527cab1dea06d021a327e13bcded5"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry/compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0244-compact_field_v3.py",
+    "sha256": "bcdb95adac43bca4accf349783252ebdd82817035ec1a5a3809841c039ce657a"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry/compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0245-compact_field_v4.py",
+    "sha256": "8f1b4fb66c355ed27e3aeab4ef638709603452ac6e05762b0e16125b4ed85766"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry/metrics.py": {
+    "release_path": "integration/package-smoke/evidence/0246-metrics.py",
+    "sha256": "1537f87e2828d2e23a28413f18afb47227ff6d3c93e78980ce02478d1077d03f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry/models.py": {
+    "release_path": "integration/package-smoke/evidence/0247-models.py",
+    "sha256": "127be4fdcb345448c764b6c9897b81617c1433a72c8d249826a1b0d388ef02b9"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry/streamed_native_field.py": {
+    "release_path": "integration/package-smoke/evidence/0248-streamed_native_field.py",
+    "sha256": "0cc915e6ddf873997148be6c9992c7442900a9df0185de3a325bdc6cd2807d8b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry_scale/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0249-__init__.py",
+    "sha256": "97375066330634069181753103bee5ffe96b00295ff2f4e861b14423c2cb96c0"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry_scale/evaluation.py": {
+    "release_path": "integration/package-smoke/evidence/0250-evaluation.py",
+    "sha256": "e4df239b9810581d3cc19ec8a3e031f79357c5e5d678936c4f1659e0d1bfbf83"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry_scale/geometry.py": {
+    "release_path": "integration/package-smoke/evidence/0251-geometry.py",
+    "sha256": "44a0771ccbafc90bc6647e0db620d0db4e22a664df1899f0a0d5ee0854e87d3f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/neural_geometry_scale/study.py": {
+    "release_path": "integration/package-smoke/evidence/0252-study.py",
+    "sha256": "76de265f6bf57396709dd656d2a29c616bf93e4b20ef82ad58ebe25cfbd919b0"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/pyproject.toml": {
+    "release_path": "integration/package-smoke/evidence/0253-pyproject.toml",
+    "sha256": "338ea33b700cad7e2458d3dd35236e487c0b002ce412a9d18bdbb47c20f3ebb5"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0254-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/integrate_bounded_release_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0255-integrate_bounded_release_v3.py",
+    "sha256": "88d0840a89e4984121ef6e7df85af792463c7f6045c06fda8a48d87e1d4ac7b9"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/package_replay_smoke_config_v1.json": {
+    "release_path": "integration/package-smoke/evidence/0256-package_replay_smoke_config_v1.json",
+    "sha256": "d29486dcf6e3156a50857a25b0e510eb1f09d84a35baf552bbaa74db89829bf3"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/package_replay_smoke_config_v2.json": {
+    "release_path": "integration/package-smoke/evidence/0257-package_replay_smoke_config_v2.json",
+    "sha256": "212e62094dec4eb3bd1349718e12127e69c2118e76c7d06e114f8c073ecb3a0d"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/package_replay_smoke_config_v3.json": {
+    "release_path": "integration/package-smoke/evidence/0258-package_replay_smoke_config_v3.json",
+    "sha256": "6041162a594aa24aed8e0b128750a43ee99f204b5a7355826626428e3745601f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0259-package_replay_smoke_v1.py",
+    "sha256": "143446da4c328b5babcd39804b99b892870eb1601e5a8f737a9d874910d55b8e"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0260-package_replay_smoke_v2.py",
+    "sha256": "d87a16675533db62265f0cd9986583dd7935b39e96666b1f77083b2f11df37ff"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/package_replay_smoke_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0261-package_replay_smoke_v3.py",
+    "sha256": "a95084f452451ae6f8158971d90abc0251f3c0a454f8c2b40b8d185c2cfbde5d"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/test_package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0262-test_package_replay_smoke_v1.py",
+    "sha256": "4ca86146218d74a6781231e35c07d12bc9f076e0cf2d628b0b620e6aff8de65b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/test_package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0263-test_package_replay_smoke_v2.py",
+    "sha256": "1b39dac61c00c0a95a6453e89876d89163ad749e2287663da1f8fde0a52d7376"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/release_tools/test_package_replay_smoke_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0264-test_package_replay_smoke_v3.py",
+    "sha256": "a812aa8de06638e34954738c2a7153d22880255798d1f362af8d699444f019b7"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/requirements-windows-cu126.txt": {
+    "release_path": "integration/package-smoke/evidence/0265-requirements-windows-cu126.txt",
+    "sha256": "a52cb62d2d7f65bbf826813478a99f3447f0f677d85f51d71425f8c87283040b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/results/t/ngc4/REPLAY_EXISTING.py": {
+    "release_path": "integration/package-smoke/evidence/0266-REPLAY_EXISTING.py",
+    "sha256": "f21151d52a2755b1f21aab6546f6a5c48c8ab18f9f8cbf8284f4dd82ec165300"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/results/t/ngc4/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0267-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/results/t/ngc4/cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0268-cv_improvement_release_v2.py",
+    "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/audit_compact_payload.py": {
+    "release_path": "integration/package-smoke/evidence/0269-audit_compact_payload.py",
+    "sha256": "fe018a5bc81e2b83b4d6fcc923ae2e4a0544ee0116cf3c847cc22e8d6e1ec8c6"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/compact_field_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0270-compact_field_campaign.py",
+    "sha256": "543af9152b0aa19a9f0e2731cf3779a144724a62f977b4a71b4b1048b4692776"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_check_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0271-cv_improvement_check_v1.py",
+    "sha256": "4b002b54a9ea9ec0b711f92fc833341a33c21c41982baebc97a57285d1b3bb54"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_check_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0272-cv_improvement_check_v2.py",
+    "sha256": "f3eee58eccbb23514bf5b36c07c3c8773afb57fb5e9472c78979034f2c34d29c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0273-cv_improvement_confirmation_v1.py",
+    "sha256": "0ac23c34a5f04cbf1eec7e8cef771a13af153cd19dae3573c206bcdc783ebd84"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0274-cv_improvement_confirmation_v2.py",
+    "sha256": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_crash_record_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0275-cv_improvement_crash_record_v1.py",
+    "sha256": "bc94b8a5e0f61599ed375d9cbde6019ced312420a5333b8821595b61fa3052f0"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_cycle01_spec_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0276-cv_improvement_cycle01_spec_v1.py",
+    "sha256": "6b0ef7d7319dc2289c5416665da7b71b86c8f73cb8ae3f0478df03f1c627e031"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0277-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0278-cv_improvement_development_v2.py",
+    "sha256": "3d4d5fdf33bbbf5e20772ac2bf52d1e8af8a807b5ca5f3ed2eb7aa14c5b4a18b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0279-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0280-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_exposed_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0281-cv_improvement_exposed_v1.py",
+    "sha256": "5ad125a6c4fb61ecb2aef7a1bd296a8c891e4289f5604fac9740691d35b7e0ee"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_measure_independent_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0282-cv_improvement_measure_independent_v1.py",
+    "sha256": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0283-cv_improvement_phase_screen_v1.py",
+    "sha256": "234d0fc7a1875bce9ff3676ed084a57bd166d6315ebdb48ffd9fd745d9bee25f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0284-cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "2cd41d15bbf109cefb02d7feb499934bf557859f982f107d4da64094d1310354"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0285-cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "4c558762a2587b2bac07dbb83cbfda1707f4109baccf4454687f89977c2f63ce"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_release_preflight_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0286-cv_improvement_release_preflight_v1.py",
+    "sha256": "cb549e1427d65bf61a91c6e04afc951ca32f67fa9988103bd58783d491ef7793"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_release_preflight_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0287-cv_improvement_release_preflight_v2.py",
+    "sha256": "e03f18a2007c9158ae771f87e411d201df92af77a37c49c0676fbd2b6bde9ce5"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0288-cv_improvement_release_v1.py",
+    "sha256": "5915013dff900b5b3b540d08e974ba5cdf0ff14fdbd02f5eaea1e2d7080ad9a8"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0289-cv_improvement_release_v2.py",
+    "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0290-cv_improvement_replay_v1.py",
+    "sha256": "e1ffe5b2c7111e43c64bf4082e17dafa67fb7f009fe92aa10f425a74efeea107"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_report_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0291-cv_improvement_report_screen_v1.py",
+    "sha256": "6a3e687a43c320c835a1ef6d0d50d90fd5a59213d249e014a8a8769dad2c085d"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0292-cv_improvement_resources_v1.py",
+    "sha256": "bd1a002695702d9902dfb40dff47881ceb20fd5e248f1f6a0c23d2e4b7fa9d2c"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0293-cv_improvement_resources_v2.py",
+    "sha256": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_status_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0294-cv_improvement_status_v1.py",
+    "sha256": "8f5239ca4aed8508c40fb493e1bd3580ab243afccb7f2e76f0d159134669ecb8"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/cv_improvement_training_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0295-cv_improvement_training_replay_v1.py",
+    "sha256": "1ecd345c0558122fb85a9385698ac45da686fccee869049fff92ef2389a1bf05"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/gap_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0296-gap_confirmation.py",
+    "sha256": "639ec483e3d5e5ad21d6c11d027f0cae57c7d6349258dbd1b96a6a3f4a3378fc"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/gap_density_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0297-gap_density_controls.py",
+    "sha256": "641065cac18d3dd69aa0c9afcb2ff2f747ee590119c93e395fc253002aabf22f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/gap_lr_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0298-gap_lr_controls.py",
+    "sha256": "753c3065964fbbfe0c4c2cc420859d15aa8c56a6ef9e6dff8c5948c78d44e9c1"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/gap_reserved_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0299-gap_reserved_confirmation.py",
+    "sha256": "e82da6c91c4b5f72cf7e26d6cd1fa7e90a0b45c3e2e9c6cd370b3ca0dd846b24"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/gap_training_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0300-gap_training_controls.py",
+    "sha256": "13b3b7dab546ca5bf4a6edacd4a53376a2f66d3157e915610c7d0aa5394b2593"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/oracle_data_repair.py": {
+    "release_path": "integration/package-smoke/evidence/0301-oracle_data_repair.py",
+    "sha256": "005cf525c2f45fba9b149c3aff9549134079aacccccf6b7fee7735cd323591cf"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/recover_gap_confirmation_io.py": {
+    "release_path": "integration/package-smoke/evidence/0302-recover_gap_confirmation_io.py",
+    "sha256": "b897a24851fe1f5d24b576fb0f2222c81e1c86446810dd02e9fb7ce746b81d06"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/replay_compact_independent.py": {
+    "release_path": "integration/package-smoke/evidence/0303-replay_compact_independent.py",
+    "sha256": "96d342df409fdef5f5487d70a288038bb72e322ca1e56e4ead461a9a356ce1d8"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/thin_feature_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0304-thin_feature_campaign.py",
+    "sha256": "0875a1f20679c1fd27c31423c35c3ce1081667e23c24883a46c2b44e65ef0f69"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/three_direction_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0305-three_direction_campaign.py",
+    "sha256": "cfc03e24d67d16bbbf688bb2e4350b2319b68954e91ef304865e893bf89053a5"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/scripts/training_access_counter.py": {
+    "release_path": "integration/package-smoke/evidence/0306-training_access_counter.py",
+    "sha256": "9d01636091a621c68a73dbe399ae512a81b2113b49042c1b0143acd4d938edde"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0307-test_compact_field_v3.py",
+    "sha256": "cd0ca68e8ea5375ef76bc93fc880ad4f8f5ea1d665aef19e7ba8d2a415cc0a36"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0308-test_compact_field_v4.py",
+    "sha256": "b873adc70cee583a8647e38f45caca19970aa3e79ac2080d450294e24c536ecd"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0309-test_cv_improvement_confirmation_v1.py",
+    "sha256": "7f52c85b7c0c224264d1ceaa1c6423243655533cb61fdef2ae45205800025fc8"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0310-test_cv_improvement_confirmation_v2.py",
+    "sha256": "e10d24b8749625ccb3f85e222729e9924394eb0130dbeda513f370ec41bce296"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0311-test_cv_improvement_development_v2.py",
+    "sha256": "808bb0496bac8b7bcebdbb4e7f705049e5814d04a27f8a584e389820f1a6dcc2"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0312-test_cv_improvement_durable_io_v1.py",
+    "sha256": "e75078f981c788afb335a76900ebca1d01f9daaa3843e38f7f0389c7367f7fd4"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0313-test_cv_improvement_phase_screen_v1.py",
+    "sha256": "332e79cc48f4a9918e9802f449957d706e8a0fc4fc8db067468fb4fce8c361f2"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0314-test_cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "85c62b569b4b270b1ef8aed40088b4ed5cab85e1dfed45eaf98dd8ae04624096"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0315-test_cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "23b472b3c21c6506b187ff31ee2ca57c6224a8bae805414a435ce15b814fefc3"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0316-test_cv_improvement_release_v1.py",
+    "sha256": "78bb6809567075cb430536cba874abaa44266b01f53935864620dc4d866d060f"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0317-test_cv_improvement_release_v2.py",
+    "sha256": "58bf2edadb529da903d24213323757edff28886afb08fb0f338483ddfbe18442"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0318-test_cv_improvement_resources_v1.py",
+    "sha256": "c9940c20c1a8d635e3abbc1d332a7e5292b1d16ff45ca26892e9a64558112e21"
+  },
+  "results/cv-improvement-20261016/package-replay-batch02/source/tests/test_cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0319-test_cv_improvement_resources_v2.py",
+    "sha256": "0e3def13171da3d2aace8ee43947f93a29df7499d82fe45a7053808880a29550"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/000-package-replay-cpu.log": {
+    "release_path": "integration/package-smoke/evidence/0320-000-package-replay-cpu.log",
+    "sha256": "c6eeffeac8d6629548866ef0f166556ea2b33339a35a2b73ce727b9423d57e6a"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/execution.json": {
+    "release_path": "integration/package-smoke/evidence/0321-execution.json",
+    "sha256": "4f51d7d395967ba60357712f57d34fbaae0839b9a3f701a2f5a13716be2d05be"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0322-manifest.json",
+    "sha256": "72b427f66c1816c9d6b11d20e86cac27bb2a40386f570bf1461b236bf550ba36"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/manifest.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0323-manifest.json.sha256",
+    "sha256": "28a3ec86fa502d7a41d98700dc1ae567ab0a6e3b604666b58c25ae6cc58cb52e"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0324-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/integrate_bounded_release_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0325-integrate_bounded_release_v3.py",
+    "sha256": "88d0840a89e4984121ef6e7df85af792463c7f6045c06fda8a48d87e1d4ac7b9"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/package_replay_smoke_config_v1.json": {
+    "release_path": "integration/package-smoke/evidence/0326-package_replay_smoke_config_v1.json",
+    "sha256": "d29486dcf6e3156a50857a25b0e510eb1f09d84a35baf552bbaa74db89829bf3"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0327-package_replay_smoke_v1.py",
+    "sha256": "143446da4c328b5babcd39804b99b892870eb1601e5a8f737a9d874910d55b8e"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/source/release_tools/test_package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0328-test_package_replay_smoke_v1.py",
+    "sha256": "4ca86146218d74a6781231e35c07d12bc9f076e0cf2d628b0b620e6aff8de65b"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/source/scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0329-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/source/scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0330-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch01/source/scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0331-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/000-package-replay-v2-cpu.log": {
+    "release_path": "integration/package-smoke/evidence/0332-000-package-replay-v2-cpu.log",
+    "sha256": "882b4bc72fddb1f84696ae19c708539315094bb095ec37567bdffe6a86508cbb"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/execution.json": {
+    "release_path": "integration/package-smoke/evidence/0333-execution.json",
+    "sha256": "1b05be5d4fa5e4cf893a823e0bf9925f603436d3f0b39a1bad315316eec0da1f"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0334-manifest.json",
+    "sha256": "c9e70a4aed6908ceb988106b58bfd686dfb84d20d7315affb5a750fca9d4f847"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/manifest.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0335-manifest.json.sha256",
+    "sha256": "0456a20dee612c51106e79e5c3fb599ede9cff0f90d927fc66fab160d42b0271"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/release_tools/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0336-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/release_tools/integrate_bounded_release_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0337-integrate_bounded_release_v3.py",
+    "sha256": "88d0840a89e4984121ef6e7df85af792463c7f6045c06fda8a48d87e1d4ac7b9"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/release_tools/package_replay_smoke_config_v1.json": {
+    "release_path": "integration/package-smoke/evidence/0338-package_replay_smoke_config_v1.json",
+    "sha256": "d29486dcf6e3156a50857a25b0e510eb1f09d84a35baf552bbaa74db89829bf3"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/release_tools/package_replay_smoke_config_v2.json": {
+    "release_path": "integration/package-smoke/evidence/0339-package_replay_smoke_config_v2.json",
+    "sha256": "212e62094dec4eb3bd1349718e12127e69c2118e76c7d06e114f8c073ecb3a0d"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/release_tools/package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0340-package_replay_smoke_v1.py",
+    "sha256": "143446da4c328b5babcd39804b99b892870eb1601e5a8f737a9d874910d55b8e"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/release_tools/package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0341-package_replay_smoke_v2.py",
+    "sha256": "d87a16675533db62265f0cd9986583dd7935b39e96666b1f77083b2f11df37ff"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/release_tools/test_package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0342-test_package_replay_smoke_v1.py",
+    "sha256": "4ca86146218d74a6781231e35c07d12bc9f076e0cf2d628b0b620e6aff8de65b"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/release_tools/test_package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0343-test_package_replay_smoke_v2.py",
+    "sha256": "1b39dac61c00c0a95a6453e89876d89163ad749e2287663da1f8fde0a52d7376"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0344-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0345-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch02/source/scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0346-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/000-package-replay-v3-cpu.log": {
+    "release_path": "integration/package-smoke/evidence/0347-000-package-replay-v3-cpu.log",
+    "sha256": "e101c090b3ac710159439e5f9398ba7c7a94914e5fb5e9058c5d491a7a83c2a5"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/execution.json": {
+    "release_path": "integration/package-smoke/evidence/0348-execution.json",
+    "sha256": "4c19d0ac2be00c03de3f4afa4d1b880bc0b342ec639548af02ce83a7632ee51d"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0349-manifest.json",
+    "sha256": "10e8740549ff65e06b0a9f969eb6a8d855c8c5a7e09d54aff00b83949238d567"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/manifest.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0350-manifest.json.sha256",
+    "sha256": "2ec6659bdcd3c699feeffa5adf945fb6bdcb7c0174196595a128189e967cb6af"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0351-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/integrate_bounded_release_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0352-integrate_bounded_release_v3.py",
+    "sha256": "88d0840a89e4984121ef6e7df85af792463c7f6045c06fda8a48d87e1d4ac7b9"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/package_replay_smoke_config_v1.json": {
+    "release_path": "integration/package-smoke/evidence/0353-package_replay_smoke_config_v1.json",
+    "sha256": "d29486dcf6e3156a50857a25b0e510eb1f09d84a35baf552bbaa74db89829bf3"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/package_replay_smoke_config_v2.json": {
+    "release_path": "integration/package-smoke/evidence/0354-package_replay_smoke_config_v2.json",
+    "sha256": "212e62094dec4eb3bd1349718e12127e69c2118e76c7d06e114f8c073ecb3a0d"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/package_replay_smoke_config_v3.json": {
+    "release_path": "integration/package-smoke/evidence/0355-package_replay_smoke_config_v3.json",
+    "sha256": "6041162a594aa24aed8e0b128750a43ee99f204b5a7355826626428e3745601f"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0356-package_replay_smoke_v1.py",
+    "sha256": "143446da4c328b5babcd39804b99b892870eb1601e5a8f737a9d874910d55b8e"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0357-package_replay_smoke_v2.py",
+    "sha256": "d87a16675533db62265f0cd9986583dd7935b39e96666b1f77083b2f11df37ff"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/package_replay_smoke_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0358-package_replay_smoke_v3.py",
+    "sha256": "a95084f452451ae6f8158971d90abc0251f3c0a454f8c2b40b8d185c2cfbde5d"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/test_package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0359-test_package_replay_smoke_v1.py",
+    "sha256": "4ca86146218d74a6781231e35c07d12bc9f076e0cf2d628b0b620e6aff8de65b"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/test_package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0360-test_package_replay_smoke_v2.py",
+    "sha256": "1b39dac61c00c0a95a6453e89876d89163ad749e2287663da1f8fde0a52d7376"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/release_tools/test_package_replay_smoke_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0361-test_package_replay_smoke_v3.py",
+    "sha256": "a812aa8de06638e34954738c2a7153d22880255798d1f362af8d699444f019b7"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0362-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0363-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-batch03/source/scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0364-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-fixture-inventory-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0365-package-replay-cpu-fixture-inventory-v1.json",
+    "sha256": "79ba326c9fb66a3d4c38b92dc9c99ffe6e44df6ea51c0f4c4e66f4d18271bbb0"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-fixture-inventory-v1.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0366-package-replay-cpu-fixture-inventory-v1.json.sha256",
+    "sha256": "ab2ab9ba270c9309c4f824c6e58b8a50d587f54beb2a984f04d360c5f0999ac6"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-fixtures-v1.audit.json": {
+    "release_path": "integration/package-smoke/evidence/0367-package-replay-cpu-fixtures-v1.audit.json",
+    "sha256": "584e6d1fc9c6018e7b56c8660c0b2971fa3a5b6d4a94a03ed4dccf3a829b4dac"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-fixtures-v1.audit.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0368-package-replay-cpu-fixtures-v1.audit.json.sha256",
+    "sha256": "c9e79309189812ed967ceb4cd135e71e4b494cbecf8c5b3b8a7db8fddb6a5a08"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-fixtures-v1.zip": {
+    "release_path": "integration/package-smoke/evidence/0369-package-replay-cpu-fixtures-v1.zip",
+    "sha256": "b5645e015587248708cab2072068d8c5ec12d43fa1c057796544d88c8b14aa27"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-spec-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0370-package-replay-cpu-spec-v1.json",
+    "sha256": "62e3deb428633db48f8f7b267916bd5c27a6d24a4a11c6aeaa0db3b29ba28bb3"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-spec-v2.json": {
+    "release_path": "integration/package-smoke/evidence/0371-package-replay-cpu-spec-v2.json",
+    "sha256": "eefbef1122139b59d5f6292ecd92405389a549bff99be087e4cc6584fdaddd0c"
+  },
+  "results/cv-improvement-20261016/package-replay-cpu-spec-v3.json": {
+    "release_path": "integration/package-smoke/evidence/0372-package-replay-cpu-spec-v3.json",
+    "sha256": "cef5e64831aff7c6f4e7876b5923ec0eae12100b4f2f49ac9e8bd252a245b59c"
+  },
+  "results/cv-improvement-20261016/package-replay-independent-audit-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0373-package-replay-independent-audit-v1.json",
+    "sha256": "7f35b6f616760a5beea21a26c492482a66ed81952b3673f8dea3c41c05276774"
+  },
+  "results/cv-improvement-20261016/package-replay-independent-audit-v2.json": {
+    "release_path": "integration/package-smoke/evidence/0374-package-replay-independent-audit-v2.json",
+    "sha256": "8615a384f20247333d425ca83f8f1c87157ea3df177239ae10beed52852ba593"
+  },
+  "results/cv-improvement-20261016/package-replay-independent-audit-v3.json": {
+    "release_path": "integration/package-smoke/evidence/0375-package-replay-independent-audit-v3.json",
+    "sha256": "c9342f9b5886fd4ce29d010e38f83d9c93282411eded7cc91c13ff6fff849bb8"
+  },
+  "results/cv-improvement-20261016/package-replay-independent-audit-v4.json": {
+    "release_path": "integration/package-smoke/evidence/0376-package-replay-independent-audit-v4.json",
+    "sha256": "4bec16486e9501182e1a6b341bd32cc8c002a3e3e60a5e13af780861cfe4867d"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/000-package-io.log": {
+    "release_path": "integration/package-smoke/evidence/0377-000-package-io.log",
+    "sha256": "dc9cd025cc7cdf07df27761da320f4dbe24e26ce3aeb8671e49b686b8d33ad8d"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/execution.json": {
+    "release_path": "integration/package-smoke/evidence/0378-execution.json",
+    "sha256": "6ab458e90b47ce5cd9e97a773591e1c9656150243ffd6b5b74870a5f04b4f22b"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/manifest.json": {
+    "release_path": "integration/package-smoke/evidence/0379-manifest.json",
+    "sha256": "34c3accad11742a8c3d73507f566c5dac485737ccc4ff0c73b9d7ea5d17906eb"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/manifest.json.sha256": {
+    "release_path": "integration/package-smoke/evidence/0380-manifest.json.sha256",
+    "sha256": "f6462b9ecaa156b2cd26d32ee8e4ad3450d55e9ddbb569e7e4e8adae100c522a"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/archive-audit.json": {
+    "release_path": "integration/package-smoke/evidence/0381-archive-audit.json",
+    "sha256": "fa7a57c5aa3a36f9b680bcebaf8ba8b72ecc94850ee50b394840ab2df01406a2"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/input-inventories.json": {
+    "release_path": "integration/package-smoke/evidence/0382-input-inventories.json",
+    "sha256": "0f827305420542f683b76ca829f95cc2805b3162a6f0dd73b7df61ac524d3ace"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/module-origins.json": {
+    "release_path": "integration/package-smoke/evidence/0383-module-origins.json",
+    "sha256": "db1cce7c86e52b969436089f44d34a2e3916896fb9db2ea1b8e13f6f681377dc"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/origin-probe-closed.json": {
+    "release_path": "integration/package-smoke/evidence/0384-origin-probe-closed.json",
+    "sha256": "8104acaaf1f026bb026dcc8eb5fdc38eceef8b51ea87cba6dffb37fc69c3a6fb"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/origin-probe-identity.json": {
+    "release_path": "integration/package-smoke/evidence/0385-origin-probe-identity.json",
+    "sha256": "5971627d2fff69b1f515725a6d42f604050206834d3815ca8d30c3c8cd592377"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/origin-probe-launch.json": {
+    "release_path": "integration/package-smoke/evidence/0386-origin-probe-launch.json",
+    "sha256": "ff0edec2b285dcf03d04268689c8d3399c283e830078a82b967cbcc9b9dedb7c"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/origin-probe-ownership.json": {
+    "release_path": "integration/package-smoke/evidence/0387-origin-probe-ownership.json",
+    "sha256": "85b1b16adb552f77310017425a8f0f0d7a7e4a352afff7abf08dc05aebdf7f8b"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/origin-probe.log": {
+    "release_path": "integration/package-smoke/evidence/0388-origin-probe.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/origin-probe.py": {
+    "release_path": "integration/package-smoke/evidence/0389-origin-probe.py",
+    "sha256": "555fae98cb05243218d0f4306aa7aabe210bac346155cd9bf6fb944f53b4d394"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/scientific-binding.json": {
+    "release_path": "integration/package-smoke/evidence/0390-scientific-binding.json",
+    "sha256": "d65ff7a750ba75eb52f099284cbedde6cee18eea8c514596c1fb7a798b4a1e18"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io-proof/source-inventory.json": {
+    "release_path": "integration/package-smoke/evidence/0391-source-inventory.json",
+    "sha256": "f606b3eee94e1d76db14de34c45e643671271b57259c952fcb5e81409e014df3"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/package-io.json": {
+    "release_path": "integration/package-smoke/evidence/0392-package-io.json",
+    "sha256": "b3f100e19e9dca3c10769623db98902d0f81ad87beb47b28b18e60ed554e0072"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0393-__init__.py",
+    "sha256": "59c5ed4664862b6c08b14d7f40c8fc307feceaff848ff73bb569d8d8f66cfa30"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry/compact_field.py": {
+    "release_path": "integration/package-smoke/evidence/0394-compact_field.py",
+    "sha256": "2bae7dc7a2929a3272179023de3806186b5318db998b9a5f6451f689a371e1bb"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry/compact_field_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0395-compact_field_v2.py",
+    "sha256": "d8810cb9616b2da23b3b72039edfb0e2cce527cab1dea06d021a327e13bcded5"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry/compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0396-compact_field_v3.py",
+    "sha256": "bcdb95adac43bca4accf349783252ebdd82817035ec1a5a3809841c039ce657a"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry/compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0397-compact_field_v4.py",
+    "sha256": "8f1b4fb66c355ed27e3aeab4ef638709603452ac6e05762b0e16125b4ed85766"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry/metrics.py": {
+    "release_path": "integration/package-smoke/evidence/0398-metrics.py",
+    "sha256": "1537f87e2828d2e23a28413f18afb47227ff6d3c93e78980ce02478d1077d03f"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry/models.py": {
+    "release_path": "integration/package-smoke/evidence/0399-models.py",
+    "sha256": "127be4fdcb345448c764b6c9897b81617c1433a72c8d249826a1b0d388ef02b9"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry/streamed_native_field.py": {
+    "release_path": "integration/package-smoke/evidence/0400-streamed_native_field.py",
+    "sha256": "0cc915e6ddf873997148be6c9992c7442900a9df0185de3a325bdc6cd2807d8b"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry_scale/__init__.py": {
+    "release_path": "integration/package-smoke/evidence/0401-__init__.py",
+    "sha256": "97375066330634069181753103bee5ffe96b00295ff2f4e861b14423c2cb96c0"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry_scale/evaluation.py": {
+    "release_path": "integration/package-smoke/evidence/0402-evaluation.py",
+    "sha256": "e4df239b9810581d3cc19ec8a3e031f79357c5e5d678936c4f1659e0d1bfbf83"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry_scale/geometry.py": {
+    "release_path": "integration/package-smoke/evidence/0403-geometry.py",
+    "sha256": "44a0771ccbafc90bc6647e0db620d0db4e22a664df1899f0a0d5ee0854e87d3f"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/neural_geometry_scale/study.py": {
+    "release_path": "integration/package-smoke/evidence/0404-study.py",
+    "sha256": "76de265f6bf57396709dd656d2a29c616bf93e4b20ef82ad58ebe25cfbd919b0"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/pyproject.toml": {
+    "release_path": "integration/package-smoke/evidence/0405-pyproject.toml",
+    "sha256": "338ea33b700cad7e2458d3dd35236e487c0b002ce412a9d18bdbb47c20f3ebb5"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/release_tools/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0406-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/release_tools/integrate_bounded_release_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0407-integrate_bounded_release_v3.py",
+    "sha256": "88d0840a89e4984121ef6e7df85af792463c7f6045c06fda8a48d87e1d4ac7b9"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/release_tools/package_replay_smoke_config_v1.json": {
+    "release_path": "integration/package-smoke/evidence/0408-package_replay_smoke_config_v1.json",
+    "sha256": "d29486dcf6e3156a50857a25b0e510eb1f09d84a35baf552bbaa74db89829bf3"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/release_tools/package_replay_smoke_config_v2.json": {
+    "release_path": "integration/package-smoke/evidence/0409-package_replay_smoke_config_v2.json",
+    "sha256": "212e62094dec4eb3bd1349718e12127e69c2118e76c7d06e114f8c073ecb3a0d"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/release_tools/package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0410-package_replay_smoke_v1.py",
+    "sha256": "143446da4c328b5babcd39804b99b892870eb1601e5a8f737a9d874910d55b8e"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/release_tools/package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0411-package_replay_smoke_v2.py",
+    "sha256": "d87a16675533db62265f0cd9986583dd7935b39e96666b1f77083b2f11df37ff"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/release_tools/test_package_replay_smoke_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0412-test_package_replay_smoke_v1.py",
+    "sha256": "4ca86146218d74a6781231e35c07d12bc9f076e0cf2d628b0b620e6aff8de65b"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/release_tools/test_package_replay_smoke_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0413-test_package_replay_smoke_v2.py",
+    "sha256": "1b39dac61c00c0a95a6453e89876d89163ad749e2287663da1f8fde0a52d7376"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/requirements-windows-cu126.txt": {
+    "release_path": "integration/package-smoke/evidence/0414-requirements-windows-cu126.txt",
+    "sha256": "a52cb62d2d7f65bbf826813478a99f3447f0f677d85f51d71425f8c87283040b"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/results/t/ngc4/REPLAY_EXISTING.py": {
+    "release_path": "integration/package-smoke/evidence/0415-REPLAY_EXISTING.py",
+    "sha256": "f21151d52a2755b1f21aab6546f6a5c48c8ab18f9f8cbf8284f4dd82ec165300"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/results/t/ngc4/bounded_replay_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0416-bounded_replay_v2.py",
+    "sha256": "acb43ed7e96111891a0cadc26d688077873c804a48aff5df2bd63bc6b2c76a32"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/results/t/ngc4/cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0417-cv_improvement_release_v2.py",
+    "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/audit_compact_payload.py": {
+    "release_path": "integration/package-smoke/evidence/0418-audit_compact_payload.py",
+    "sha256": "fe018a5bc81e2b83b4d6fcc923ae2e4a0544ee0116cf3c847cc22e8d6e1ec8c6"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/compact_field_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0419-compact_field_campaign.py",
+    "sha256": "543af9152b0aa19a9f0e2731cf3779a144724a62f977b4a71b4b1048b4692776"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_check_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0420-cv_improvement_check_v1.py",
+    "sha256": "4b002b54a9ea9ec0b711f92fc833341a33c21c41982baebc97a57285d1b3bb54"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_check_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0421-cv_improvement_check_v2.py",
+    "sha256": "f3eee58eccbb23514bf5b36c07c3c8773afb57fb5e9472c78979034f2c34d29c"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0422-cv_improvement_confirmation_v1.py",
+    "sha256": "0ac23c34a5f04cbf1eec7e8cef771a13af153cd19dae3573c206bcdc783ebd84"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0423-cv_improvement_confirmation_v2.py",
+    "sha256": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_crash_record_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0424-cv_improvement_crash_record_v1.py",
+    "sha256": "bc94b8a5e0f61599ed375d9cbde6019ced312420a5333b8821595b61fa3052f0"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_cycle01_spec_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0425-cv_improvement_cycle01_spec_v1.py",
+    "sha256": "6b0ef7d7319dc2289c5416665da7b71b86c8f73cb8ae3f0478df03f1c627e031"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0426-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0427-cv_improvement_development_v2.py",
+    "sha256": "3d4d5fdf33bbbf5e20772ac2bf52d1e8af8a807b5ca5f3ed2eb7aa14c5b4a18b"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0428-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0429-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_exposed_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0430-cv_improvement_exposed_v1.py",
+    "sha256": "5ad125a6c4fb61ecb2aef7a1bd296a8c891e4289f5604fac9740691d35b7e0ee"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_measure_independent_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0431-cv_improvement_measure_independent_v1.py",
+    "sha256": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0432-cv_improvement_phase_screen_v1.py",
+    "sha256": "234d0fc7a1875bce9ff3676ed084a57bd166d6315ebdb48ffd9fd745d9bee25f"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0433-cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "2cd41d15bbf109cefb02d7feb499934bf557859f982f107d4da64094d1310354"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0434-cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "4c558762a2587b2bac07dbb83cbfda1707f4109baccf4454687f89977c2f63ce"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_release_preflight_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0435-cv_improvement_release_preflight_v1.py",
+    "sha256": "cb549e1427d65bf61a91c6e04afc951ca32f67fa9988103bd58783d491ef7793"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_release_preflight_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0436-cv_improvement_release_preflight_v2.py",
+    "sha256": "e03f18a2007c9158ae771f87e411d201df92af77a37c49c0676fbd2b6bde9ce5"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0437-cv_improvement_release_v1.py",
+    "sha256": "5915013dff900b5b3b540d08e974ba5cdf0ff14fdbd02f5eaea1e2d7080ad9a8"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0438-cv_improvement_release_v2.py",
+    "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0439-cv_improvement_replay_v1.py",
+    "sha256": "e1ffe5b2c7111e43c64bf4082e17dafa67fb7f009fe92aa10f425a74efeea107"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_report_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0440-cv_improvement_report_screen_v1.py",
+    "sha256": "6a3e687a43c320c835a1ef6d0d50d90fd5a59213d249e014a8a8769dad2c085d"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0441-cv_improvement_resources_v1.py",
+    "sha256": "bd1a002695702d9902dfb40dff47881ceb20fd5e248f1f6a0c23d2e4b7fa9d2c"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0442-cv_improvement_resources_v2.py",
+    "sha256": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_status_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0443-cv_improvement_status_v1.py",
+    "sha256": "8f5239ca4aed8508c40fb493e1bd3580ab243afccb7f2e76f0d159134669ecb8"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/cv_improvement_training_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0444-cv_improvement_training_replay_v1.py",
+    "sha256": "1ecd345c0558122fb85a9385698ac45da686fccee869049fff92ef2389a1bf05"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/gap_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0445-gap_confirmation.py",
+    "sha256": "639ec483e3d5e5ad21d6c11d027f0cae57c7d6349258dbd1b96a6a3f4a3378fc"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/gap_density_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0446-gap_density_controls.py",
+    "sha256": "641065cac18d3dd69aa0c9afcb2ff2f747ee590119c93e395fc253002aabf22f"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/gap_lr_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0447-gap_lr_controls.py",
+    "sha256": "753c3065964fbbfe0c4c2cc420859d15aa8c56a6ef9e6dff8c5948c78d44e9c1"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/gap_reserved_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0448-gap_reserved_confirmation.py",
+    "sha256": "e82da6c91c4b5f72cf7e26d6cd1fa7e90a0b45c3e2e9c6cd370b3ca0dd846b24"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/gap_training_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0449-gap_training_controls.py",
+    "sha256": "13b3b7dab546ca5bf4a6edacd4a53376a2f66d3157e915610c7d0aa5394b2593"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/oracle_data_repair.py": {
+    "release_path": "integration/package-smoke/evidence/0450-oracle_data_repair.py",
+    "sha256": "005cf525c2f45fba9b149c3aff9549134079aacccccf6b7fee7735cd323591cf"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/recover_gap_confirmation_io.py": {
+    "release_path": "integration/package-smoke/evidence/0451-recover_gap_confirmation_io.py",
+    "sha256": "b897a24851fe1f5d24b576fb0f2222c81e1c86446810dd02e9fb7ce746b81d06"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/replay_compact_independent.py": {
+    "release_path": "integration/package-smoke/evidence/0452-replay_compact_independent.py",
+    "sha256": "96d342df409fdef5f5487d70a288038bb72e322ca1e56e4ead461a9a356ce1d8"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/thin_feature_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0453-thin_feature_campaign.py",
+    "sha256": "0875a1f20679c1fd27c31423c35c3ce1081667e23c24883a46c2b44e65ef0f69"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/three_direction_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0454-three_direction_campaign.py",
+    "sha256": "cfc03e24d67d16bbbf688bb2e4350b2319b68954e91ef304865e893bf89053a5"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/scripts/training_access_counter.py": {
+    "release_path": "integration/package-smoke/evidence/0455-training_access_counter.py",
+    "sha256": "9d01636091a621c68a73dbe399ae512a81b2113b49042c1b0143acd4d938edde"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0456-test_compact_field_v3.py",
+    "sha256": "cd0ca68e8ea5375ef76bc93fc880ad4f8f5ea1d665aef19e7ba8d2a415cc0a36"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0457-test_compact_field_v4.py",
+    "sha256": "b873adc70cee583a8647e38f45caca19970aa3e79ac2080d450294e24c536ecd"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0458-test_cv_improvement_confirmation_v1.py",
+    "sha256": "7f52c85b7c0c224264d1ceaa1c6423243655533cb61fdef2ae45205800025fc8"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0459-test_cv_improvement_confirmation_v2.py",
+    "sha256": "e10d24b8749625ccb3f85e222729e9924394eb0130dbeda513f370ec41bce296"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0460-test_cv_improvement_development_v2.py",
+    "sha256": "808bb0496bac8b7bcebdbb4e7f705049e5814d04a27f8a584e389820f1a6dcc2"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0461-test_cv_improvement_durable_io_v1.py",
+    "sha256": "e75078f981c788afb335a76900ebca1d01f9daaa3843e38f7f0389c7367f7fd4"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0462-test_cv_improvement_phase_screen_v1.py",
+    "sha256": "332e79cc48f4a9918e9802f449957d706e8a0fc4fc8db067468fb4fce8c361f2"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0463-test_cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "85c62b569b4b270b1ef8aed40088b4ed5cab85e1dfed45eaf98dd8ae04624096"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0464-test_cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "23b472b3c21c6506b187ff31ee2ca57c6224a8bae805414a435ce15b814fefc3"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0465-test_cv_improvement_release_v1.py",
+    "sha256": "78bb6809567075cb430536cba874abaa44266b01f53935864620dc4d866d060f"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0466-test_cv_improvement_release_v2.py",
+    "sha256": "58bf2edadb529da903d24213323757edff28886afb08fb0f338483ddfbe18442"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0467-test_cv_improvement_resources_v1.py",
+    "sha256": "c9940c20c1a8d635e3abbc1d332a7e5292b1d16ff45ca26892e9a64558112e21"
+  },
+  "results/cv-improvement-20261016/package-replay-io-batch01/source/tests/test_cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0468-test_cv_improvement_resources_v2.py",
+    "sha256": "0e3def13171da3d2aace8ee43947f93a29df7499d82fe45a7053808880a29550"
+  },
+  "results/cv-improvement-20261016/package-replay-io-independent-audit-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0469-package-replay-io-independent-audit-v1.json",
+    "sha256": "54d5a500f898f82d2d1fae6253bcc781e2bea1876d9baec46fe31f10d9a03394"
+  },
+  "results/cv-improvement-20261016/package-replay-prelaunch-decision-v3.json": {
+    "release_path": "integration/package-smoke/evidence/0470-package-replay-prelaunch-decision-v3.json",
+    "sha256": "d275c18fe0577e171c7f2fdade733918caeacdd6a5d96e924279cbac0306adcd"
+  },
+  "results/cv-improvement-20261016/package-replay-smoke-handoff-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0471-package-replay-smoke-handoff-v1.json",
+    "sha256": "aecefd4438c439e2870409daa7e7a11c09dee1fdcfbc8537a11ac8e0abe0dc9c"
+  },
+  "results/cv-improvement-20261016/package-replay-smoke-handoff-v2.json": {
+    "release_path": "integration/package-smoke/evidence/0472-package-replay-smoke-handoff-v2.json",
+    "sha256": "40333157c0206ecce5e558783429f5a44ab86171cecb8859d7fd9aa833b145e8"
+  },
+  "results/cv-improvement-20261016/package-replay-smoke-handoff-v3.json": {
+    "release_path": "integration/package-smoke/evidence/0473-package-replay-smoke-handoff-v3.json",
+    "sha256": "1e30ce6e67f50b97ebbf01e2f3d64e20a7854e92b77884d1deb81d1a0285800b"
+  },
+  "results/cv-improvement-20261016/package-reproduction-source-audit-v1.json": {
+    "release_path": "integration/package-smoke/evidence/0474-package-reproduction-source-audit-v1.json",
+    "sha256": "e027889dca95343606e7cafdb394f95ecae32591f88a5ec09588f517bc39224d"
+  },
+  "scripts/audit_compact_payload.py": {
+    "release_path": "integration/package-smoke/evidence/0475-audit_compact_payload.py",
+    "sha256": "fe018a5bc81e2b83b4d6fcc923ae2e4a0544ee0116cf3c847cc22e8d6e1ec8c6"
+  },
+  "scripts/compact_field_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0476-compact_field_campaign.py",
+    "sha256": "543af9152b0aa19a9f0e2731cf3779a144724a62f977b4a71b4b1048b4692776"
+  },
+  "scripts/cv_improvement_check_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0477-cv_improvement_check_v1.py",
+    "sha256": "4b002b54a9ea9ec0b711f92fc833341a33c21c41982baebc97a57285d1b3bb54"
+  },
+  "scripts/cv_improvement_check_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0478-cv_improvement_check_v2.py",
+    "sha256": "f3eee58eccbb23514bf5b36c07c3c8773afb57fb5e9472c78979034f2c34d29c"
+  },
+  "scripts/cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0479-cv_improvement_confirmation_v1.py",
+    "sha256": "0ac23c34a5f04cbf1eec7e8cef771a13af153cd19dae3573c206bcdc783ebd84"
+  },
+  "scripts/cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0480-cv_improvement_confirmation_v2.py",
+    "sha256": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86"
+  },
+  "scripts/cv_improvement_crash_record_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0481-cv_improvement_crash_record_v1.py",
+    "sha256": "bc94b8a5e0f61599ed375d9cbde6019ced312420a5333b8821595b61fa3052f0"
+  },
+  "scripts/cv_improvement_cycle01_spec_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0482-cv_improvement_cycle01_spec_v1.py",
+    "sha256": "6b0ef7d7319dc2289c5416665da7b71b86c8f73cb8ae3f0478df03f1c627e031"
+  },
+  "scripts/cv_improvement_development_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0483-cv_improvement_development_v1.py",
+    "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+  },
+  "scripts/cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0484-cv_improvement_development_v2.py",
+    "sha256": "3d4d5fdf33bbbf5e20772ac2bf52d1e8af8a807b5ca5f3ed2eb7aa14c5b4a18b"
+  },
+  "scripts/cv_improvement_development_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0485-cv_improvement_development_v3.py",
+    "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+  },
+  "scripts/cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0486-cv_improvement_durable_io_v1.py",
+    "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+  },
+  "scripts/cv_improvement_exposed_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0487-cv_improvement_exposed_v1.py",
+    "sha256": "5ad125a6c4fb61ecb2aef7a1bd296a8c891e4289f5604fac9740691d35b7e0ee"
+  },
+  "scripts/cv_improvement_measure_independent_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0488-cv_improvement_measure_independent_v1.py",
+    "sha256": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b"
+  },
+  "scripts/cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0489-cv_improvement_phase_screen_v1.py",
+    "sha256": "234d0fc7a1875bce9ff3676ed084a57bd166d6315ebdb48ffd9fd745d9bee25f"
+  },
+  "scripts/cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0490-cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "2cd41d15bbf109cefb02d7feb499934bf557859f982f107d4da64094d1310354"
+  },
+  "scripts/cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0491-cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "4c558762a2587b2bac07dbb83cbfda1707f4109baccf4454687f89977c2f63ce"
+  },
+  "scripts/cv_improvement_release_preflight_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0492-cv_improvement_release_preflight_v1.py",
+    "sha256": "cb549e1427d65bf61a91c6e04afc951ca32f67fa9988103bd58783d491ef7793"
+  },
+  "scripts/cv_improvement_release_preflight_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0493-cv_improvement_release_preflight_v2.py",
+    "sha256": "e03f18a2007c9158ae771f87e411d201df92af77a37c49c0676fbd2b6bde9ce5"
+  },
+  "scripts/cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0494-cv_improvement_release_v1.py",
+    "sha256": "5915013dff900b5b3b540d08e974ba5cdf0ff14fdbd02f5eaea1e2d7080ad9a8"
+  },
+  "scripts/cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0495-cv_improvement_release_v2.py",
+    "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55"
+  },
+  "scripts/cv_improvement_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0496-cv_improvement_replay_v1.py",
+    "sha256": "e1ffe5b2c7111e43c64bf4082e17dafa67fb7f009fe92aa10f425a74efeea107"
+  },
+  "scripts/cv_improvement_report_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0497-cv_improvement_report_screen_v1.py",
+    "sha256": "6a3e687a43c320c835a1ef6d0d50d90fd5a59213d249e014a8a8769dad2c085d"
+  },
+  "scripts/cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0498-cv_improvement_resources_v1.py",
+    "sha256": "bd1a002695702d9902dfb40dff47881ceb20fd5e248f1f6a0c23d2e4b7fa9d2c"
+  },
+  "scripts/cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0499-cv_improvement_resources_v2.py",
+    "sha256": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede"
+  },
+  "scripts/cv_improvement_status_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0500-cv_improvement_status_v1.py",
+    "sha256": "8f5239ca4aed8508c40fb493e1bd3580ab243afccb7f2e76f0d159134669ecb8"
+  },
+  "scripts/cv_improvement_training_replay_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0501-cv_improvement_training_replay_v1.py",
+    "sha256": "1ecd345c0558122fb85a9385698ac45da686fccee869049fff92ef2389a1bf05"
+  },
+  "scripts/gap_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0502-gap_confirmation.py",
+    "sha256": "639ec483e3d5e5ad21d6c11d027f0cae57c7d6349258dbd1b96a6a3f4a3378fc"
+  },
+  "scripts/gap_density_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0503-gap_density_controls.py",
+    "sha256": "641065cac18d3dd69aa0c9afcb2ff2f747ee590119c93e395fc253002aabf22f"
+  },
+  "scripts/gap_lr_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0504-gap_lr_controls.py",
+    "sha256": "753c3065964fbbfe0c4c2cc420859d15aa8c56a6ef9e6dff8c5948c78d44e9c1"
+  },
+  "scripts/gap_reserved_confirmation.py": {
+    "release_path": "integration/package-smoke/evidence/0505-gap_reserved_confirmation.py",
+    "sha256": "e82da6c91c4b5f72cf7e26d6cd1fa7e90a0b45c3e2e9c6cd370b3ca0dd846b24"
+  },
+  "scripts/gap_training_controls.py": {
+    "release_path": "integration/package-smoke/evidence/0506-gap_training_controls.py",
+    "sha256": "13b3b7dab546ca5bf4a6edacd4a53376a2f66d3157e915610c7d0aa5394b2593"
+  },
+  "scripts/oracle_data_repair.py": {
+    "release_path": "integration/package-smoke/evidence/0507-oracle_data_repair.py",
+    "sha256": "005cf525c2f45fba9b149c3aff9549134079aacccccf6b7fee7735cd323591cf"
+  },
+  "scripts/recover_gap_confirmation_io.py": {
+    "release_path": "integration/package-smoke/evidence/0508-recover_gap_confirmation_io.py",
+    "sha256": "b897a24851fe1f5d24b576fb0f2222c81e1c86446810dd02e9fb7ce746b81d06"
+  },
+  "scripts/replay_compact_independent.py": {
+    "release_path": "integration/package-smoke/evidence/0509-replay_compact_independent.py",
+    "sha256": "96d342df409fdef5f5487d70a288038bb72e322ca1e56e4ead461a9a356ce1d8"
+  },
+  "scripts/thin_feature_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0510-thin_feature_campaign.py",
+    "sha256": "0875a1f20679c1fd27c31423c35c3ce1081667e23c24883a46c2b44e65ef0f69"
+  },
+  "scripts/three_direction_campaign.py": {
+    "release_path": "integration/package-smoke/evidence/0511-three_direction_campaign.py",
+    "sha256": "cfc03e24d67d16bbbf688bb2e4350b2319b68954e91ef304865e893bf89053a5"
+  },
+  "scripts/training_access_counter.py": {
+    "release_path": "integration/package-smoke/evidence/0512-training_access_counter.py",
+    "sha256": "9d01636091a621c68a73dbe399ae512a81b2113b49042c1b0143acd4d938edde"
+  },
+  "tests/test_compact_field_v3.py": {
+    "release_path": "integration/package-smoke/evidence/0513-test_compact_field_v3.py",
+    "sha256": "cd0ca68e8ea5375ef76bc93fc880ad4f8f5ea1d665aef19e7ba8d2a415cc0a36"
+  },
+  "tests/test_compact_field_v4.py": {
+    "release_path": "integration/package-smoke/evidence/0514-test_compact_field_v4.py",
+    "sha256": "b873adc70cee583a8647e38f45caca19970aa3e79ac2080d450294e24c536ecd"
+  },
+  "tests/test_cv_improvement_confirmation_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0515-test_cv_improvement_confirmation_v1.py",
+    "sha256": "7f52c85b7c0c224264d1ceaa1c6423243655533cb61fdef2ae45205800025fc8"
+  },
+  "tests/test_cv_improvement_confirmation_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0516-test_cv_improvement_confirmation_v2.py",
+    "sha256": "e10d24b8749625ccb3f85e222729e9924394eb0130dbeda513f370ec41bce296"
+  },
+  "tests/test_cv_improvement_development_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0517-test_cv_improvement_development_v2.py",
+    "sha256": "808bb0496bac8b7bcebdbb4e7f705049e5814d04a27f8a584e389820f1a6dcc2"
+  },
+  "tests/test_cv_improvement_durable_io_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0518-test_cv_improvement_durable_io_v1.py",
+    "sha256": "e75078f981c788afb335a76900ebca1d01f9daaa3843e38f7f0389c7367f7fd4"
+  },
+  "tests/test_cv_improvement_phase_screen_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0519-test_cv_improvement_phase_screen_v1.py",
+    "sha256": "332e79cc48f4a9918e9802f449957d706e8a0fc4fc8db067468fb4fce8c361f2"
+  },
+  "tests/test_cv_improvement_recovery_diagnostic_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0520-test_cv_improvement_recovery_diagnostic_v1.py",
+    "sha256": "85c62b569b4b270b1ef8aed40088b4ed5cab85e1dfed45eaf98dd8ae04624096"
+  },
+  "tests/test_cv_improvement_recovery_diagnostic_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0521-test_cv_improvement_recovery_diagnostic_v2.py",
+    "sha256": "23b472b3c21c6506b187ff31ee2ca57c6224a8bae805414a435ce15b814fefc3"
+  },
+  "tests/test_cv_improvement_release_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0522-test_cv_improvement_release_v1.py",
+    "sha256": "78bb6809567075cb430536cba874abaa44266b01f53935864620dc4d866d060f"
+  },
+  "tests/test_cv_improvement_release_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0523-test_cv_improvement_release_v2.py",
+    "sha256": "58bf2edadb529da903d24213323757edff28886afb08fb0f338483ddfbe18442"
+  },
+  "tests/test_cv_improvement_resources_v1.py": {
+    "release_path": "integration/package-smoke/evidence/0524-test_cv_improvement_resources_v1.py",
+    "sha256": "c9940c20c1a8d635e3abbc1d332a7e5292b1d16ff45ca26892e9a64558112e21"
+  },
+  "tests/test_cv_improvement_resources_v2.py": {
+    "release_path": "integration/package-smoke/evidence/0525-test_cv_improvement_resources_v2.py",
+    "sha256": "0e3def13171da3d2aace8ee43947f93a29df7499d82fe45a7053808880a29550"
+  }
+}

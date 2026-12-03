@@ -1,0 +1,1 @@
+Accelerated warm GPU queries to compact neural 3D distance fields 2.39× (6.19→2.59 ms per 65,536 float32 points), retaining 71,304-byte fields and all 47/60 incumbent persistent successes (V4 47/60); independently checked across 12 fresh analytic shapes, three families and five paired seeds at 26k/30k updates and 192/384 grids.

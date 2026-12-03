@@ -1,0 +1,296 @@
+{
+  "schema": 1,
+  "kind": "read_only_release_cost_scope_coverage_audit",
+  "created_utc": "2026-10-16T16:36:45.758237+00:00",
+  "reviewer": "protocol_review",
+  "verdict": "Frozen allocator-scoped route A is covered; strict activation/backend component attribution remains incomplete.",
+  "review_completed": true,
+  "scientific_campaign_pass_claim": false,
+  "literal_user_cost_instruction": "Separately measure label access, payload/metadata, retained tensors, scratch, activation/backend peaks, startup/compilation, training, inference, evaluation and I/O.",
+  "scientific_protocol_sha256": "814c2811d54edab6c77a253a74456bf038d37430d56bfd8858e3119c71f6624c",
+  "reviewed_sources": {
+    "scripts/cv_improvement_confirmation_v2.py": {
+      "sha256": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86",
+      "matches_frozen_protocol": true,
+      "line_refs": {
+        "stage_names": 68,
+        "training_and_access": 706,
+        "training_peaks_and_retained_subset": 788,
+        "evaluation_and_codec_io": 813,
+        "closed_phase_costs": 887
+      }
+    },
+    "scripts/cv_improvement_resources_v2.py": {
+      "sha256": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede",
+      "matches_frozen_protocol": true,
+      "line_refs": {
+        "isolated_process_inventory": 120,
+        "raw_timing_and_identity": 143,
+        "allocated_gate_and_aggregation": 194
+      }
+    },
+    "scripts/cv_improvement_measure_independent_v1.py": {
+      "sha256": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b",
+      "matches_frozen_protocol": true,
+      "line_refs": {
+        "tensor_inventory": 256,
+        "cold_warm_measurement": 285,
+        "time_only_profiler": 334,
+        "initialization": 365,
+        "resource_schema_and_scope": 470
+      }
+    },
+    "scripts/cv_improvement_release_v2.py": {
+      "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55",
+      "matches_frozen_protocol": true,
+      "line_refs": {
+        "storage_and_stage_summary": 552,
+        "inference_cost_summary_and_limits": 573,
+        "report_cost_wording": 700,
+        "allocator_scope_in_limitations": 721
+      }
+    },
+    "scripts/training_access_counter.py": {
+      "sha256": "9d01636091a621c68a73dbe399ae512a81b2113b49042c1b0143acd4d938edde",
+      "matches_frozen_protocol": true,
+      "line_refs": {
+        "observed_label_queries_and_calls": 9
+      }
+    },
+    "neural_geometry/compact_field_v2.py": {
+      "sha256": "d8810cb9616b2da23b3b72039edfb0e2cce527cab1dea06d021a327e13bcded5",
+      "matches_frozen_protocol": true,
+      "line_refs": {
+        "v3_inherited_inplace_row_decode": 32
+      }
+    },
+    "neural_geometry/compact_field_v3.py": {
+      "sha256": "bcdb95adac43bca4accf349783252ebdd82817035ec1a5a3809841c039ce657a",
+      "matches_frozen_protocol": true,
+      "line_refs": {
+        "point_streaming": 26
+      }
+    },
+    "neural_geometry/compact_field_v4.py": {
+      "sha256": "8f1b4fb66c355ed27e3aeab4ef638709603452ac6e05762b0e16125b4ed85766",
+      "matches_frozen_protocol": true,
+      "line_refs": {
+        "explicit_matrix_scratch_and_inplace_decode": 31
+      }
+    }
+  },
+  "exposed_raw_evidence_sha256": {
+    "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v3.json": "e5cfb7cc5fa18cbe2877991e69ee2821e0b81c033bb53879bdce1113ad824901",
+    "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v4_imported.json": "4b79411f5394dd84415b65a475a35a6cf89c3d108ed893b258b1d7bda5a10cd9",
+    "results/cv-improvement-20261016/cycle01-batch01/timing/independent-v4.json": "a2740e101e8021a192f931821b16b70d84cf908dff755516bc656452efa532ca",
+    "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-native_inplace_streamed.json": "6f7f22ffb801126402a89fd161ab07a002b1e34184311faa5737592844478cbc",
+    "results/cv-improvement-20261016/cycle02-phase-screen-batch03/artifacts/train-complete.json": "b2556e1de5ce76ec66d278685b02ee63896b5dde1b6511596998b3cf26614aff",
+    "results/cv-improvement-20261016/cycle02-phase-screen-batch03/artifacts/eval-complete.json": "b39f35683c9c8eb609c1274ae324947aa870568babf0ff7cba52b2bd6ad23671"
+  },
+  "cost_category_coverage": {
+    "label access": {
+      "status": [
+        "direct_count",
+        "bundled_time"
+      ],
+      "measured": [
+        "AccessScene observed SDF point-query and call counts separately for training/evaluation",
+        "training point presentations",
+        "data/evaluation-data preparation wall times"
+      ],
+      "limits": "Analytic label-generation time during the sampled training prefix is included in training time, not isolated. Separate query counts satisfy access accounting; no oracle-only wall-time claim is supported."
+    },
+    "payload/metadata": {
+      "status": [
+        "direct"
+      ],
+      "measured": [
+        "Actual payload and canonical JSON metadata file byte lengths, hashes, total bytes at both checkpoints for every arm",
+        "Source bytes separately from deployed field data"
+      ],
+      "limits": "Shared runtimes, viewer assets, scratch and allocator peaks are outside field-byte storage and are not silently added to or excluded from its frozen definition."
+    },
+    "retained tensors": {
+      "status": [
+        "direct_inventory",
+        "partial_training_inventory"
+      ],
+      "measured": [
+        "Deployment registered tensor logical bytes and unique storage bytes before/after forwards",
+        "Direct unregistered tensor attributes and retained full-matrix float32 shadows",
+        "Input tensor bytes",
+        "Training data tensor subset bytes and total training allocator peaks in raw train receipts"
+      ],
+      "limits": "Deployment inventory is not process RSS or all backend state. The training retained-data subset excludes model/Adam and other allocations, which remain inside aggregate allocator peaks. Training peak/subset rows are retained raw but not summarized in release cost aggregates."
+    },
+    "scratch": {
+      "status": [
+        "derived_exact_explicit_tensor_bound",
+        "included_in_direct_allocator_peak"
+      ],
+      "measured": [
+        "Source-derived explicit decoded float32 matrix extent: V3 16x128x4=8192 bytes; V4 128x128x4=65536 bytes",
+        "Full request allocator peak includes scratch alongside other allocations"
+      ],
+      "limits": "The explicit scratch value is a deterministic implementation bound, not a separately sampled dynamic high-water trace; it excludes activations and backend workspaces."
+    },
+    "activation/backend peaks": {
+      "status": [
+        "direct_combined_allocator_peak",
+        "unattributed_component_proxy",
+        "missing_separate_attribution"
+      ],
+      "measured": [
+        "PyTorch current/peak allocated and reserved bytes for cold/warm forwards",
+        "Resident model/input stages and post-forward/output-release stages",
+        "Allocated peak increments above the resident baseline"
+      ],
+      "limits": "Activations, scratch and allocator-visible backend allocations are combined. Existing profiler records operator/kernel counts and time, not allocation history. A backend-only or activation-only peak is not measured. Device-wide/driver/WDDM VRAM and allocations outside PyTorch accounting are not measured."
+    },
+    "startup/compilation": {
+      "status": [
+        "direct_startup_components",
+        "declared_eager_compilation",
+        "bundled_backend_startup"
+      ],
+      "measured": [
+        "Module import, CUDA init, CPU load/validation, model construction, CUDA transfer and input creation/transfer wall times",
+        "Closed isolated subprocess wall includes launch/finalization costs",
+        "First synchronized forward exposes combined cold backend startup"
+      ],
+      "limits": "compilation_seconds=0 means no requested torch.compile/JIT graph compilation in eager execution; it does not measure or rule out driver/runtime lazy compilation. Python launcher startup and residual initialization are in closed subprocess wall, not an exact standalone component."
+    },
+    "training": {
+      "status": [
+        "direct_wall_and_counts"
+      ],
+      "measured": [
+        "Training segment wall time",
+        "Closed isolated train-process wall",
+        "20k/26k/30k PyTorch allocated/reserved peaks",
+        "Exact query/presentation counters and checkpoints"
+      ],
+      "limits": "Training wall includes sampled-prefix analytic labeling and training-log flush/fsync. It is not a CUDA-kernel-only or separately labeled oracle time."
+    },
+    "inference": {
+      "status": [
+        "direct_repeated_timing",
+        "direct_allocator_peak"
+      ],
+      "measured": [
+        "Cold synchronized wall and CUDA-event forward elapsed time",
+        "Ten warmup forwards and nine blocks of ten measured warm forwards per process",
+        "Isolated repeats and summary mean/median/sample SD/range",
+        "All six applicable primary modes plus independently reconstructed V4 diagnostics"
+      ],
+      "limits": "65536 contiguous float32 points; forward validation, output hashing and CPU copies excluded from timed intervals. Warm inference is not full-pipeline runtime; CUDA event elapsed can include stream scheduling/host gaps."
+    },
+    "evaluation": {
+      "status": [
+        "direct_bundled_evaluation_wall"
+      ],
+      "measured": [
+        "Per-arm endpoint evaluation wall minus separately timed mesh artifact I/O",
+        "Closed isolated evaluation-process wall",
+        "Independent replay stage wall by native/V3/V4 scope"
+      ],
+      "limits": "Evaluation compute includes field queries, analytic references, marching cubes, topology and Chamfer on their respective CPU/GPU paths. It is not a pure inference benchmark."
+    },
+    "I/O": {
+      "status": [
+        "direct_selected_stages",
+        "bundled_remaining_io"
+      ],
+      "measured": [
+        "Checkpoint, tensor, mesh-compression/write and metric-JSON wall stages",
+        "Native export, compact encode/save and compact load grouped stages",
+        "Closed subprocess/campaign wall captures residual bookkeeping and output work"
+      ],
+      "limits": "Encoding versus saving, load versus validation/transfer, training-log fsync, exposure/ledger/source-hash I/O and final receipts are not all independently timed. Stage totals are not asserted to be an exact disjoint partition of end-to-end runtime."
+    }
+  },
+  "exposed_examples_not_fresh_confirmation": {
+    "v3": {
+      "payload_bytes": 70148,
+      "metadata_bytes": 1275,
+      "retained_tensor_bytes": 70148,
+      "explicit_scratch_derived_bytes": 8192,
+      "cold_and_warm_allocated_peak_bytes": 71382016,
+      "reserved_peak_bytes": 92274688
+    },
+    "v4_imported": {
+      "payload_bytes": 70148,
+      "metadata_bytes": 1156,
+      "retained_tensor_bytes": 70148,
+      "explicit_scratch_derived_bytes": 65536,
+      "cold_and_warm_allocated_peak_bytes": 69342208,
+      "reserved_peak_bytes": 71303168
+    },
+    "independent_v4": "Same retained tensor/scratch and allocated/reserved peak values in the cited exposed independent record.",
+    "shared_input_bytes": 786432,
+    "allocated_after_model_load_bytes": 70656,
+    "model_input_before_first_forward_allocated_bytes": 857088,
+    "post_measurement_allocated_bytes": 34411520,
+    "unattributed_resident_allocator_increase_bytes": 33554432,
+    "unattributed_state_note": "This extra 32 MiB is observed allocator state, not proof of a decoded matrix or a classified backend-only allocation.",
+    "exposed_training_control": {
+      "training_label_queries": 41041920,
+      "point_presentations": 204800000,
+      "retained_training_data_subset_bytes": 1441792,
+      "26k_and_30k_allocated_peak_bytes": 136180736,
+      "26k_and_30k_reserved_peak_bytes": 161480704
+    }
+  },
+  "final_text_assessment": {
+    "allocator_and_timing_scope_accurate": true,
+    "existing_disclosure_refs": [
+      "scripts/cv_improvement_measure_independent_v1.py:497",
+      "scripts/cv_improvement_release_v2.py:606",
+      "scripts/cv_improvement_release_v2.py:721"
+    ],
+    "required_postcampaign_addendum": "Explicitly label source-derived scratch, combined activation/backend allocator peaks, eager/no-requested-compilation zero, grouped encode/save/load and residual I/O. Do not claim every subcomponent was independently measured or call allocator peaks process/driver VRAM.",
+    "wddm_nvml": "No GPU/driver capability query was made by this review. NVML availability, per-process usage support and device-wide peak observability under WDDM are unknown; unsupported is not zero."
+  },
+  "necessity_judgment": {
+    "additional_measurement_necessary_for_frozen_route_a_allocated_gate": false,
+    "separate_cost_instruction_fully_met_with_component_level_attribution": false,
+    "low_cost_postcampaign_supplement_necessary_for_strict_separate_activation_backend_attribution": true,
+    "reason": "The only material component-attribution gap is that activation and backend costs have a combined allocator proxy. Disclosure accurately scopes that proxy but cannot turn it into a separately measured activation/backend breakdown. Query counts already measure label access; no explicit graph compilation was requested; grouped I/O can be honestly disclosed.",
+    "whole_driver_vram_measurement_necessary_for_frozen_allocated_scope": false,
+    "no_threshold_or_comparator_change": true
+  },
+  "proposal_only_not_authorization_to_launch": {
+    "kind": "Separate postcampaign exposed allocation-attribution diagnostic",
+    "when": "Only after the current frozen campaign and all resource timing workloads have ended; never modify its sources, protocol, gates or budget.",
+    "preregister_before_launch": [
+      "New versioned diagnostic source/config/environment hashes",
+      "One already exposed 30k checkpoint and paired V3/V4 payload hashes",
+      "65536x3 float32 input seed88231",
+      "Actual V3 and actual V4 implementations; add the frozen fastest applicable native control for context",
+      "One fresh isolated process per arm, one GPU workload at a time",
+      "One 180-second total closed batch including startup/failures/cleanup; no automatic retry or extension"
+    ],
+    "measure": [
+      "A short warmed allocation/memory trace that attributes live model/input/output, decoded scratch and activation tensors",
+      "Timestamp-aligned allocator-visible backend-associated or unclassified residual live-byte peaks, retaining raw events and source/shape attribution",
+      "Unprofiled before/after allocated/reserved counters and trace overhead, with no timing-speed claim"
+    ],
+    "accounting_rules": [
+      "Do not subtract independently occurring maxima to claim a backend peak; use simultaneous live-allocation accounting.",
+      "Classify only allocations supported by source/trace evidence; retain unclassified bytes explicitly.",
+      "If installed APIs cannot isolate backend allocation, retain a failed/unsupported attribution result rather than report zero or full coverage.",
+      "Do not require NVML or claim whole-driver/WDDM peak from PyTorch or sampled free-memory data. Any driver API capability investigation is separate and must report unsupported values as null."
+    ],
+    "scope_limit": "One exposed field/endpoint allocation diagnostic only; no new shapes, quality confirmation, end-to-end gain or revised route-A threshold."
+  },
+  "review_execution_limits": {
+    "static_and_existing_file_reads_only": true,
+    "tests_run": false,
+    "gpu_import_or_workload": false,
+    "device_or_nvml_query": false,
+    "label_or_field_query": false,
+    "browser": false,
+    "source_or_existing_artifact_edits": false,
+    "only_write": "This newly authorized audit JSON."
+  }
+}

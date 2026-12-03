@@ -48,6 +48,10 @@ def symmetric_chamfer(a, b):
 
 def analytic_surface_samples(count, shape, feature, seed):
     """Area-uniform analytic reference, independent of training-point sampling."""
+    if shape not in ("torus", "sphere", "double_sphere", "thin_box"):
+        raise ValueError(shape)
+    if count == 0:
+        return np.empty((0, 3))
     rng = np.random.default_rng(seed)
     if shape == "torus":
         # Surface element is r*(R+r*cos(b)); reject to obtain area-uniform b.

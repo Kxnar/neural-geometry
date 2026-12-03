@@ -1,0 +1,884 @@
+{
+  "schema": 1,
+  "kind": "postcampaign_exposed_allocation_attribution",
+  "integrity_pass": true,
+  "execution_pass": true,
+  "fresh_confirmation": false,
+  "scientific_or_timing_gate_changed": false,
+  "inventory_sha256": "245a927c3c315857a1cc2ea9c89c6e5ae16496222096cc80a9ef2913c702acb5",
+  "batch_manifest_sha256": "fbbf931b420497c32cb84191e4102376216822e9367ed76a0b75fff60a4f2bc9",
+  "batch_execution_sha256": "6f50c98e57de936c950e6914a71c0c76f0ef95ee444652ea3553c738900a9b30",
+  "charged_seconds": 16.360108999997465,
+  "expected_arms": [
+    "v3",
+    "v4_imported",
+    "native"
+  ],
+  "completed_valid_arms": [
+    "v3",
+    "v4_imported",
+    "native"
+  ],
+  "missing_or_failed_arms": [],
+  "unstarted_commands": [],
+  "arms": [
+    {
+      "schema": 1,
+      "kind": "postcampaign_exposed_allocation_attribution",
+      "arm": "v3",
+      "fresh_confirmation": false,
+      "scientific_or_timing_gate_changed": false,
+      "inventory_sha256": "245a927c3c315857a1cc2ea9c89c6e5ae16496222096cc80a9ef2913c702acb5",
+      "observed_environment": {
+        "python": "3.11.16",
+        "torch": "2.7.1+cu126",
+        "torch_cuda_runtime": "12.6",
+        "gpu": "NVIDIA GeForce RTX 2080 Super",
+        "gpu_compute_capability": [
+          7,
+          5
+        ],
+        "gpu_total_memory_bytes": 8589606912,
+        "cpu_threads": 4,
+        "cpu_interop_threads": 1,
+        "deterministic_algorithms": true,
+        "cuda_matmul_tf32": false,
+        "cudnn_tf32": false,
+        "cublas": ":4096:8"
+      },
+      "process": {
+        "pid": 2412,
+        "parent_pid": 10588
+      },
+      "output_sha256": "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238",
+      "uninstrumented_output_sha256": "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238",
+      "input_sha256": "0223ab3ba26a1bf9c906ef6998624db01ddd583f7f3af8d571ca249f933bebbf",
+      "input_points": 65536,
+      "input_seed": 88231,
+      "unprofiled_seconds": [
+        0.006802700001571793,
+        0.006380300001183059,
+        0.006271900001593167
+      ],
+      "instrumented_seconds": 1.905614199997217,
+      "canonical_wall_scope": "One warm forward with synchronized dispatch-boundary samples/snapshots; excludes output hashing and separate profiler/clear passes",
+      "unprofiled_output_sha256": [
+        "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238",
+        "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238",
+        "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238"
+      ],
+      "unprofiled_timing_scope": "Dispatch/profiler off; allocator history may be on; overhead reference only",
+      "instrumentation_overhead_ratio": 298.67156711187107,
+      "instrumentation_timing_is_not_speed_evidence": true,
+      "instrumented_torch_peak": {
+        "allocated_bytes": 71382016,
+        "reserved_bytes": 92274688
+      },
+      "history": {
+        "supported": true,
+        "error": null,
+        "possible_history_overflow": false
+      },
+      "snapshots_supported": true,
+      "profiler": {
+        "supported": true,
+        "error": null,
+        "output_parity": true,
+        "reference_retention_scope": "record_shapes/with_stack may retain tensors; this pass is separate from canonical lifetime accounting",
+        "wall_scope": "Separate profiler construction/forward/synchronization/output hash/trace export and teardown; retained even when unsupported or failed",
+        "trace": "memory-profile.json",
+        "wall_seconds": 0.09366569999838248
+      },
+      "allocator_backend": "native",
+      "attempt_valid": true,
+      "coverage_status": "partial_or_unsupported_attribution",
+      "optional_causal_workspace_clear": {
+        "api": "torch._C._cuda_clearCublasWorkspaces",
+        "available": true,
+        "supported_attribution": true,
+        "released_persistent_workspace_bytes": 33554432,
+        "backend_transient_peak_bytes": null,
+        "changes_backend_state_after_measurements": true,
+        "reason": "Synchronized same-live-tensor causal clear delta; persistent workspace subset only"
+      },
+      "summary": {
+        "samples": 636,
+        "all_samples_accounted": true,
+        "all_samples_have_snapshot": true,
+        "all_requested_owner_bytes_observed": true,
+        "logical_peak_by_category_bytes": {
+          "retained_model": 70148,
+          "input": 786432,
+          "output": 262144,
+          "output_assembly": 131072,
+          "activation": 33554432,
+          "decode_scratch": 0,
+          "unclassified_tensor": 2105344
+        },
+        "peak_simultaneous_logical_total_bytes": 36778500,
+        "observed_boundary_allocated_peak_bytes": 70333440,
+        "observed_boundary_activation_backend_and_unclassified_peak_bytes": 69214716,
+        "backend_associated_boundary_peak_bytes": null,
+        "unclassified_allocator_boundary_peak_bytes": 33554432,
+        "scope": "Synchronized dispatch-boundary observations; the activation/backend/unclassified aggregate removes only simultaneously observed retained/input/output/scratch storages and includes unknown allocations and allocator rounding; per-category maxima need not be simultaneous and must not be summed; no difference of independent maxima"
+      },
+      "activation_backend_coverage_scope": "Observed simultaneous tensor categories plus dispatch-boundary allocator aggregate and raw Torch total peak/history; backend-only continuous attribution is unsupported unless explicitly evidenced as a lower bound",
+      "backend_only_continuous_peak_bytes": null,
+      "whole_driver_vram_peak_bytes": null,
+      "allocator_visible_attribution_complete_at_canonical_boundaries": false,
+      "limitations": [
+        "Weakrefs are logical Python lifetimes; callbacks do not sample CUDA.",
+        "Tensor categories count full unique storages and explicit pointer generations; allocator-block accounting separately includes rounding.",
+        "Samples are synchronized dispatch boundaries; internal transient allocator peaks remain in raw history/peak, not falsely assigned to a tensor.",
+        "Backend-associated requires explicit allocator stack evidence; unknown allocations remain unclassified.",
+        "Workspace-clear delta is a persistent backend subset after measurement, never a transient backend peak.",
+        "Instrumented synchronization/profiling changes timing; no performance or original-gate claim.",
+        "One warm request on one exposed 30k checkpoint per arm; not cold, training, all-field or all-60 component-peak evidence.",
+        "active_awaiting_free and inactive cached blocks are separate from active_allocated; non-native/unknown allocator backend means incomplete coverage.",
+        "PyTorch accounting is not process RSS, NVML usage or whole-driver/WDDM VRAM."
+      ],
+      "worker_body_seconds": 3.439115599998331,
+      "worker_wall_scope": "Body after Torch/measurement imports through raw evidence writes; outer closed development receipt additionally includes imports, summary commit and process shutdown",
+      "files": {
+        "allocation-history.json": "f55053fa8f1ce02d71f3881abea9840582b5f7ca7408ba8ebb93dcc052025c20",
+        "boundary-snapshots.json": "7939adbd7b6ca8450b17af4ed4488731309757ba4234f70717ec1b33bc18a6e3",
+        "live-storage-samples.json": "0f612beb329846e3b6b97d35517f60b3f2fb8d431cf29d46807ce30e0ccaf3b2",
+        "memory-profile.json": "ed175eb0a02b2cb1c6465c332f591734af73805010b8e2be8d16fbdc877d4391",
+        "python-lifetime-events.json": "77541b80631a8f9302914e20c2560095c2aebc49706ac53c90fdf4c2d7fa9c32"
+      },
+      "pass": true
+    },
+    {
+      "schema": 1,
+      "kind": "postcampaign_exposed_allocation_attribution",
+      "arm": "v4_imported",
+      "fresh_confirmation": false,
+      "scientific_or_timing_gate_changed": false,
+      "inventory_sha256": "245a927c3c315857a1cc2ea9c89c6e5ae16496222096cc80a9ef2913c702acb5",
+      "observed_environment": {
+        "python": "3.11.16",
+        "torch": "2.7.1+cu126",
+        "torch_cuda_runtime": "12.6",
+        "gpu": "NVIDIA GeForce RTX 2080 Super",
+        "gpu_compute_capability": [
+          7,
+          5
+        ],
+        "gpu_total_memory_bytes": 8589606912,
+        "cpu_threads": 4,
+        "cpu_interop_threads": 1,
+        "deterministic_algorithms": true,
+        "cuda_matmul_tf32": false,
+        "cudnn_tf32": false,
+        "cublas": ":4096:8"
+      },
+      "process": {
+        "pid": 27896,
+        "parent_pid": 24260
+      },
+      "output_sha256": "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238",
+      "uninstrumented_output_sha256": "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238",
+      "input_sha256": "0223ab3ba26a1bf9c906ef6998624db01ddd583f7f3af8d571ca249f933bebbf",
+      "input_points": 65536,
+      "input_seed": 88231,
+      "unprofiled_seconds": [
+        0.002748500002780929,
+        0.0027941000007558614,
+        0.002751600000920007
+      ],
+      "instrumented_seconds": 0.1474521000018285,
+      "canonical_wall_scope": "One warm forward with synchronized dispatch-boundary samples/snapshots; excludes output hashing and separate profiler/clear passes",
+      "unprofiled_output_sha256": [
+        "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238",
+        "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238",
+        "46bec192ac1870589005340903504225ff5cc068a067c552d4f39c65d1fc5238"
+      ],
+      "unprofiled_timing_scope": "Dispatch/profiler off; allocator history may be on; overhead reference only",
+      "instrumentation_overhead_ratio": 53.58776710006084,
+      "instrumentation_timing_is_not_speed_evidence": true,
+      "instrumented_torch_peak": {
+        "allocated_bytes": 69342208,
+        "reserved_bytes": 71303168
+      },
+      "history": {
+        "supported": true,
+        "error": null,
+        "possible_history_overflow": false
+      },
+      "snapshots_supported": true,
+      "profiler": {
+        "supported": true,
+        "error": null,
+        "output_parity": true,
+        "reference_retention_scope": "record_shapes/with_stack may retain tensors; this pass is separate from canonical lifetime accounting",
+        "wall_scope": "Separate profiler construction/forward/synchronization/output hash/trace export and teardown; retained even when unsupported or failed",
+        "trace": "memory-profile.json",
+        "wall_seconds": 0.03380730000208132
+      },
+      "allocator_backend": "native",
+      "attempt_valid": true,
+      "coverage_status": "partial_or_unsupported_attribution",
+      "optional_causal_workspace_clear": {
+        "api": "torch._C._cuda_clearCublasWorkspaces",
+        "available": true,
+        "supported_attribution": true,
+        "released_persistent_workspace_bytes": 33554432,
+        "backend_transient_peak_bytes": null,
+        "changes_backend_state_after_measurements": true,
+        "reason": "Synchronized same-live-tensor causal clear delta; persistent workspace subset only"
+      },
+      "summary": {
+        "samples": 92,
+        "all_samples_accounted": true,
+        "all_samples_have_snapshot": true,
+        "all_requested_owner_bytes_observed": true,
+        "logical_peak_by_category_bytes": {
+          "retained_model": 70148,
+          "input": 786432,
+          "output": 262144,
+          "output_assembly": 131072,
+          "activation": 33554432,
+          "decode_scratch": 0,
+          "unclassified_tensor": 65536
+        },
+        "peak_simultaneous_logical_total_bytes": 34738692,
+        "observed_boundary_allocated_peak_bytes": 68293632,
+        "observed_boundary_activation_backend_and_unclassified_peak_bytes": 67174908,
+        "backend_associated_boundary_peak_bytes": null,
+        "unclassified_allocator_boundary_peak_bytes": 33554432,
+        "scope": "Synchronized dispatch-boundary observations; the activation/backend/unclassified aggregate removes only simultaneously observed retained/input/output/scratch storages and includes unknown allocations and allocator rounding; per-category maxima need not be simultaneous and must not be summed; no difference of independent maxima"
+      },
+      "activation_backend_coverage_scope": "Observed simultaneous tensor categories plus dispatch-boundary allocator aggregate and raw Torch total peak/history; backend-only continuous attribution is unsupported unless explicitly evidenced as a lower bound",
+      "backend_only_continuous_peak_bytes": null,
+      "whole_driver_vram_peak_bytes": null,
+      "allocator_visible_attribution_complete_at_canonical_boundaries": false,
+      "limitations": [
+        "Weakrefs are logical Python lifetimes; callbacks do not sample CUDA.",
+        "Tensor categories count full unique storages and explicit pointer generations; allocator-block accounting separately includes rounding.",
+        "Samples are synchronized dispatch boundaries; internal transient allocator peaks remain in raw history/peak, not falsely assigned to a tensor.",
+        "Backend-associated requires explicit allocator stack evidence; unknown allocations remain unclassified.",
+        "Workspace-clear delta is a persistent backend subset after measurement, never a transient backend peak.",
+        "Instrumented synchronization/profiling changes timing; no performance or original-gate claim.",
+        "One warm request on one exposed 30k checkpoint per arm; not cold, training, all-field or all-60 component-peak evidence.",
+        "active_awaiting_free and inactive cached blocks are separate from active_allocated; non-native/unknown allocator backend means incomplete coverage.",
+        "PyTorch accounting is not process RSS, NVML usage or whole-driver/WDDM VRAM."
+      ],
+      "worker_body_seconds": 0.6755910000028962,
+      "worker_wall_scope": "Body after Torch/measurement imports through raw evidence writes; outer closed development receipt additionally includes imports, summary commit and process shutdown",
+      "files": {
+        "allocation-history.json": "d3cf7df6947745bee478d728ebf75ebc20e77f86a4121842c038eed46d834f94",
+        "boundary-snapshots.json": "7d811474af5629c9d4170f4dbe2c7ebf1267bdf91b7ca491b98e50ee05ce6a20",
+        "live-storage-samples.json": "ba386eef6dee7b5d52944aa46204a773495fa039a35bc2c61a28d8462978de0d",
+        "memory-profile.json": "37748ef910c12a909c3db0cd91fbf4d73cfd88c419ee72264611ffbcfcadcd94",
+        "python-lifetime-events.json": "49ddd0401c696318bf6f5507222a185581683fd59b5e86dd2063f20c8287b48b"
+      },
+      "pass": true
+    },
+    {
+      "schema": 1,
+      "kind": "postcampaign_exposed_allocation_attribution",
+      "arm": "native",
+      "fresh_confirmation": false,
+      "scientific_or_timing_gate_changed": false,
+      "inventory_sha256": "245a927c3c315857a1cc2ea9c89c6e5ae16496222096cc80a9ef2913c702acb5",
+      "observed_environment": {
+        "python": "3.11.16",
+        "torch": "2.7.1+cu126",
+        "torch_cuda_runtime": "12.6",
+        "gpu": "NVIDIA GeForce RTX 2080 Super",
+        "gpu_compute_capability": [
+          7,
+          5
+        ],
+        "gpu_total_memory_bytes": 8589606912,
+        "cpu_threads": 4,
+        "cpu_interop_threads": 1,
+        "deterministic_algorithms": true,
+        "cuda_matmul_tf32": false,
+        "cudnn_tf32": false,
+        "cublas": ":4096:8"
+      },
+      "process": {
+        "pid": 29272,
+        "parent_pid": 29528
+      },
+      "output_sha256": "443ac1e064ff10552d272e3cb0dda229503dfb4ffcf64e258f77d5bb5bc6fdb4",
+      "uninstrumented_output_sha256": "443ac1e064ff10552d272e3cb0dda229503dfb4ffcf64e258f77d5bb5bc6fdb4",
+      "input_sha256": "0223ab3ba26a1bf9c906ef6998624db01ddd583f7f3af8d571ca249f933bebbf",
+      "input_points": 65536,
+      "input_seed": 88231,
+      "unprofiled_seconds": [
+        0.0025932999997166917,
+        0.0025929999974323437,
+        0.0025864000017463695
+      ],
+      "instrumented_seconds": 0.0270883999983198,
+      "canonical_wall_scope": "One warm forward with synchronized dispatch-boundary samples/snapshots; excludes output hashing and separate profiler/clear passes",
+      "unprofiled_output_sha256": [
+        "443ac1e064ff10552d272e3cb0dda229503dfb4ffcf64e258f77d5bb5bc6fdb4",
+        "443ac1e064ff10552d272e3cb0dda229503dfb4ffcf64e258f77d5bb5bc6fdb4",
+        "443ac1e064ff10552d272e3cb0dda229503dfb4ffcf64e258f77d5bb5bc6fdb4"
+      ],
+      "unprofiled_timing_scope": "Dispatch/profiler off; allocator history may be on; overhead reference only",
+      "instrumentation_overhead_ratio": 10.446741236075374,
+      "instrumentation_timing_is_not_speed_evidence": true,
+      "instrumented_torch_peak": {
+        "allocated_bytes": 135139328,
+        "reserved_bytes": 136314880
+      },
+      "history": {
+        "supported": true,
+        "error": null,
+        "possible_history_overflow": false
+      },
+      "snapshots_supported": true,
+      "profiler": {
+        "supported": true,
+        "error": null,
+        "output_parity": true,
+        "reference_retention_scope": "record_shapes/with_stack may retain tensors; this pass is separate from canonical lifetime accounting",
+        "wall_scope": "Separate profiler construction/forward/synchronization/output hash/trace export and teardown; retained even when unsupported or failed",
+        "trace": "memory-profile.json",
+        "wall_seconds": 0.02969630000006873
+      },
+      "allocator_backend": "native",
+      "attempt_valid": true,
+      "coverage_status": "partial_or_unsupported_attribution",
+      "optional_causal_workspace_clear": {
+        "api": "torch._C._cuda_clearCublasWorkspaces",
+        "available": true,
+        "supported_attribution": true,
+        "released_persistent_workspace_bytes": 33554432,
+        "backend_transient_peak_bytes": null,
+        "changes_backend_state_after_measurements": true,
+        "reason": "Synchronized same-live-tensor causal clear delta; persistent workspace subset only"
+      },
+      "summary": {
+        "samples": 22,
+        "all_samples_accounted": true,
+        "all_samples_have_snapshot": true,
+        "all_requested_owner_bytes_observed": true,
+        "logical_peak_by_category_bytes": {
+          "retained_model": 134660,
+          "input": 786432,
+          "output": 262144,
+          "output_assembly": 0,
+          "activation": 100663296,
+          "decode_scratch": 0,
+          "unclassified_tensor": 0
+        },
+        "peak_simultaneous_logical_total_bytes": 101584388,
+        "observed_boundary_allocated_peak_bytes": 135139328,
+        "observed_boundary_activation_backend_and_unclassified_peak_bytes": 134218236,
+        "backend_associated_boundary_peak_bytes": null,
+        "unclassified_allocator_boundary_peak_bytes": 33554432,
+        "scope": "Synchronized dispatch-boundary observations; the activation/backend/unclassified aggregate removes only simultaneously observed retained/input/output/scratch storages and includes unknown allocations and allocator rounding; per-category maxima need not be simultaneous and must not be summed; no difference of independent maxima"
+      },
+      "activation_backend_coverage_scope": "Observed simultaneous tensor categories plus dispatch-boundary allocator aggregate and raw Torch total peak/history; backend-only continuous attribution is unsupported unless explicitly evidenced as a lower bound",
+      "backend_only_continuous_peak_bytes": null,
+      "whole_driver_vram_peak_bytes": null,
+      "allocator_visible_attribution_complete_at_canonical_boundaries": false,
+      "limitations": [
+        "Weakrefs are logical Python lifetimes; callbacks do not sample CUDA.",
+        "Tensor categories count full unique storages and explicit pointer generations; allocator-block accounting separately includes rounding.",
+        "Samples are synchronized dispatch boundaries; internal transient allocator peaks remain in raw history/peak, not falsely assigned to a tensor.",
+        "Backend-associated requires explicit allocator stack evidence; unknown allocations remain unclassified.",
+        "Workspace-clear delta is a persistent backend subset after measurement, never a transient backend peak.",
+        "Instrumented synchronization/profiling changes timing; no performance or original-gate claim.",
+        "One warm request on one exposed 30k checkpoint per arm; not cold, training, all-field or all-60 component-peak evidence.",
+        "active_awaiting_free and inactive cached blocks are separate from active_allocated; non-native/unknown allocator backend means incomplete coverage.",
+        "PyTorch accounting is not process RSS, NVML usage or whole-driver/WDDM VRAM."
+      ],
+      "worker_body_seconds": 0.4532194999992498,
+      "worker_wall_scope": "Body after Torch/measurement imports through raw evidence writes; outer closed development receipt additionally includes imports, summary commit and process shutdown",
+      "files": {
+        "allocation-history.json": "d52443c4785aa15b6284cc83810c284ffb7d00d747f14688c1d1abc002ff1d6a",
+        "boundary-snapshots.json": "7214622bb8da59c4e9654b6d21292e3660be2bc9ba68b17fb447c573bf93fc11",
+        "live-storage-samples.json": "15f5595309f17514faee0b5a59c0ea57cee8283e63840575bcf43e3f99bfec72",
+        "memory-profile.json": "94e5baa32cc2d8ba300584b49ee52e7bb978a6377789cbb6f829719ac107e22e",
+        "python-lifetime-events.json": "b070eff602510bdf8e80c81a21b51d60f860fa0af45fe2cb1c57e0ca58b197d8"
+      },
+      "pass": true
+    }
+  ],
+  "backend_only_continuous_peak_bytes": null,
+  "whole_driver_vram_peak_bytes": null,
+  "original_campaign_unchanged": true,
+  "recorded_environment": {
+    "python": "3.11.16",
+    "executable": "C:\\Users\\knara\\Documents\\Codex\\2026-10-03\\https-github-com-chr4st-integrals-https\\neural-geometry\\.venv\\Scripts\\python.exe",
+    "executable_sha256": "1e2031f6e427a86cdef7ba777e58d5a6fa01bc225f3d6e065fbb4f9e58d5685f",
+    "torch": "2.7.1+cu126",
+    "numpy": "2.4.6",
+    "gpu": "NVIDIA GeForce RTX 2080 Super",
+    "deterministic": true,
+    "tf32": false,
+    "cublas": ":4096:8",
+    "scipy": "1.17.1",
+    "scikit_image": "0.26.0",
+    "torch_cuda_runtime": "12.6",
+    "cpu_threads": 4,
+    "deterministic_algorithms": true,
+    "cuda_matmul_tf32": false,
+    "cudnn_tf32": false,
+    "gpu_compute_capability": [
+      7,
+      5
+    ],
+    "gpu_total_memory_bytes": 8589606912
+  },
+  "runtime_source_sha256": {
+    "C:\\Users\\knara\\Documents\\Codex\\2026-10-03\\https-github-com-chr4st-integrals-https\\neural-geometry\\.venv\\Lib\\site-packages\\torch\\cuda\\memory.py": "99ef384e28fd2dfe5c89bdb02bb98d1a973643c981182cad6a449e6fa723ae0d",
+    "C:\\Users\\knara\\Documents\\Codex\\2026-10-03\\https-github-com-chr4st-integrals-https\\neural-geometry\\.venv\\Lib\\site-packages\\torch\\utils\\_python_dispatch.py": "e8217a5d7038df319f52d9f3ba506f98859c4054d2e0cee87bb625e85c8137d5",
+    "C:\\Users\\knara\\Documents\\Codex\\2026-10-03\\https-github-com-chr4st-integrals-https\\neural-geometry\\.venv\\Lib\\site-packages\\torch\\profiler\\profiler.py": "4b88b9394137dc41fceb855ec1ae859b3a9163596b843916f07eababd3e08cb6"
+  },
+  "selected_input_package_mapping": {
+    "results/cv-improvement-20261016/confirmation-v2/protocol.json": {
+      "package_path": "campaign/protocol.json",
+      "sha256": "814c2811d54edab6c77a253a74456bf038d37430d56bfd8858e3119c71f6624c"
+    },
+    "results/cv-improvement-20261016/confirmation-v2/manifest.json": {
+      "package_path": "campaign/manifest.json",
+      "sha256": "2e523bb1cd6b5d6a40cc556d02c69cb7ef6fb69d2467e9e6847d7adbbd98a4e0"
+    },
+    "results/cv-improvement-20261016/confirmation-v2/summary.json": {
+      "package_path": "campaign/summary.json",
+      "sha256": "d93f0c0353467e7d5af7d2d7026be10f54ad14fde6c374d80e9082abb0e0af77"
+    },
+    "results/cv-improvement-20261016/confirmation-v2/budget.json": {
+      "package_path": "campaign/budget.json",
+      "sha256": "ecab3b53a76e34b1c8d2117fc6089f3cf068fc41164d8437f25e084f5bd427bf"
+    },
+    "results/cv-improvement-20261016/confirmation-v2/runs/case0-seed471/attempt-0001/complete.json": {
+      "package_path": "campaign/runs/case0-seed471/attempt-0001/complete.json",
+      "sha256": "f56876752f3975bff3f249b3d236b6165bfe40186145213642f428ccc5122c91"
+    },
+    "results/cv-improvement-20261016/confirmation-v2/runs/case0-seed471/attempt-0001/checkpoint-30000.pt": {
+      "package_path": "campaign/runs/case0-seed471/attempt-0001/checkpoint-30000.pt",
+      "sha256": "66f16c1c28dc4aee346d55c6c0d842fe4df935c9d92d9d03be96226bb32375c6"
+    },
+    "results/cv-improvement-20261016/confirmation-v2/runs/case0-seed471/attempt-0001/v3-30000.bin": {
+      "package_path": "campaign/runs/case0-seed471/attempt-0001/v3-30000.bin",
+      "sha256": "73a96d54b9950a53a5f5207c12e999f62f39ea8d21055dc539567d6face7e15b"
+    },
+    "results/cv-improvement-20261016/confirmation-v2/runs/case0-seed471/attempt-0001/v3-30000.json": {
+      "package_path": "campaign/runs/case0-seed471/attempt-0001/v3-30000.json",
+      "sha256": "56c5f9149b04c6b6bea7043a17eb6a497f46c45810f199a5d816b50d862cb559"
+    },
+    "results/cv-improvement-20261016/confirmation-v2/runs/case0-seed471/attempt-0001/v4-30000.bin": {
+      "package_path": "campaign/runs/case0-seed471/attempt-0001/v4-30000.bin",
+      "sha256": "73a96d54b9950a53a5f5207c12e999f62f39ea8d21055dc539567d6face7e15b"
+    },
+    "results/cv-improvement-20261016/confirmation-v2/runs/case0-seed471/attempt-0001/v4-30000.json": {
+      "package_path": "campaign/runs/case0-seed471/attempt-0001/v4-30000.json",
+      "sha256": "c620912368f45c208121fdda86ba080aa96601d4657cecfb1069ad170fbeadcf"
+    },
+    "results/t/ngp4/report.json": {
+      "package_path": "release/report.json",
+      "sha256": "f132bff47bdbab5ee9877a5b1b0c1220ea019353ffb704c1381dcf89e4f6733c"
+    },
+    "release_tools/allocation_diagnostic_v1.py": {
+      "package_path": "release/integration/allocation/source/release_tools/allocation_diagnostic_v1.py",
+      "sha256": "874c63bd11c258d4dcf16d3c216c91bbf39df394cf04cfb48115d8392a4948a8"
+    },
+    "release_tools/test_allocation_diagnostic_v1.py": {
+      "package_path": "release/integration/allocation/source/release_tools/test_allocation_diagnostic_v1.py",
+      "sha256": "038930a064432ee6fd382719d46c501fe1da1bad1f61fdee83d9c9dce82daaa3"
+    },
+    "release_tools/allocation_diagnostic_config_v1.json": {
+      "package_path": "release/integration/allocation/source/release_tools/allocation_diagnostic_config_v1.json",
+      "sha256": "36898f184b682f75e432f804b532a480aaaaf9125a7cef5dba72ae9d6a6eda79"
+    }
+  },
+  "scientific_source_package_mapping": {
+    "neural_geometry/__init__.py": {
+      "package_path": "campaign/source/neural_geometry/__init__.py",
+      "sha256": "59c5ed4664862b6c08b14d7f40c8fc307feceaff848ff73bb569d8d8f66cfa30"
+    },
+    "neural_geometry/compact_field.py": {
+      "package_path": "campaign/source/neural_geometry/compact_field.py",
+      "sha256": "2bae7dc7a2929a3272179023de3806186b5318db998b9a5f6451f689a371e1bb"
+    },
+    "neural_geometry/compact_field_v2.py": {
+      "package_path": "campaign/source/neural_geometry/compact_field_v2.py",
+      "sha256": "d8810cb9616b2da23b3b72039edfb0e2cce527cab1dea06d021a327e13bcded5"
+    },
+    "neural_geometry/compact_field_v3.py": {
+      "package_path": "campaign/source/neural_geometry/compact_field_v3.py",
+      "sha256": "bcdb95adac43bca4accf349783252ebdd82817035ec1a5a3809841c039ce657a"
+    },
+    "neural_geometry/compact_field_v4.py": {
+      "package_path": "campaign/source/neural_geometry/compact_field_v4.py",
+      "sha256": "8f1b4fb66c355ed27e3aeab4ef638709603452ac6e05762b0e16125b4ed85766"
+    },
+    "neural_geometry/metrics.py": {
+      "package_path": "campaign/source/neural_geometry/metrics.py",
+      "sha256": "1537f87e2828d2e23a28413f18afb47227ff6d3c93e78980ce02478d1077d03f"
+    },
+    "neural_geometry/models.py": {
+      "package_path": "campaign/source/neural_geometry/models.py",
+      "sha256": "127be4fdcb345448c764b6c9897b81617c1433a72c8d249826a1b0d388ef02b9"
+    },
+    "neural_geometry/streamed_native_field.py": {
+      "package_path": "campaign/source/neural_geometry/streamed_native_field.py",
+      "sha256": "0cc915e6ddf873997148be6c9992c7442900a9df0185de3a325bdc6cd2807d8b"
+    },
+    "neural_geometry_scale/__init__.py": {
+      "package_path": "campaign/source/neural_geometry_scale/__init__.py",
+      "sha256": "97375066330634069181753103bee5ffe96b00295ff2f4e861b14423c2cb96c0"
+    },
+    "neural_geometry_scale/evaluation.py": {
+      "package_path": "campaign/source/neural_geometry_scale/evaluation.py",
+      "sha256": "e4df239b9810581d3cc19ec8a3e031f79357c5e5d678936c4f1659e0d1bfbf83"
+    },
+    "neural_geometry_scale/geometry.py": {
+      "package_path": "campaign/source/neural_geometry_scale/geometry.py",
+      "sha256": "44a0771ccbafc90bc6647e0db620d0db4e22a664df1899f0a0d5ee0854e87d3f"
+    },
+    "neural_geometry_scale/study.py": {
+      "package_path": "campaign/source/neural_geometry_scale/study.py",
+      "sha256": "76de265f6bf57396709dd656d2a29c616bf93e4b20ef82ad58ebe25cfbd919b0"
+    },
+    "pyproject.toml": {
+      "package_path": "campaign/source/pyproject.toml",
+      "sha256": "338ea33b700cad7e2458d3dd35236e487c0b002ce412a9d18bdbb47c20f3ebb5"
+    },
+    "requirements-windows-cu126.txt": {
+      "package_path": "campaign/source/requirements-windows-cu126.txt",
+      "sha256": "a52cb62d2d7f65bbf826813478a99f3447f0f677d85f51d71425f8c87283040b"
+    },
+    "scripts/audit_compact_payload.py": {
+      "package_path": "campaign/source/scripts/audit_compact_payload.py",
+      "sha256": "fe018a5bc81e2b83b4d6fcc923ae2e4a0544ee0116cf3c847cc22e8d6e1ec8c6"
+    },
+    "scripts/compact_field_campaign.py": {
+      "package_path": "campaign/source/scripts/compact_field_campaign.py",
+      "sha256": "543af9152b0aa19a9f0e2731cf3779a144724a62f977b4a71b4b1048b4692776"
+    },
+    "scripts/cv_improvement_check_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_check_v1.py",
+      "sha256": "4b002b54a9ea9ec0b711f92fc833341a33c21c41982baebc97a57285d1b3bb54"
+    },
+    "scripts/cv_improvement_check_v2.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_check_v2.py",
+      "sha256": "f3eee58eccbb23514bf5b36c07c3c8773afb57fb5e9472c78979034f2c34d29c"
+    },
+    "scripts/cv_improvement_confirmation_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_confirmation_v1.py",
+      "sha256": "0ac23c34a5f04cbf1eec7e8cef771a13af153cd19dae3573c206bcdc783ebd84"
+    },
+    "scripts/cv_improvement_confirmation_v2.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_confirmation_v2.py",
+      "sha256": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86"
+    },
+    "scripts/cv_improvement_crash_record_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_crash_record_v1.py",
+      "sha256": "bc94b8a5e0f61599ed375d9cbde6019ced312420a5333b8821595b61fa3052f0"
+    },
+    "scripts/cv_improvement_cycle01_spec_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_cycle01_spec_v1.py",
+      "sha256": "6b0ef7d7319dc2289c5416665da7b71b86c8f73cb8ae3f0478df03f1c627e031"
+    },
+    "scripts/cv_improvement_development_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_development_v1.py",
+      "sha256": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207"
+    },
+    "scripts/cv_improvement_development_v2.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_development_v2.py",
+      "sha256": "3d4d5fdf33bbbf5e20772ac2bf52d1e8af8a807b5ca5f3ed2eb7aa14c5b4a18b"
+    },
+    "scripts/cv_improvement_development_v3.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_development_v3.py",
+      "sha256": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c"
+    },
+    "scripts/cv_improvement_durable_io_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_durable_io_v1.py",
+      "sha256": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045"
+    },
+    "scripts/cv_improvement_exposed_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_exposed_v1.py",
+      "sha256": "5ad125a6c4fb61ecb2aef7a1bd296a8c891e4289f5604fac9740691d35b7e0ee"
+    },
+    "scripts/cv_improvement_measure_independent_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_measure_independent_v1.py",
+      "sha256": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b"
+    },
+    "scripts/cv_improvement_phase_screen_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_phase_screen_v1.py",
+      "sha256": "234d0fc7a1875bce9ff3676ed084a57bd166d6315ebdb48ffd9fd745d9bee25f"
+    },
+    "scripts/cv_improvement_recovery_diagnostic_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_recovery_diagnostic_v1.py",
+      "sha256": "2cd41d15bbf109cefb02d7feb499934bf557859f982f107d4da64094d1310354"
+    },
+    "scripts/cv_improvement_recovery_diagnostic_v2.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_recovery_diagnostic_v2.py",
+      "sha256": "4c558762a2587b2bac07dbb83cbfda1707f4109baccf4454687f89977c2f63ce"
+    },
+    "scripts/cv_improvement_release_preflight_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_release_preflight_v1.py",
+      "sha256": "cb549e1427d65bf61a91c6e04afc951ca32f67fa9988103bd58783d491ef7793"
+    },
+    "scripts/cv_improvement_release_preflight_v2.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_release_preflight_v2.py",
+      "sha256": "e03f18a2007c9158ae771f87e411d201df92af77a37c49c0676fbd2b6bde9ce5"
+    },
+    "scripts/cv_improvement_release_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_release_v1.py",
+      "sha256": "5915013dff900b5b3b540d08e974ba5cdf0ff14fdbd02f5eaea1e2d7080ad9a8"
+    },
+    "scripts/cv_improvement_release_v2.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_release_v2.py",
+      "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55"
+    },
+    "scripts/cv_improvement_replay_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_replay_v1.py",
+      "sha256": "e1ffe5b2c7111e43c64bf4082e17dafa67fb7f009fe92aa10f425a74efeea107"
+    },
+    "scripts/cv_improvement_report_screen_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_report_screen_v1.py",
+      "sha256": "6a3e687a43c320c835a1ef6d0d50d90fd5a59213d249e014a8a8769dad2c085d"
+    },
+    "scripts/cv_improvement_resources_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_resources_v1.py",
+      "sha256": "bd1a002695702d9902dfb40dff47881ceb20fd5e248f1f6a0c23d2e4b7fa9d2c"
+    },
+    "scripts/cv_improvement_resources_v2.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_resources_v2.py",
+      "sha256": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede"
+    },
+    "scripts/cv_improvement_status_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_status_v1.py",
+      "sha256": "8f5239ca4aed8508c40fb493e1bd3580ab243afccb7f2e76f0d159134669ecb8"
+    },
+    "scripts/cv_improvement_training_replay_v1.py": {
+      "package_path": "campaign/source/scripts/cv_improvement_training_replay_v1.py",
+      "sha256": "1ecd345c0558122fb85a9385698ac45da686fccee869049fff92ef2389a1bf05"
+    },
+    "scripts/gap_confirmation.py": {
+      "package_path": "campaign/source/scripts/gap_confirmation.py",
+      "sha256": "639ec483e3d5e5ad21d6c11d027f0cae57c7d6349258dbd1b96a6a3f4a3378fc"
+    },
+    "scripts/gap_density_controls.py": {
+      "package_path": "campaign/source/scripts/gap_density_controls.py",
+      "sha256": "641065cac18d3dd69aa0c9afcb2ff2f747ee590119c93e395fc253002aabf22f"
+    },
+    "scripts/gap_lr_controls.py": {
+      "package_path": "campaign/source/scripts/gap_lr_controls.py",
+      "sha256": "753c3065964fbbfe0c4c2cc420859d15aa8c56a6ef9e6dff8c5948c78d44e9c1"
+    },
+    "scripts/gap_reserved_confirmation.py": {
+      "package_path": "campaign/source/scripts/gap_reserved_confirmation.py",
+      "sha256": "e82da6c91c4b5f72cf7e26d6cd1fa7e90a0b45c3e2e9c6cd370b3ca0dd846b24"
+    },
+    "scripts/gap_training_controls.py": {
+      "package_path": "campaign/source/scripts/gap_training_controls.py",
+      "sha256": "13b3b7dab546ca5bf4a6edacd4a53376a2f66d3157e915610c7d0aa5394b2593"
+    },
+    "scripts/oracle_data_repair.py": {
+      "package_path": "campaign/source/scripts/oracle_data_repair.py",
+      "sha256": "005cf525c2f45fba9b149c3aff9549134079aacccccf6b7fee7735cd323591cf"
+    },
+    "scripts/recover_gap_confirmation_io.py": {
+      "package_path": "campaign/source/scripts/recover_gap_confirmation_io.py",
+      "sha256": "b897a24851fe1f5d24b576fb0f2222c81e1c86446810dd02e9fb7ce746b81d06"
+    },
+    "scripts/replay_compact_independent.py": {
+      "package_path": "campaign/source/scripts/replay_compact_independent.py",
+      "sha256": "96d342df409fdef5f5487d70a288038bb72e322ca1e56e4ead461a9a356ce1d8"
+    },
+    "scripts/thin_feature_campaign.py": {
+      "package_path": "campaign/source/scripts/thin_feature_campaign.py",
+      "sha256": "0875a1f20679c1fd27c31423c35c3ce1081667e23c24883a46c2b44e65ef0f69"
+    },
+    "scripts/three_direction_campaign.py": {
+      "package_path": "campaign/source/scripts/three_direction_campaign.py",
+      "sha256": "cfc03e24d67d16bbbf688bb2e4350b2319b68954e91ef304865e893bf89053a5"
+    },
+    "scripts/training_access_counter.py": {
+      "package_path": "campaign/source/scripts/training_access_counter.py",
+      "sha256": "9d01636091a621c68a73dbe399ae512a81b2113b49042c1b0143acd4d938edde"
+    },
+    "tests/test_compact_field_v3.py": {
+      "package_path": "campaign/source/tests/test_compact_field_v3.py",
+      "sha256": "cd0ca68e8ea5375ef76bc93fc880ad4f8f5ea1d665aef19e7ba8d2a415cc0a36"
+    },
+    "tests/test_compact_field_v4.py": {
+      "package_path": "campaign/source/tests/test_compact_field_v4.py",
+      "sha256": "b873adc70cee583a8647e38f45caca19970aa3e79ac2080d450294e24c536ecd"
+    },
+    "tests/test_cv_improvement_confirmation_v1.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_confirmation_v1.py",
+      "sha256": "7f52c85b7c0c224264d1ceaa1c6423243655533cb61fdef2ae45205800025fc8"
+    },
+    "tests/test_cv_improvement_confirmation_v2.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_confirmation_v2.py",
+      "sha256": "e10d24b8749625ccb3f85e222729e9924394eb0130dbeda513f370ec41bce296"
+    },
+    "tests/test_cv_improvement_development_v2.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_development_v2.py",
+      "sha256": "808bb0496bac8b7bcebdbb4e7f705049e5814d04a27f8a584e389820f1a6dcc2"
+    },
+    "tests/test_cv_improvement_durable_io_v1.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_durable_io_v1.py",
+      "sha256": "e75078f981c788afb335a76900ebca1d01f9daaa3843e38f7f0389c7367f7fd4"
+    },
+    "tests/test_cv_improvement_phase_screen_v1.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_phase_screen_v1.py",
+      "sha256": "332e79cc48f4a9918e9802f449957d706e8a0fc4fc8db067468fb4fce8c361f2"
+    },
+    "tests/test_cv_improvement_recovery_diagnostic_v1.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_recovery_diagnostic_v1.py",
+      "sha256": "85c62b569b4b270b1ef8aed40088b4ed5cab85e1dfed45eaf98dd8ae04624096"
+    },
+    "tests/test_cv_improvement_recovery_diagnostic_v2.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_recovery_diagnostic_v2.py",
+      "sha256": "23b472b3c21c6506b187ff31ee2ca57c6224a8bae805414a435ce15b814fefc3"
+    },
+    "tests/test_cv_improvement_release_v1.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_release_v1.py",
+      "sha256": "78bb6809567075cb430536cba874abaa44266b01f53935864620dc4d866d060f"
+    },
+    "tests/test_cv_improvement_release_v2.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_release_v2.py",
+      "sha256": "58bf2edadb529da903d24213323757edff28886afb08fb0f338483ddfbe18442"
+    },
+    "tests/test_cv_improvement_resources_v1.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_resources_v1.py",
+      "sha256": "c9940c20c1a8d635e3abbc1d332a7e5292b1d16ff45ca26892e9a64558112e21"
+    },
+    "tests/test_cv_improvement_resources_v2.py": {
+      "package_path": "campaign/source/tests/test_cv_improvement_resources_v2.py",
+      "sha256": "0e3def13171da3d2aace8ee43947f93a29df7499d82fe45a7053808880a29550"
+    }
+  },
+  "scope": "One already exposed case0-seed471 30k field, three arms, one warm instrumented request per arm; synchronized observed boundaries, not continuous backend, cold/training/all60 peaks or timing gains",
+  "copied_raw_files": {
+    "integration/allocation/batch/000-allocation-v3.log": "bbb558692b06598754f880b89de9a96fb1a6532ab7e61376633bcf1d049c4769",
+    "integration/allocation/batch/001-allocation-v4_imported.log": "f9722d5aa937fa434715f106d0017faf1858a79992dca69eebe60440d52d596a",
+    "integration/allocation/batch/002-allocation-native.log": "a3d979acc75b36e065f1b9907397bce96467d01b52fd950f60701346340c4066",
+    "integration/allocation/batch/003-allocation-report.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "integration/allocation/batch/allocation-native/allocation-history.json": "d52443c4785aa15b6284cc83810c284ffb7d00d747f14688c1d1abc002ff1d6a",
+    "integration/allocation/batch/allocation-native/boundary-snapshots.json": "7214622bb8da59c4e9654b6d21292e3660be2bc9ba68b17fb447c573bf93fc11",
+    "integration/allocation/batch/allocation-native/live-storage-samples.json": "15f5595309f17514faee0b5a59c0ea57cee8283e63840575bcf43e3f99bfec72",
+    "integration/allocation/batch/allocation-native/memory-profile.json": "94e5baa32cc2d8ba300584b49ee52e7bb978a6377789cbb6f829719ac107e22e",
+    "integration/allocation/batch/allocation-native/python-lifetime-events.json": "b070eff602510bdf8e80c81a21b51d60f860fa0af45fe2cb1c57e0ca58b197d8",
+    "integration/allocation/batch/allocation-native/summary.json": "adc6aa6c715dbd28898ab908b84fc3aa12057995690e6a2665d528a6f2a4cfe0",
+    "integration/allocation/batch/allocation-summary.json": "6d1ee577c14593f045853f671e25ee10c571368f72f8982048d27c516dcd5f9f",
+    "integration/allocation/batch/allocation-v3/allocation-history.json": "f55053fa8f1ce02d71f3881abea9840582b5f7ca7408ba8ebb93dcc052025c20",
+    "integration/allocation/batch/allocation-v3/boundary-snapshots.json": "7939adbd7b6ca8450b17af4ed4488731309757ba4234f70717ec1b33bc18a6e3",
+    "integration/allocation/batch/allocation-v3/live-storage-samples.json": "0f612beb329846e3b6b97d35517f60b3f2fb8d431cf29d46807ce30e0ccaf3b2",
+    "integration/allocation/batch/allocation-v3/memory-profile.json": "ed175eb0a02b2cb1c6465c332f591734af73805010b8e2be8d16fbdc877d4391",
+    "integration/allocation/batch/allocation-v3/python-lifetime-events.json": "77541b80631a8f9302914e20c2560095c2aebc49706ac53c90fdf4c2d7fa9c32",
+    "integration/allocation/batch/allocation-v3/summary.json": "bc5b800bfe994d06493636f6e95077c9b9b7556d9129baeec79c058d54b61a28",
+    "integration/allocation/batch/allocation-v4_imported/allocation-history.json": "d3cf7df6947745bee478d728ebf75ebc20e77f86a4121842c038eed46d834f94",
+    "integration/allocation/batch/allocation-v4_imported/boundary-snapshots.json": "7d811474af5629c9d4170f4dbe2c7ebf1267bdf91b7ca491b98e50ee05ce6a20",
+    "integration/allocation/batch/allocation-v4_imported/live-storage-samples.json": "ba386eef6dee7b5d52944aa46204a773495fa039a35bc2c61a28d8462978de0d",
+    "integration/allocation/batch/allocation-v4_imported/memory-profile.json": "37748ef910c12a909c3db0cd91fbf4d73cfd88c419ee72264611ffbcfcadcd94",
+    "integration/allocation/batch/allocation-v4_imported/python-lifetime-events.json": "49ddd0401c696318bf6f5507222a185581683fd59b5e86dd2063f20c8287b48b",
+    "integration/allocation/batch/allocation-v4_imported/summary.json": "73037925e15101ca2782da4090cae76087fe1353d9f1833645460ad789f93781",
+    "integration/allocation/batch/execution.json": "6f50c98e57de936c950e6914a71c0c76f0ef95ee444652ea3553c738900a9b30",
+    "integration/allocation/batch/manifest.json": "fbbf931b420497c32cb84191e4102376216822e9367ed76a0b75fff60a4f2bc9",
+    "integration/allocation/batch/manifest.json.sha256": "953d0860dc15b5fb23261ea066454d69965fdb831ecc59244aaaf9019fc5bdb5",
+    "integration/allocation/batch/source/neural_geometry/__init__.py": "59c5ed4664862b6c08b14d7f40c8fc307feceaff848ff73bb569d8d8f66cfa30",
+    "integration/allocation/batch/source/neural_geometry/compact_field.py": "2bae7dc7a2929a3272179023de3806186b5318db998b9a5f6451f689a371e1bb",
+    "integration/allocation/batch/source/neural_geometry/compact_field_v2.py": "d8810cb9616b2da23b3b72039edfb0e2cce527cab1dea06d021a327e13bcded5",
+    "integration/allocation/batch/source/neural_geometry/compact_field_v3.py": "bcdb95adac43bca4accf349783252ebdd82817035ec1a5a3809841c039ce657a",
+    "integration/allocation/batch/source/neural_geometry/compact_field_v4.py": "8f1b4fb66c355ed27e3aeab4ef638709603452ac6e05762b0e16125b4ed85766",
+    "integration/allocation/batch/source/neural_geometry/metrics.py": "1537f87e2828d2e23a28413f18afb47227ff6d3c93e78980ce02478d1077d03f",
+    "integration/allocation/batch/source/neural_geometry/models.py": "127be4fdcb345448c764b6c9897b81617c1433a72c8d249826a1b0d388ef02b9",
+    "integration/allocation/batch/source/neural_geometry/streamed_native_field.py": "0cc915e6ddf873997148be6c9992c7442900a9df0185de3a325bdc6cd2807d8b",
+    "integration/allocation/batch/source/neural_geometry_scale/__init__.py": "97375066330634069181753103bee5ffe96b00295ff2f4e861b14423c2cb96c0",
+    "integration/allocation/batch/source/neural_geometry_scale/evaluation.py": "e4df239b9810581d3cc19ec8a3e031f79357c5e5d678936c4f1659e0d1bfbf83",
+    "integration/allocation/batch/source/neural_geometry_scale/geometry.py": "44a0771ccbafc90bc6647e0db620d0db4e22a664df1899f0a0d5ee0854e87d3f",
+    "integration/allocation/batch/source/neural_geometry_scale/study.py": "76de265f6bf57396709dd656d2a29c616bf93e4b20ef82ad58ebe25cfbd919b0",
+    "integration/allocation/batch/source/pyproject.toml": "338ea33b700cad7e2458d3dd35236e487c0b002ce412a9d18bdbb47c20f3ebb5",
+    "integration/allocation/batch/source/release_tools/allocation_diagnostic_config_v1.json": "36898f184b682f75e432f804b532a480aaaaf9125a7cef5dba72ae9d6a6eda79",
+    "integration/allocation/batch/source/release_tools/allocation_diagnostic_v1.py": "874c63bd11c258d4dcf16d3c216c91bbf39df394cf04cfb48115d8392a4948a8",
+    "integration/allocation/batch/source/release_tools/test_allocation_diagnostic_v1.py": "038930a064432ee6fd382719d46c501fe1da1bad1f61fdee83d9c9dce82daaa3",
+    "integration/allocation/batch/source/requirements-windows-cu126.txt": "a52cb62d2d7f65bbf826813478a99f3447f0f677d85f51d71425f8c87283040b",
+    "integration/allocation/batch/source/scripts/audit_compact_payload.py": "fe018a5bc81e2b83b4d6fcc923ae2e4a0544ee0116cf3c847cc22e8d6e1ec8c6",
+    "integration/allocation/batch/source/scripts/compact_field_campaign.py": "543af9152b0aa19a9f0e2731cf3779a144724a62f977b4a71b4b1048b4692776",
+    "integration/allocation/batch/source/scripts/cv_improvement_check_v1.py": "4b002b54a9ea9ec0b711f92fc833341a33c21c41982baebc97a57285d1b3bb54",
+    "integration/allocation/batch/source/scripts/cv_improvement_check_v2.py": "f3eee58eccbb23514bf5b36c07c3c8773afb57fb5e9472c78979034f2c34d29c",
+    "integration/allocation/batch/source/scripts/cv_improvement_confirmation_v1.py": "0ac23c34a5f04cbf1eec7e8cef771a13af153cd19dae3573c206bcdc783ebd84",
+    "integration/allocation/batch/source/scripts/cv_improvement_confirmation_v2.py": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86",
+    "integration/allocation/batch/source/scripts/cv_improvement_crash_record_v1.py": "bc94b8a5e0f61599ed375d9cbde6019ced312420a5333b8821595b61fa3052f0",
+    "integration/allocation/batch/source/scripts/cv_improvement_cycle01_spec_v1.py": "6b0ef7d7319dc2289c5416665da7b71b86c8f73cb8ae3f0478df03f1c627e031",
+    "integration/allocation/batch/source/scripts/cv_improvement_development_v1.py": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207",
+    "integration/allocation/batch/source/scripts/cv_improvement_development_v2.py": "3d4d5fdf33bbbf5e20772ac2bf52d1e8af8a807b5ca5f3ed2eb7aa14c5b4a18b",
+    "integration/allocation/batch/source/scripts/cv_improvement_development_v3.py": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c",
+    "integration/allocation/batch/source/scripts/cv_improvement_durable_io_v1.py": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045",
+    "integration/allocation/batch/source/scripts/cv_improvement_exposed_v1.py": "5ad125a6c4fb61ecb2aef7a1bd296a8c891e4289f5604fac9740691d35b7e0ee",
+    "integration/allocation/batch/source/scripts/cv_improvement_measure_independent_v1.py": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b",
+    "integration/allocation/batch/source/scripts/cv_improvement_phase_screen_v1.py": "234d0fc7a1875bce9ff3676ed084a57bd166d6315ebdb48ffd9fd745d9bee25f",
+    "integration/allocation/batch/source/scripts/cv_improvement_recovery_diagnostic_v1.py": "2cd41d15bbf109cefb02d7feb499934bf557859f982f107d4da64094d1310354",
+    "integration/allocation/batch/source/scripts/cv_improvement_recovery_diagnostic_v2.py": "4c558762a2587b2bac07dbb83cbfda1707f4109baccf4454687f89977c2f63ce",
+    "integration/allocation/batch/source/scripts/cv_improvement_release_preflight_v1.py": "cb549e1427d65bf61a91c6e04afc951ca32f67fa9988103bd58783d491ef7793",
+    "integration/allocation/batch/source/scripts/cv_improvement_release_preflight_v2.py": "e03f18a2007c9158ae771f87e411d201df92af77a37c49c0676fbd2b6bde9ce5",
+    "integration/allocation/batch/source/scripts/cv_improvement_release_v1.py": "5915013dff900b5b3b540d08e974ba5cdf0ff14fdbd02f5eaea1e2d7080ad9a8",
+    "integration/allocation/batch/source/scripts/cv_improvement_release_v2.py": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55",
+    "integration/allocation/batch/source/scripts/cv_improvement_replay_v1.py": "e1ffe5b2c7111e43c64bf4082e17dafa67fb7f009fe92aa10f425a74efeea107",
+    "integration/allocation/batch/source/scripts/cv_improvement_report_screen_v1.py": "6a3e687a43c320c835a1ef6d0d50d90fd5a59213d249e014a8a8769dad2c085d",
+    "integration/allocation/batch/source/scripts/cv_improvement_resources_v1.py": "bd1a002695702d9902dfb40dff47881ceb20fd5e248f1f6a0c23d2e4b7fa9d2c",
+    "integration/allocation/batch/source/scripts/cv_improvement_resources_v2.py": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede",
+    "integration/allocation/batch/source/scripts/cv_improvement_status_v1.py": "8f5239ca4aed8508c40fb493e1bd3580ab243afccb7f2e76f0d159134669ecb8",
+    "integration/allocation/batch/source/scripts/cv_improvement_training_replay_v1.py": "1ecd345c0558122fb85a9385698ac45da686fccee869049fff92ef2389a1bf05",
+    "integration/allocation/batch/source/scripts/gap_confirmation.py": "639ec483e3d5e5ad21d6c11d027f0cae57c7d6349258dbd1b96a6a3f4a3378fc",
+    "integration/allocation/batch/source/scripts/gap_density_controls.py": "641065cac18d3dd69aa0c9afcb2ff2f747ee590119c93e395fc253002aabf22f",
+    "integration/allocation/batch/source/scripts/gap_lr_controls.py": "753c3065964fbbfe0c4c2cc420859d15aa8c56a6ef9e6dff8c5948c78d44e9c1",
+    "integration/allocation/batch/source/scripts/gap_reserved_confirmation.py": "e82da6c91c4b5f72cf7e26d6cd1fa7e90a0b45c3e2e9c6cd370b3ca0dd846b24",
+    "integration/allocation/batch/source/scripts/gap_training_controls.py": "13b3b7dab546ca5bf4a6edacd4a53376a2f66d3157e915610c7d0aa5394b2593",
+    "integration/allocation/batch/source/scripts/oracle_data_repair.py": "005cf525c2f45fba9b149c3aff9549134079aacccccf6b7fee7735cd323591cf",
+    "integration/allocation/batch/source/scripts/recover_gap_confirmation_io.py": "b897a24851fe1f5d24b576fb0f2222c81e1c86446810dd02e9fb7ce746b81d06",
+    "integration/allocation/batch/source/scripts/replay_compact_independent.py": "96d342df409fdef5f5487d70a288038bb72e322ca1e56e4ead461a9a356ce1d8",
+    "integration/allocation/batch/source/scripts/thin_feature_campaign.py": "0875a1f20679c1fd27c31423c35c3ce1081667e23c24883a46c2b44e65ef0f69",
+    "integration/allocation/batch/source/scripts/three_direction_campaign.py": "cfc03e24d67d16bbbf688bb2e4350b2319b68954e91ef304865e893bf89053a5",
+    "integration/allocation/batch/source/scripts/training_access_counter.py": "9d01636091a621c68a73dbe399ae512a81b2113b49042c1b0143acd4d938edde",
+    "integration/allocation/batch/source/tests/test_compact_field_v3.py": "cd0ca68e8ea5375ef76bc93fc880ad4f8f5ea1d665aef19e7ba8d2a415cc0a36",
+    "integration/allocation/batch/source/tests/test_compact_field_v4.py": "b873adc70cee583a8647e38f45caca19970aa3e79ac2080d450294e24c536ecd",
+    "integration/allocation/batch/source/tests/test_cv_improvement_confirmation_v1.py": "7f52c85b7c0c224264d1ceaa1c6423243655533cb61fdef2ae45205800025fc8",
+    "integration/allocation/batch/source/tests/test_cv_improvement_confirmation_v2.py": "e10d24b8749625ccb3f85e222729e9924394eb0130dbeda513f370ec41bce296",
+    "integration/allocation/batch/source/tests/test_cv_improvement_development_v2.py": "808bb0496bac8b7bcebdbb4e7f705049e5814d04a27f8a584e389820f1a6dcc2",
+    "integration/allocation/batch/source/tests/test_cv_improvement_durable_io_v1.py": "e75078f981c788afb335a76900ebca1d01f9daaa3843e38f7f0389c7367f7fd4",
+    "integration/allocation/batch/source/tests/test_cv_improvement_phase_screen_v1.py": "332e79cc48f4a9918e9802f449957d706e8a0fc4fc8db067468fb4fce8c361f2",
+    "integration/allocation/batch/source/tests/test_cv_improvement_recovery_diagnostic_v1.py": "85c62b569b4b270b1ef8aed40088b4ed5cab85e1dfed45eaf98dd8ae04624096",
+    "integration/allocation/batch/source/tests/test_cv_improvement_recovery_diagnostic_v2.py": "23b472b3c21c6506b187ff31ee2ca57c6224a8bae805414a435ce15b814fefc3",
+    "integration/allocation/batch/source/tests/test_cv_improvement_release_v1.py": "78bb6809567075cb430536cba874abaa44266b01f53935864620dc4d866d060f",
+    "integration/allocation/batch/source/tests/test_cv_improvement_release_v2.py": "58bf2edadb529da903d24213323757edff28886afb08fb0f338483ddfbe18442",
+    "integration/allocation/batch/source/tests/test_cv_improvement_resources_v1.py": "c9940c20c1a8d635e3abbc1d332a7e5292b1d16ff45ca26892e9a64558112e21",
+    "integration/allocation/batch/source/tests/test_cv_improvement_resources_v2.py": "0e3def13171da3d2aace8ee43947f93a29df7499d82fe45a7053808880a29550",
+    "integration/allocation/cpu-batch/000-allocation-cpu.log": "f0b2d2b4025808da141cb3d5217dee481b5a9c579d0dc68a2f2a2ac49acd2774",
+    "integration/allocation/cpu-batch/execution.json": "c5683dfa9d26a5634c09530e7ba8c8605c90fa41ecc9f93f7350663e57a6d67d",
+    "integration/allocation/cpu-batch/manifest.json": "a1b0779ec96087117373e73805b9e8474031a55a0d09810f48283de484800e20",
+    "integration/allocation/cpu-batch/manifest.json.sha256": "b47e39107d215927100684d406347f1d667fe6823e322448374f92003c9adebe",
+    "integration/allocation/cpu-batch/source/release_tools/allocation_diagnostic_config_v1.json": "36898f184b682f75e432f804b532a480aaaaf9125a7cef5dba72ae9d6a6eda79",
+    "integration/allocation/cpu-batch/source/release_tools/allocation_diagnostic_v1.py": "874c63bd11c258d4dcf16d3c216c91bbf39df394cf04cfb48115d8392a4948a8",
+    "integration/allocation/cpu-batch/source/release_tools/test_allocation_diagnostic_v1.py": "038930a064432ee6fd382719d46c501fe1da1bad1f61fdee83d9c9dce82daaa3",
+    "integration/allocation/cpu-batch/source/scripts/cv_improvement_development_v1.py": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207",
+    "integration/allocation/cpu-batch/source/scripts/cv_improvement_development_v3.py": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c",
+    "integration/allocation/cpu-batch/source/scripts/cv_improvement_durable_io_v1.py": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045",
+    "integration/allocation/cpu-independent-audit.json": "81f7cdd20e191ab5dafc8277cc308a2884057412ad23e9b0330914218ded7bd2",
+    "integration/allocation/cpu-administrative-failure/administrative-failure.json": "19188187120abe6cea2883aa33962bec60a24a32c269bd8dd9d11aeabdefc798",
+    "integration/allocation/cpu-administrative-failure/source/release_tools/allocation_diagnostic_config_v1.json": "36898f184b682f75e432f804b532a480aaaaf9125a7cef5dba72ae9d6a6eda79",
+    "integration/allocation/cpu-administrative-failure/source/release_tools/allocation_diagnostic_v1.py": "874c63bd11c258d4dcf16d3c216c91bbf39df394cf04cfb48115d8392a4948a8",
+    "integration/allocation/cpu-administrative-failure/source/release_tools/test_allocation_diagnostic_v1.py": "038930a064432ee6fd382719d46c501fe1da1bad1f61fdee83d9c9dce82daaa3",
+    "integration/allocation/cpu-administrative-failure/source/scripts/cv_improvement_development_v1.py": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207",
+    "integration/allocation/cpu-administrative-failure/source/scripts/cv_improvement_development_v3.py": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c",
+    "integration/allocation/cpu-administrative-failure/source/scripts/cv_improvement_durable_io_v1.py": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045",
+    "integration/allocation/cpu-administrative-failure/spec-status-print-failure.json": "f119e8676059085683be5fc43e3aa403d6a5b285536bd965b7f421b941797060",
+    "integration/allocation/cpu-inputs/results/cv-improvement-20261016/release-cost-scope-audit-v1.json": "1e55369073c7cd5a991bcfea8c9b95461c86e499a98e1e9b6aeee214c72118bc",
+    "integration/allocation/cpu-inputs/results/cv-improvement-20261016/allocation-diagnostic-handoff-v1.json": "8b93ea6197fc3f6bde11d30a523fed2b678e46e607dc1e7d94a86c2306e51061",
+    "integration/allocation/cpu-inputs/results/cv-improvement-20261016/allocation-diagnostic-cpu-spec-v1.json": "154e85a11841f92296cfd9b6476ffb344c38cbfedcbb858adad05e2a7eb6b8f4",
+    "integration/allocation/cpu-inputs/results/cv-improvement-20261016/allocation-diagnostic-cpu-batch01/administrative-failure.json": "19188187120abe6cea2883aa33962bec60a24a32c269bd8dd9d11aeabdefc798",
+    "integration/allocation/cpu-inputs/results/cv-improvement-20261016/allocation-diagnostic-cpu-batch01/spec-status-print-failure.json": "f119e8676059085683be5fc43e3aa403d6a5b285536bd965b7f421b941797060",
+    "integration/allocation/allocation-diagnostic-cpu-spec-v2.json": "1bac907086659744a722d21e00a6429dde7ca1741301b66ebf66772130070f2c",
+    "integration/allocation/allocation-diagnostic-handoff-v1.json": "8b93ea6197fc3f6bde11d30a523fed2b678e46e607dc1e7d94a86c2306e51061",
+    "integration/allocation/source/release_tools/allocation_diagnostic_v1.py": "874c63bd11c258d4dcf16d3c216c91bbf39df394cf04cfb48115d8392a4948a8",
+    "integration/allocation/source/release_tools/test_allocation_diagnostic_v1.py": "038930a064432ee6fd382719d46c501fe1da1bad1f61fdee83d9c9dce82daaa3",
+    "integration/allocation/source/release_tools/allocation_diagnostic_config_v1.json": "36898f184b682f75e432f804b532a480aaaaf9125a7cef5dba72ae9d6a6eda79",
+    "integration/allocation/inventory.json": "245a927c3c315857a1cc2ea9c89c6e5ae16496222096cc80a9ef2913c702acb5",
+    "integration/allocation/inventory.json.sha256": "dedcc8a546d71150d2992b5014b4e3918282d33c13105f67a7edb5b44723d782",
+    "integration/allocation/execution-spec.json": "9f345e7d5981b802b139139d5c26cdadf3f96c93f01faf71ef2250f538b67173"
+  }
+}

@@ -1,8 +1,41 @@
-.venv/
+# Python bytecode and caches
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Packaging / build outputs (anchored so results/v4/dist/ is preserved)
+/build/
+/dist/
 *.egg-info/
-runs/
-*.pt
+*.egg
+
+# Virtual environments and local secrets
+.venv/
+venv/
 .env
+.env.*
+
+# Training outputs, checkpoints, archives, and temporary files
+/runs/
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.npz
+*.zip
+*.tar.gz
+*.log
+*.tmp
+*.bak
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

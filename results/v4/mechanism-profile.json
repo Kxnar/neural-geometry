@@ -1,0 +1,32 @@
+{
+  "source": "results/cv-improvement-20261016/mechanism-profile.json",
+  "sha256": "7092fc2a32d1d7381880ff1f8f9975d0b305f390a9a790d5bb95171d0c752732",
+  "scope": "Exposed mechanism diagnostic; profiler overhead excluded from primary timings; not full-pipeline performance",
+  "rows": [
+    {
+      "mode": "v3",
+      "source": "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v3.json",
+      "forward_count": 1,
+      "input_points": 65536,
+      "linear_calls": 36,
+      "copy_calls": 66,
+      "cast_copies": 32,
+      "cuda_kernel_launches": 217,
+      "sine_calls": 6,
+      "profiler_scope": "One additional warmed forward; profiler overhead excluded from primary timing; no trace exported"
+    },
+    {
+      "mode": "v4_imported",
+      "source": "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v4_imported.json",
+      "forward_count": 1,
+      "input_points": 65536,
+      "linear_calls": 8,
+      "copy_calls": 6,
+      "cast_copies": 4,
+      "cuda_kernel_launches": 41,
+      "sine_calls": 6,
+      "profiler_scope": "One additional warmed forward; profiler overhead excluded from primary timing; no trace exported"
+    }
+  ],
+  "fresh_timing_claim_source": "Final fresh resources report only; exposed profiler overhead excluded"
+}

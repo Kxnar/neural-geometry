@@ -1,0 +1,60 @@
+#!/usr/bin/env sh
+# Guardrails against research-repo sprawl:
+#   - No Python source files inside results/ or runs/
+#   - No runs/, replay-*/, restart-*/, or release_tools/ directories committed
+#   - No checkpoints, archives, or log files committed
+#   - No staged files > 5 MiB outside results/v4/dist/assets/
+#
+# Activate once per clone:
+#   git config core.hooksPath .githooks
+
+set -eu
+
+MAX_BYTES=$((5 * 1024 * 1024))
+failed=0
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$staged" ]; then
+    exit 0
+fi
+
+OLD_IFS=$IFS
+IFS='
+'
+for path in $staged; do
+    case "$path" in
+        results/*.py|results/*/*.py|results/*/*/*.py|results/*/*/*/*.py|runs/*.py|runs/*/*.py)
+            echo "pre-commit blocked: Python file under results/ or runs/: $path" >&2
+            echo "  Put code in neural_geometry/, scripts/, or tests/ instead." >&2
+            failed=1
+            ;;
+        runs/*|replay-*/*|restart-*/*|release_tools/*)
+            echo "pre-commit blocked: Disallowed scratch/archive directory: $path" >&2
+            failed=1
+            ;;
+        *.pt|*.pth|*.ckpt|*.zip|*.tar.gz|*.log)
+            echo "pre-commit blocked: Heavy/generated artifact file: $path" >&2
+            echo "  Keep checkpoints, archives, and logs under runs/ (gitignored)." >&2
+            failed=1
+            ;;
+    esac
+
+    case "$path" in
+        results/v4/dist/assets/*.mesh)
+            # Approved offline demo mesh assets
+            ;;
+        *)
+            size=$(git cat-file -s ":$path" 2>/dev/null || echo 0)
+            if [ "$size" -gt "$MAX_BYTES" ]; then
+                echo "pre-commit blocked: Staged file exceeds 5 MiB ($size bytes): $path" >&2
+                failed=1
+            fi
+            ;;
+    esac
+done
+IFS=$OLD_IFS
+
+if [ "$failed" -ne 0 ]; then
+    echo "See AGENTS.md for repository hygiene rules." >&2
+    exit 1
+fi

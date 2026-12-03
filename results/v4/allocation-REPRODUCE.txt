@@ -1,0 +1,13 @@
+RECORDED WINDOWS ALLOCATION DIAGNOSTIC — separate from core geometry/training reproduction
+
+Restore campaign/source/* to repository R, preserve full campaign/ beneath R, and put the unchanged release report.json beneath R. Copy integration/allocation/source/release_tools/{allocation_diagnostic_v1.py,test_allocation_diagnostic_v1.py,allocation_diagnostic_config_v1.json} to R/release_tools/. Run from R. The exact original Python path and launcher SHA, recorded Torch/CUDA/GPU/threads4/1/TF32-off/determinism, and three installed Torch API hashes are required. Requirements alone do not establish this environment; no portability claim is made. Archived inventory/spec/batch are historical evidence and must not be rerun directly.
+
+P0 = C:\Users\knara\Documents\Codex\2026-10-03\https-github-com-chr4st-integrals-https\neural-geometry\.venv\Scripts\python.exe
+Launcher SHA256 = 1e2031f6e427a86cdef7ba777e58d5a6fa01bc225f3d6e065fbb4f9e58d5685f
+Use an externally bounded CPU preparation (<=180s); only after its successful exit freeze/run a NEW generated diagnostic batch. One180s batch contains three40s workers, one10s report and40s cleanup reserve. No retries or original campaign extension.
+P0 -B release_tools/allocation_diagnostic_v1.py prepare --campaign CAMPAIGN --report RELEASE/report.json --inventory results/cv-improvement-20261016/NEW-inventory.json --spec results/cv-improvement-20261016/NEW-spec.json --batch allocation-new01
+P0 -B -m scripts.cv_improvement_development_v3 freeze --spec results/cv-improvement-20261016/NEW-spec.json --batch allocation-new01
+ONLY after successful freeze:
+P0 -B -m scripts.cv_improvement_development_v3 run --batch allocation-new01
+
+Never invoke worker/report directly: active source/input/runtime/PID/argv/lease guards require the new supervisor. Payload/checkpoint mapping and hashes in allocation-supplement.json resolve to the already-packaged campaign; do not substitute other fields. Choose a different absent lowercase allocation-[a-z0-9-] batch name if allocation-new01 already exists. The canonical600s core-helper smoke is separate and tests the original checkout integration, not extracted-package independence. Unprovably interrupted batches without closed per-command log hashes are rejected as validated supplements; their raw files remain retained in the workspace.
