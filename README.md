@@ -148,3 +148,58 @@ Heavy training checkpoints, raw run directories, and superseded prototype script
 | **V4 fast GPU decoder** *(current)* | Transient full-matrix decode per 32,768-point chunk (12 fresh shapes × 5 seeds) | **Positive:** **2.39× faster** warm GPU queries than V3 (6.194 → 2.595 ms), **71,304 bytes** (−47.1%), all **47/60** persistent successes preserved | [v4/review.md](results/v4/review.md) |
 | Thin-feature reliability (Oct 2026) | Bounded 3-intervention search (near-zero weighting, replacement & append-only coverage) on exposed V2 cases | **Negative:** All 3 rejected; replacement coverage reached 21/30 narrow (< 23/30 target), lost 1 incumbent success, and breached accuracy guards | [thin-reliability-20261021/report.md](results/history/thin-reliability-20261021/report.md) |
 | Orientation reliability (Oct 2026) | Bounded screen estimating a scene frame from training surface points and folding it into layer 0 | **Negative:** Screen failed (1/4 candidate persistent vs. 2/4 matched baseline; 0/2 repairs, 1 lost incumbent) | [orientation-reliability-20261022/report.md](results/history/orientation-reliability-20261022/report.md) |
+
+## CPU comparison baselines
+
+Run a small pipeline check from an installed checkout with a fresh output path.
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -m neural_geometry.compare \
+  --out runs/smoke.jsonl --shapes sphere double_sphere --features 0.08 \
+  --seeds 0 1 --budgets 4096 --steps 2 --batch 16 --resolution 9 \
+  --eval-points 32 --surface-samples 64 --repeats 3
+```
+
+Omit `--budgets` for all eleven powers of two from 4 KiB through 4 MiB.
+Values are byte ceilings. Use `--methods` to select a subset. The
+[fit interface](neural_geometry/baselines.py) returns a field with
+`query(points)` and `storage()`. Inputs are CPU float32 tensors of shape
+(N, 3) in [-1, 1]³. Outputs are (N, 1), negative inside.
+
+- **analytic_program** gives `oracle` the shape and feature at inference.
+  It is the direct evaluation reference.
+- **point_sdf** allows chosen coordinate labels during fitting only.
+  `nearest` and `trilinear` use uniform grids. `octree` refines cells whose
+  center distance is within the half diagonal and interpolates leaf corners.
+  `chebyshev` uses tensor interpolation at Chebyshev roots. `rbf` solves a
+  linear radial kernel system with up to 512 uniform centers.
+  `mesh` extracts a closed surface by marching cubes on descending odd grids
+  up to 129³, then uses a triangle BVH and +X ray parity.
+  `siren`, `fourier` and `hash_grid` train with Adam at 0.001 on the same
+  seeded uniform batches, minimizing squared SDF error.
+
+Each JSONL row identifies shape, feature, seed, method and budget. Keep
+`infeasible` rows in denominators. They report failure under the implemented
+sizing policy, which reserves 128 bytes for ordinary headers and can leave
+capacity unused. Unexpected recorded errors give a nonzero CLI exit.
+`storage.total_bytes` includes raw inference arrays (including buffers,
+indices and BVH) and canonical JSON metadata. Shared decoder code, file
+containers, optimizer state and scratch are excluded. `fit_labels` counts
+all requested points including duplicates and mesh retries.
+
+The independent `--eval-seed` fixes uniform, surface and near-surface
+samples across fits. Rows include the uniform point digest, source hashes,
+environment, point errors, occupancy, feature probes, sampled Chamfer and
+resolution-dependent component diagnostics. A missing crossing remains
+visible. Component counts alone cannot establish topology.
+
+Build time includes labeling and initialization. Query timings are raw warm
+batch nanoseconds after one warmup, using one PyTorch CPU thread.
+`break_even_queries` rounds build time divided by median per-point savings
+over direct oracle evaluation up to whole points, or is null without savings.
+It assumes linear amortization at the measured batch size and ignores quality.
+RSS snapshots on Linux include allocator caches. Peak RSS on Linux/macOS is
+cumulative for the process. Unsupported memory readings are null. Use a fresh
+process per configuration for independent memory measurements. Small smoke
+runs establish execution only. Full training and large evaluations belong
+on KenarAlienware.

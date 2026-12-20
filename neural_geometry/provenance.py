@@ -16,4 +16,4 @@ def git_revision():
 def source_hashes():
     root = Path(__file__).resolve().parent
     return {p.relative_to(root.parent).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(root.glob("*.py"))}
+            for p in sorted(root.rglob("*.py"))}
