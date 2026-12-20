@@ -22,7 +22,12 @@ def write_checkpoint(path, *, wrapped=False, seed=7):
     with torch.random.fork_rng(devices=[]):
         torch.default_generator.manual_seed(seed)
         state = Field(**config).state_dict()
-    torch.save({"model": state, "config": config} if wrapped else state, path)
+    if wrapped:
+        # Older runs saved a TorchVersion instance in the training config.
+        config["torch"] = torch.torch_version.TorchVersion("2.7.1")
+        torch.save({"model": state, "config": config}, path)
+    else:
+        torch.save(state, path)
 
 
 def assert_export_report(report):

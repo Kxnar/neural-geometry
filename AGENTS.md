@@ -2,6 +2,11 @@
 
 This repository was cleaned up from an earlier 65 GB / 71,700-file sprawl. Follow these rules on every change.
 
+## GPU Workloads
+
+- Use T3 remote work on **KenarAlienware** for all GPU-intensive work, including training, sweeps, large evaluations, and GPU benchmarks. Verify the remote host and GPU before starting.
+- Keep local checks CPU-only. If KenarAlienware is unavailable, report the blocker and continue CPU-only work without running the GPU workload locally.
+
 ## Where Code Lives
 
 - `neural_geometry/` — importable library code and package CLIs (`run.py`, `evaluation.py`, `sweep.py`).

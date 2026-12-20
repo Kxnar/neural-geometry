@@ -54,6 +54,12 @@ def surface_points(n, shape, feature, generator, device):
     raise ValueError(shape)
 
 
+def jitter_surface(surface, feature, generator):
+    """Perturb surface points within the field domain for mixed sampling and evaluation."""
+    noise = torch.randn(surface.shape, generator=generator, device=surface.device)
+    return (surface + noise * (feature / 2)).clamp(-1, 1)
+
+
 def sample(n, shape, feature, mode, generator, device):
     if mode not in ("uniform", "mixed"):
         raise ValueError(mode)
@@ -61,9 +67,14 @@ def sample(n, shape, feature, mode, generator, device):
     if mode == "mixed":
         count = n // 2
         surface = surface_points(count, shape, feature, generator, device)
-        noise = torch.randn(count, 3, generator=generator, device=device) * (feature / 2)
-        points[:count] = (surface + noise).clamp(-1, 1)
+        points[:count] = jitter_surface(surface, feature, generator)
     return points, sdf(points, shape, feature)
+
+
+def xy_plane(axis):
+    """Flatten an ij-indexed square grid to (x, y, 0) points, with y varying fastest."""
+    x, y = torch.meshgrid(axis, axis, indexing="ij")
+    return torch.stack((x, y, torch.zeros_like(x)), dim=-1).reshape(-1, 3)
 
 
 def feature_probes(shape, feature, device):
@@ -74,9 +85,7 @@ def feature_probes(shape, feature, device):
         outside = torch.stack(((0.55 + 1.5 * feature) * a.cos(),
                                (0.55 + 1.5 * feature) * a.sin(), a * 0), -1)
     elif shape == "thin_box":
-        t = torch.linspace(-0.5, 0.5, 16, device=device)
-        x, y = torch.meshgrid(t, t, indexing="ij")
-        inside = torch.stack((x.flatten(), y.flatten(), torch.zeros_like(x).flatten()), -1)
+        inside = xy_plane(torch.linspace(-0.5, 0.5, 16, device=device))
         outside = inside.clone()
         outside[:, 2] = 1.5 * feature
     elif shape == "double_sphere":

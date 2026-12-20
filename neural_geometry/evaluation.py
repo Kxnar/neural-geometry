@@ -8,27 +8,55 @@ import time
 import numpy as np
 import torch
 
-from .geometry import sdf
-from .models import Field
+from .geometry import feature_probes, jitter_surface, sample, sdf, surface_points, xy_plane
 from .metrics import (mesh_from_volume, mesh_components, mesh_surface_samples,
                       symmetric_chamfer, analytic_surface_samples)
-from .provenance import source_hashes
+from .models import Field, load_checkpoint
+from .provenance import git_revision, source_hashes
+
+
+@torch.no_grad()
+def predict(model, points):
+    return torch.cat([model(chunk) for chunk in points.split(65536)])
+
+
+@torch.no_grad()
+def evaluate(model, args, device):
+    """Measure pointwise errors and sign retention with an independent evaluation seed."""
+    g = torch.Generator(device=device).manual_seed(args.eval_seed)
+    x, y = sample(args.eval_points, args.shape, args.feature, "uniform", g, device)
+    pred = predict(model, x)
+    truth_inside, pred_inside = y < 0, pred < 0
+    union = (truth_inside | pred_inside).sum().item()
+    intersection = (truth_inside & pred_inside).sum().item()
+    surface = surface_points(args.eval_points, args.shape, args.feature, g, device)
+    near = jitter_surface(surface, args.feature, g)
+    near_truth = sdf(near, args.shape, args.feature)
+    interior, exterior = feature_probes(args.shape, args.feature, device)
+    return {
+        "uniform_sdf_mae": (pred - y).abs().mean().item(),
+        "uniform_occupancy_iou": intersection / union if union else None,
+        "uniform_true_inside_count": truth_inside.sum().item(),
+        "surface_abs_predicted_sdf": predict(model, surface).abs().mean().item(),
+        "near_surface_sdf_mae": (predict(model, near) - near_truth).abs().mean().item(),
+        "interior_probe_retention": (predict(model, interior) < 0).float().mean().item(),
+        "exterior_probe_preservation": (predict(model, exterior) > 0).float().mean().item(),
+    }
 
 
 @torch.no_grad()
 def geometry_metrics(model, args, device, write_artifacts=True):
-    from .run import predict
     axis = torch.linspace(-1, 1, args.resolution, device=device)
-    x, y = torch.meshgrid(axis, axis, indexing="ij")
-    points = torch.stack((x.flatten(), y.flatten(), torch.zeros_like(x).flatten()), -1)
+    points = xy_plane(axis)
+    shape = (args.resolution, args.resolution)
     predictions, truths = [], []
     for z in axis:
         points[:, 2] = z
-        predictions.append(predict(model, points).reshape(x.shape).cpu().numpy())
-        truths.append(sdf(points, args.shape, args.feature).reshape(x.shape).cpu().numpy())
+        predictions.append(predict(model, points).reshape(shape).cpu().numpy())
+        truths.append(sdf(points, args.shape, args.feature).reshape(shape).cpu().numpy())
     volume, truth = np.stack(predictions, axis=2), np.stack(truths, axis=2)
     vertices, faces = mesh_from_volume(volume)
-    true_vertices, true_faces = mesh_from_volume(truth)
+    _, true_faces = mesh_from_volume(truth)
     target = analytic_surface_samples(args.surface_samples, args.shape, args.feature, args.eval_seed)
     prediction = (mesh_surface_samples(vertices, faces, args.surface_samples,
                                       np.random.default_rng(args.eval_seed + 1))
@@ -66,13 +94,10 @@ def geometry_metrics(model, args, device, write_artifacts=True):
 
 
 def evaluate_checkpoint(checkpoint, out, resolution=192, surface_samples=32768, device="cuda"):
-    from .run import evaluate, git_revision
     out = Path(out)
     if out.exists():
         raise FileExistsError(out)
-    # Older project checkpoints stored torch.__version__ as this string subclass.
-    with torch.serialization.safe_globals([torch.torch_version.TorchVersion]):
-        saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    saved = load_checkpoint(checkpoint)
     config = saved["config"]
     args = SimpleNamespace(**{**config, "out": out, "resolution": resolution,
                               "surface_samples": surface_samples})

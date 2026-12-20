@@ -9,6 +9,7 @@ import numpy as np
 import torch
 
 from neural_geometry import CompactSiren, Field
+from neural_geometry.models import load_checkpoint
 
 
 LAYOUT = (
@@ -42,8 +43,7 @@ def expected_quantization(weight):
 
 
 def load_field(checkpoint):
-    with torch.serialization.safe_globals([torch.torch_version.TorchVersion]):
-        data = torch.load(checkpoint, weights_only=True, map_location="cpu")
+    data = load_checkpoint(checkpoint)
     state = data.get("model", data)
     field = Field("siren", width=128, depth=3)
     field.load_state_dict(state, strict=True)

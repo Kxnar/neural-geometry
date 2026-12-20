@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from neural_geometry.adaptive import ErrorReplay
-from neural_geometry.evaluation import evaluate_checkpoint
+from neural_geometry.evaluation import evaluate_checkpoint, geometry_metrics
 from neural_geometry.geometry import SHAPES, feature_probes, sample, sdf, surface_points
 from neural_geometry.metrics import (
     analytic_surface_samples,
@@ -239,6 +239,37 @@ def run_args(tmp_path):
     ])
 
 
+def test_exported_volume_uses_xyz_axis_order(run_args):
+    def plane(points):
+        x, y, z = points.unbind(dim=-1)
+        return (x + 2 * y + 4 * z).unsqueeze(-1)
+
+    run_args.out.mkdir()
+    geometry_metrics(plane, run_args, CPU)
+    axis = torch.linspace(-1, 1, run_args.resolution)
+    expected = plane(torch.cartesian_prod(axis, axis, axis)).reshape((len(axis),) * 3)
+    with np.load(run_args.out / "field.npz") as field:
+        np.testing.assert_array_equal(field["values"], expected.numpy())
+
+
+def test_adaptive_run_records_sampler_settings_and_counts(run_args, monkeypatch):
+    monkeypatch.setattr(torch, "set_num_threads", lambda _: None)
+    run_args.sampling = "adaptive"
+
+    # Use non-default settings to detect stale constants in the run metadata.
+    def replay(*args):
+        return ErrorReplay(*args, fraction=0.5, capacity=8, refresh=2)
+
+    monkeypatch.setattr("neural_geometry.run.ErrorReplay", replay)
+    metrics = run_experiment(run_args)
+    config = json.loads((run_args.out / "config.json").read_text(encoding="utf-8"))
+    assert config["adaptive_config"] == {"fraction": 0.5, "capacity": 8, "refresh_steps": 2}
+    batch = run_args.batch_size
+    assert metrics["label_queries"] == metrics["gradient_examples"] == run_args.steps * batch
+    assert metrics["adaptive_scoring_points"] == batch + (8 + batch)
+    assert metrics["replayed_gradient_examples"] == (run_args.steps - 1) * (batch // 2)
+
+
 def test_run_experiment_and_checkpoint_evaluation(run_args, tmp_path, monkeypatch):
     # Keep run_experiment from changing the test process's OpenMP settings.
     monkeypatch.setattr(torch, "set_num_threads", lambda _: None)
@@ -248,10 +279,13 @@ def test_run_experiment_and_checkpoint_evaluation(run_args, tmp_path, monkeypatc
 
     config = json.loads((run_args.out / "config.json").read_text(encoding="utf-8"))
     assert config["device"] == "cpu"
+    assert config["adaptive_config"] is None
     with (run_args.out / "training.csv").open(newline="", encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     assert [int(row["step"]) for row in rows] == [1, run_args.steps]
     assert all(np.isfinite(float(row["mse"])) for row in rows)
+    assert metrics["initial_batch_mse"] == float(rows[0]["mse"])
+    assert metrics["final_batch_mse"] == float(rows[-1]["mse"])
     assert metrics["label_queries"] == run_args.steps * run_args.batch_size
     assert json.loads((run_args.out / "metrics.json").read_text(encoding="utf-8")) == metrics
 

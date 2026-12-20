@@ -4,6 +4,13 @@ import torch
 from torch import nn
 
 
+def load_checkpoint(checkpoint):
+    """Read a raw state dict or a wrapped training checkpoint on CPU."""
+    # Older project checkpoints stored torch.__version__ as this string subclass.
+    with torch.serialization.safe_globals([torch.torch_version.TorchVersion]):
+        return torch.load(checkpoint, map_location="cpu", weights_only=True)
+
+
 class SineLayer(nn.Module):
     def __init__(self, input_dim, width, first=False, omega=30.0):
         super().__init__()
