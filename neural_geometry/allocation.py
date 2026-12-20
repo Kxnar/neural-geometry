@@ -314,7 +314,7 @@ def search(args):
     payload = json.dumps({k: v for k, v in report.items() if k != "attempts"}).replace(
         "<", "\\u003c"
     )
-    (args.output / "index.html").write_text(HTML.replace("PAYLOAD", payload))
+    (args.output / "index.html").write_text(HTML.replace("PAYLOAD", payload), encoding="utf-8")
     print(digest)
 
 

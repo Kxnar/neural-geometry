@@ -55,7 +55,9 @@ def test_search_and_frozen_fixture(pilot, tmp_path, monkeypatch, capsys):
     assert {r["access_tier"] for r in d["attempts"]} == {"point_sdf"}
     assert any(r["status"] == "infeasible" for r in d["attempts"])
     assert any(s["pareto"] and s["ci95"]["rms"] for s in d["validation"])
-    assert "PAYLOAD" not in (out / "index.html").read_text()
+    html = (out / "index.html").read_text(encoding="utf-8")
+    assert "PAYLOAD" not in html
+    assert "✓" in html and "◆" in html
     assert [r["strategy"] for r in d["runs"]] == list(a.STRATEGIES)
     for run in d["runs"]:
         assert run["total_ns"] == run["replay_ns"] + run["overhead_ns"] <= 10**10
