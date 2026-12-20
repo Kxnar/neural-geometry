@@ -203,3 +203,50 @@ cumulative for the process. Unsupported memory readings are null. Use a fresh
 process per configuration for independent memory measurements. Small smoke
 runs establish execution only. Full training and large evaluations belong
 on KenarAlienware.
+
+### One-factor convergence sweeps
+
+Run a small CPU check with a fresh output path. Reserve full campaigns for KenarAlienware.
+
+```bash
+python -m neural_geometry.convergence --out runs/convergence.jsonl \
+  --shape thin_box --samples 32 16 64 128 --width 8 16 --steps 2 4 \
+  --precision 32 64 --feature .08 .04 --seeds 0 1 --eval-points 128 \
+  --grid 5 9 --eikonal .01 --bootstrap 10
+```
+
+The first value of each list defines the shared anchor. Each subsequent
+value changes one factor. Width controls both hidden layers of a SIREN.
+Feature means half-thickness for the box, tube radius for the torus and
+gap for the sphere pair. A single sphere has no feature sweep.
+
+Each seed fixes initialization and nested uniform training samples. Full-batch
+Adam (0.001) reuses the same labels every step, so changing sample count
+changes work per step. Both precisions start from the same float32 weights
+and cast float64 coordinates and targets to the selected training and query
+dtype. Positive `--eikonal` repeats the design with the specified weight on
+mean squared gradient-norm deviation from one, added to distance MSE.
+
+Keep the JSONL manifest with its rows. It records arguments, environment,
+source hashes and the shared independent uniform test set digest
+(`--eval-seed`). Run rows report mean absolute error, RMS, observed maximum
+and absolute error percentiles against float64 targets. Gradient diagnostics
+and the penalty skip neighborhoods of analytic singularities with a 1e-4
+margin. Rows count exclusions. The maximum sampled gradient norm is an
+empirical Lipschitz diagnostic. Neither sampled maximum certifies a global bound.
+
+For sample count, width and steps, fit rows use unweighted least squares on
+seed means for each error metric. Models are A(x/x_min)^(-p) with or without
+an additive floor, all parameters nonnegative. Precision and feature are
+comparisons only. Fits need at least three levels (four with a floor).
+Inspect increases, residuals, R², RMSE and Jacobian conditioning before
+interpreting decay. Near-boundary or ill-conditioned fits are flagged.
+95% percentile intervals resample entire seed curves and condition on the
+test set. They are null with one seed or fewer than two successful draws.
+The example has too few seeds and draws for scientific conclusions.
+
+Trilinear reference rows use the anchor feature. For an exact 1-Lipschitz
+SDF on a grid of spacing h, trilinear interpolation averages corner values
+with mean squared corner distance at most 3h²/4. Jensen's inequality gives
+a pointwise error bound of √3 h/2 in exact arithmetic. Floating-point
+roundoff and neural approximation lie outside this guarantee.
