@@ -250,3 +250,52 @@ SDF on a grid of spacing h, trilinear interpolation averages corner values
 with mean squared corner distance at most 3h²/4. Jensen's inequality gives
 a pointwise error bound of √3 h/2 in exact arithmetic. Floating-point
 roundoff and neural approximation lie outside this guarantee.
+
+### Procedural benchmark and paired inference
+
+Register the design in a fresh directory before fitting. This small CPU example
+checks the pipeline only.
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -m neural_geometry.benchmark register runs/pilot \
+  --methods nearest trilinear --budgets 4096 8192 --seeds 0 1 \
+  --size 2 --points 1024 --seed 42 --threshold 0.05 --draws 4999 \
+  --holdout shell periodic
+CUDA_VISIBLE_DEVICES="" python -m neural_geometry.benchmark run runs/pilot
+```
+
+Keep the SHA-256 from `manifest.json` with the preregistration. The runner
+regenerates the design and checks package source hashes, then creates outputs
+exclusively. This detects drift, but someone could replace the entire manifest.
+Freeze the family list and seed across development. Each unit of `--size`
+adds two training geometries, one calibration, one validation and one sealed
+instance per development family, plus one sealed case per held-out family.
+Only parameters are registered for sealed cases. Neither final split runs here.
+
+Tori, box plates, spherical shells and disjoint multiscale spheres have exact
+SDFs. Ellipsoids, CSG differences, periodic sine fields and smooth unions use
+implicit values. Their magnitudes depend on the formula. Interpret RMS in
+field units, including when a mesh predicts distance to a recovered surface.
+
+- `attempts.jsonl` joins to the manifest by digest. Each geometry, method,
+  byte budget and fit seed has one row. Use `storage.total_bytes`, `build_ns`,
+  three warmed `query_batch_ns` samples for `eval_points`, `fit_labels`,
+  uniform error metrics and `sign_error` for budget analysis. All fits share
+  points within a geometry. Timings vary. Errors and infeasible budgets keep
+  their rows and may lack metrics. Either status or RMS above the registered
+  threshold counts as failure.
+- `summary.json` reports validation contrasts by label kind and budget.
+  Candidate minus first method uses complete paired seed panels for RMS,
+  with excluded counts and an all-attempt failure-rate difference. Average
+  seeds within geometry before computing wins, paired Cohen's dz, percentile
+  bootstrap intervals and two-sided sign flips (exact through 15 geometries,
+  otherwise Monte Carlo with add-one correction). Holm covers all planned
+  contrasts. Intervals are marginal. Inference assumes independent geometries
+  and sign symmetry under the null. Few geometries give coarse estimates.
+- The balanced random-intercept model fits seed-level paired differences by
+  REML with a fixed mean, geometry variance and within-geometry residual.
+  It needs two geometries and two seeds. The ridge logistic failure model uses
+  method, family, budget and shape parameters. Platt calibration uses separate
+  geometries. Validation reports Brier score, ten-bin reliability and expected
+  calibration error. Single-class training or calibration returns
+  `insufficient_data`. Validation is development evidence only.
