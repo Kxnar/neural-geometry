@@ -1,4 +1,4 @@
-"""Register and run the procedural CPU benchmark. Final cases have no runner."""
+"""Register and run the procedural CPU benchmark. Final cases require a frozen allocation."""
 
 import argparse
 import hashlib
@@ -15,7 +15,7 @@ import skimage
 import torch
 
 from .baselines import TIERS, Infeasible, fit
-from .compare import measure
+from .compare import measure, process_peak
 from .convergence import digest, errors, uniform
 from .provenance import git_revision, source_hashes
 from .statistics import analyze
@@ -123,14 +123,19 @@ def register(config):
 
 def records(plan):
     c = plan["config"]
-    for g in plan["cases"]:
-        if g["split"] not in DEVELOPMENT:
-            continue
+    cases = (g for g in plan["cases"] if g["split"] in DEVELOPMENT)
+    yield from _records(
+        plan, cases, list(itertools.product(c["budgets"], c["seeds"], c["methods"]))
+    )
+
+
+def _records(plan, cases, configurations):
+    c = plan["config"]
+    for g in cases:
         p = uniform(c["points"], g["eval_seed"]).float()
         sha = digest(p)
-        for budget, seed, method in itertools.product(
-            c["budgets"], c["seeds"], c["methods"]
-        ):
+        for budget, seed, method in configurations:
+            started = perf_counter_ns()
             row = dict(
                 **g,
                 manifest=plan["sha256"],
@@ -170,6 +175,8 @@ def records(plan):
                     status="infeasible" if isinstance(exc, Infeasible) else "error",
                     error=f"{type(exc).__name__}: {exc}",
                 )
+            row["attempt_ns"] = perf_counter_ns() - started
+            row["process_peak_rss_bytes"] = process_peak()
             yield dict(row, fit_labels=labels.count)
 
 

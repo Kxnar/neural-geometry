@@ -299,3 +299,75 @@ field units, including when a mesh predicts distance to a recovered surface.
   geometries. Validation reports Brier score, ten-bin reliability and expected
   calibration error. Single-class training or calibration returns
   `insufficient_data`. Validation is development evidence only.
+
+### Resource allocation and confirmation
+
+Use a fresh procedural registration and run from the same source tree as
+the selector. Earlier manifests lack attempt times and RSS. Choose the
+strategy, seed, limits and label kind before looking at validation results.
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -m neural_geometry.allocation search runs/pilot runs/pick \
+  --kind exact_sdf --strategy bayes --seed 42 --seconds 1 \
+  --storage-bytes 8192 --build-ns 100000000 --latency-ns 10000000 \
+  --peak-bytes 2147483648 --rms 0.1 --risk 0.5
+```
+
+Open `runs/pick/index.html` offline to vary limits and filter the exhaustive
+validation table. The table and its Pareto flags use all configurations,
+including those outside the search cap. They cannot change the frozen choice.
+`allocation.json` includes validation attempts, traces, intermediate scores
+per configuration at termination, and the designated policy's winner.
+The command prints the canonical JSON SHA-256. Store it independently.
+
+- Each candidate is a registered method and byte budget. Steps, batch size
+  and evaluation points stay fixed. Only the requested validation stratum
+  enters replay (`exact_sdf` with point SDF access or `implicit` with point
+  implicit access). All policies use the same shuffled geometry order.
+  A block includes every fit seed for one geometry. Only complete candidates
+  can win. Minimize mean per-fit RMS, keeping the first tie. All six upper
+  limits are optional and inclusive. Risk is the empirical fraction failed
+  under the registered threshold. Any runtime error or infeasible fit rules
+  out a candidate because RMS is incomplete. No feasible winner means no
+  confirmation.
+- Storage, build time, warmed batch latency and process peak RSS use maxima
+  across attempts and timing repeats. RSS is the process lifetime high-water
+  mark including libraries and previous fits. It can overstate an individual
+  fit's requirement. Missing RSS fails a requested memory constraint. These
+  filters do not enforce OS resource quotas. Pareto dominance minimizes all
+  six measures available across complete candidates. Marginal 95% percentile
+  intervals for risk and RMS resample geometries with their seeds together.
+  They do not account for selection or guarantee future risk.
+- `grid` follows method order then increasing budget. `random` shuffles
+  without replacement. `latin` and `sobol` map Latin hypercube and scrambled
+  Sobol points to nearest unused cells on normalized ordinal axes. `bayes`
+  starts randomly and minimizes a Gaussian process lower confidence bound
+  (mean minus one standard deviation), with log2-budget RBF and categorical
+  method kernel, scaled arctangent RMS and penalty 2 for infeasibility.
+  `halving` doubles geometry fidelity while retaining half the candidates.
+  `hyperband` runs multiple such brackets from aggressive pruning to full
+  fidelity, reusing paid blocks. Depth is bounded by panel and grid sizes.
+- Every policy gets the same wall-time ceiling. Costs combine recorded CPU
+  `attempt_ns` (truth, fit, warmup, queries and metrics, excluding shared
+  point generation and file I/O) with live scheduler time including proposal
+  and scoring. Stop at the first unaffordable block. The trace admits only
+  decisions within the cap. Measured overhead includes any termination
+  overrun, reported separately from charged overhead. Input checks, exhaustive
+  diagnostics, bootstrap and export are outside search. These are replay
+  comparisons. Timing noise can change the choice even with a fixed seed.
+
+**Final evaluation only.** After locking the plan and digest externally,
+the separate command below fits only the frozen choice on matching sealed
+cases and reports instance and family splits separately. Never use it to
+tune or retry selection. The hash detects change against a trusted digest.
+It cannot prevent a new freeze or repeated evaluation in another directory.
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -m neural_geometry.allocation confirm runs/pilot runs/final \
+  --freeze runs/pick/allocation.json --sha256 "$LOCKED_DIGEST"
+```
+
+Small CPU pilots check execution only. Larger paired panels, repeated search
+seeds and caps, isolated memory measurements, live search cost validation
+and preregistered final evaluation remain outstanding. GPU campaigns require
+verified KenarAlienware execution after integration.
