@@ -1,0 +1,2565 @@
+{
+  "cuda-sphere": {
+    "mae": 0.00364824291318655,
+    "iou": 0.9934371277163866,
+    "components": 1,
+    "expected": 1,
+    "bytes": 71304,
+    "saving": 47.10817366535372,
+    "max_diff": 9.238719940185547e-06,
+    "median_ms": {
+      "native": 3.4377999836578965,
+      "native_streamed": 3.6720499920193106,
+      "native_inplace": 2.9854000022169203,
+      "native_inplace_streamed": 2.592749980976805,
+      "v4": 2.935049997176975
+    }
+  },
+  "curve-sphere": {
+    "n": 110,
+    "fit_status": {
+      "ok": 60
+    },
+    "weak": 35,
+    "anchor_rms": [
+      0.2549236654368029,
+      0.23328073317847614
+    ],
+    "rms_by_axis": [
+      {
+        "axis": "samples",
+        "levels": [
+          64.0,
+          128.0,
+          256.0,
+          512.0
+        ],
+        "means": [
+          0.3394746146868554,
+          0.3076307010270362,
+          0.2549236654368029,
+          0.1721149681476511
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "width",
+        "levels": [
+          8.0,
+          16.0,
+          32.0,
+          64.0
+        ],
+        "means": [
+          0.25206805678605815,
+          0.20844767591475363,
+          0.2549236654368029,
+          0.24171861129874722
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "steps",
+        "levels": [
+          25.0,
+          50.0,
+          100.0,
+          200.0
+        ],
+        "means": [
+          0.26466576841068984,
+          0.25433895995200506,
+          0.2549236654368029,
+          0.25526484790909243
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "samples",
+        "levels": [
+          64.0,
+          128.0,
+          256.0,
+          512.0
+        ],
+        "means": [
+          0.3277398521748779,
+          0.28626589042706374,
+          0.23328073317847617,
+          0.14236919756322958
+        ],
+        "eikonal_weight": 0.01
+      },
+      {
+        "axis": "width",
+        "levels": [
+          8.0,
+          16.0,
+          32.0,
+          64.0
+        ],
+        "means": [
+          0.2496899586841082,
+          0.19268439831181322,
+          0.23328073317847617,
+          0.2216270257851793
+        ],
+        "eikonal_weight": 0.01
+      },
+      {
+        "axis": "steps",
+        "levels": [
+          25.0,
+          50.0,
+          100.0,
+          200.0
+        ],
+        "means": [
+          0.2624183758949723,
+          0.23526057890654392,
+          0.23328073317847617,
+          0.2338016781168067
+        ],
+        "eikonal_weight": 0.01
+      }
+    ]
+  },
+  "cuda-torus": {
+    "mae": 0.004181800410151482,
+    "iou": 0.9629180107956179,
+    "components": 1,
+    "expected": 1,
+    "bytes": 71304,
+    "saving": 47.10817366535372,
+    "max_diff": 9.417533874511719e-06,
+    "median_ms": {
+      "native": 4.293300007702783,
+      "native_streamed": 3.1313999788835645,
+      "native_inplace": 3.3764999825507402,
+      "native_inplace_streamed": 3.414700011489913,
+      "v4": 3.599949966883287
+    }
+  },
+  "curve-torus": {
+    "n": 140,
+    "fit_status": {
+      "ok": 60
+    },
+    "weak": 32,
+    "anchor_rms": [
+      0.21882636170637473,
+      0.1952481903989466
+    ],
+    "rms_by_axis": [
+      {
+        "axis": "samples",
+        "levels": [
+          64.0,
+          128.0,
+          256.0,
+          512.0
+        ],
+        "means": [
+          0.3200849059459705,
+          0.2782766803879581,
+          0.21882636170637473,
+          0.1454510528269552
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "width",
+        "levels": [
+          8.0,
+          16.0,
+          32.0,
+          64.0
+        ],
+        "means": [
+          0.245652654360527,
+          0.19055490646568066,
+          0.21882636170637473,
+          0.23968037476703968
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "steps",
+        "levels": [
+          25.0,
+          50.0,
+          100.0,
+          200.0
+        ],
+        "means": [
+          0.2606388397824903,
+          0.21975200087280783,
+          0.21882636170637473,
+          0.21902630683880525
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "samples",
+        "levels": [
+          64.0,
+          128.0,
+          256.0,
+          512.0
+        ],
+        "means": [
+          0.313431622202236,
+          0.27441662643243947,
+          0.1952481903989466,
+          0.12300729212903813
+        ],
+        "eikonal_weight": 0.01
+      },
+      {
+        "axis": "width",
+        "levels": [
+          8.0,
+          16.0,
+          32.0,
+          64.0
+        ],
+        "means": [
+          0.25096307067894985,
+          0.185112590234164,
+          0.1952481903989466,
+          0.2181793332414325
+        ],
+        "eikonal_weight": 0.01
+      },
+      {
+        "axis": "steps",
+        "levels": [
+          25.0,
+          50.0,
+          100.0,
+          200.0
+        ],
+        "means": [
+          0.2608424070302896,
+          0.20584607786804549,
+          0.1952481903989466,
+          0.1954759347712694
+        ],
+        "eikonal_weight": 0.01
+      }
+    ]
+  },
+  "cuda-thin_box": {
+    "mae": 0.004238871391862631,
+    "iou": 0.962047338905033,
+    "components": 1,
+    "expected": 1,
+    "bytes": 71304,
+    "saving": 47.10817366535372,
+    "max_diff": 1.0013580322265625e-05,
+    "median_ms": {
+      "native": 3.9349999860860407,
+      "native_streamed": 3.9958999841473997,
+      "native_inplace": 3.1590999860782176,
+      "native_inplace_streamed": 3.656799963209778,
+      "v4": 3.6195499706082046
+    }
+  },
+  "curve-thin_box": {
+    "n": 140,
+    "fit_status": {
+      "ok": 60
+    },
+    "weak": 31,
+    "anchor_rms": [
+      0.20259859532884195,
+      0.17657422313529852
+    ],
+    "rms_by_axis": [
+      {
+        "axis": "samples",
+        "levels": [
+          64.0,
+          128.0,
+          256.0,
+          512.0
+        ],
+        "means": [
+          0.3153029133177057,
+          0.27250953382301324,
+          0.20259859532884192,
+          0.12573949138195464
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "width",
+        "levels": [
+          8.0,
+          16.0,
+          32.0,
+          64.0
+        ],
+        "means": [
+          0.24068525583089145,
+          0.17169898878314155,
+          0.20259859532884192,
+          0.23660843914550794
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "steps",
+        "levels": [
+          25.0,
+          50.0,
+          100.0,
+          200.0
+        ],
+        "means": [
+          0.25337288635205535,
+          0.20375415295450222,
+          0.20259859532884192,
+          0.20272568916865014
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "samples",
+        "levels": [
+          64.0,
+          128.0,
+          256.0,
+          512.0
+        ],
+        "means": [
+          0.30646630146372533,
+          0.26523231547278453,
+          0.17657422313529852,
+          0.10446055143162987
+        ],
+        "eikonal_weight": 0.01
+      },
+      {
+        "axis": "width",
+        "levels": [
+          8.0,
+          16.0,
+          32.0,
+          64.0
+        ],
+        "means": [
+          0.22935431602941164,
+          0.16503010576208127,
+          0.17657422313529852,
+          0.21398610879685115
+        ],
+        "eikonal_weight": 0.01
+      },
+      {
+        "axis": "steps",
+        "levels": [
+          25.0,
+          50.0,
+          100.0,
+          200.0
+        ],
+        "means": [
+          0.2523168253579021,
+          0.1845776852226618,
+          0.17657422313529852,
+          0.1764159314449309
+        ],
+        "eikonal_weight": 0.01
+      }
+    ]
+  },
+  "cuda-double_sphere": {
+    "mae": 0.004078296944499016,
+    "iou": 0.9873324450904393,
+    "components": 2,
+    "expected": 2,
+    "bytes": 71304,
+    "saving": 47.10817366535372,
+    "max_diff": 8.165836334228516e-06,
+    "median_ms": {
+      "native": 3.22250000317581,
+      "native_streamed": 4.640099999960512,
+      "native_inplace": 3.2447499979753047,
+      "native_inplace_streamed": 3.0490499921143055,
+      "v4": 3.1729500042274594
+    }
+  },
+  "curve-double_sphere": {
+    "n": 140,
+    "fit_status": {
+      "ok": 60
+    },
+    "weak": 28,
+    "anchor_rms": [
+      0.22282803688898215,
+      0.2057003532836737
+    ],
+    "rms_by_axis": [
+      {
+        "axis": "samples",
+        "levels": [
+          64.0,
+          128.0,
+          256.0,
+          512.0
+        ],
+        "means": [
+          0.34263135872524864,
+          0.2932782990786405,
+          0.22282803688898217,
+          0.1520953601893785
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "width",
+        "levels": [
+          8.0,
+          16.0,
+          32.0,
+          64.0
+        ],
+        "means": [
+          0.24892973376152722,
+          0.19684704958532087,
+          0.22282803688898217,
+          0.22910276553356596
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "steps",
+        "levels": [
+          25.0,
+          50.0,
+          100.0,
+          200.0
+        ],
+        "means": [
+          0.26812448765679714,
+          0.22443775320310935,
+          0.22282803688898217,
+          0.2232126728743636
+        ],
+        "eikonal_weight": 0.0
+      },
+      {
+        "axis": "samples",
+        "levels": [
+          64.0,
+          128.0,
+          256.0,
+          512.0
+        ],
+        "means": [
+          0.33361551518294424,
+          0.27661844510883454,
+          0.20570035328367373,
+          0.13057104661206959
+        ],
+        "eikonal_weight": 0.01
+      },
+      {
+        "axis": "width",
+        "levels": [
+          8.0,
+          16.0,
+          32.0,
+          64.0
+        ],
+        "means": [
+          0.2559792333662904,
+          0.1742847188424875,
+          0.20570035328367373,
+          0.21178511781782922
+        ],
+        "eikonal_weight": 0.01
+      },
+      {
+        "axis": "steps",
+        "levels": [
+          25.0,
+          50.0,
+          100.0,
+          200.0
+        ],
+        "means": [
+          0.2682352942670563,
+          0.21210776792336355,
+          0.20570035328367373,
+          0.20596353764420255
+        ],
+        "eikonal_weight": 0.01
+      }
+    ]
+  },
+  "windows_peak_bytes": {
+    "exact_sdf-chebyshev": 500088832,
+    "exact_sdf-fourier": 579919872,
+    "exact_sdf-hash_grid": 582791168,
+    "exact_sdf-mesh": 491352064,
+    "exact_sdf-nearest": 487538688,
+    "exact_sdf-octree": 488275968,
+    "exact_sdf-rbf": 492457984,
+    "exact_sdf-siren": 580063232,
+    "exact_sdf-trilinear": 487424000,
+    "implicit-chebyshev": 500031488,
+    "implicit-fourier": 579661824,
+    "implicit-hash_grid": 582676480,
+    "implicit-mesh": 491974656,
+    "implicit-nearest": 487567360,
+    "implicit-octree": 488988672,
+    "implicit-rbf": 492355584,
+    "implicit-siren": 579747840,
+    "implicit-trilinear": 487919616
+  },
+  "comparison_status": {
+    "ok": 720
+  },
+  "comparison": [
+    {
+      "budget": 4096,
+      "method": "oracle",
+      "n": 12,
+      "mean_mae": 0.0,
+      "median_ns": 93.310546875
+    },
+    {
+      "budget": 4096,
+      "method": "nearest",
+      "n": 12,
+      "mean_mae": 0.06130819581449032,
+      "median_ns": 65.72265625
+    },
+    {
+      "budget": 4096,
+      "method": "trilinear",
+      "n": 12,
+      "mean_mae": 0.012374805053696036,
+      "median_ns": 96.875
+    },
+    {
+      "budget": 4096,
+      "method": "octree",
+      "n": 12,
+      "mean_mae": 0.044450496323406696,
+      "median_ns": 1073.486328125
+    },
+    {
+      "budget": 4096,
+      "method": "chebyshev",
+      "n": 12,
+      "mean_mae": 0.008836757799144834,
+      "median_ns": 723.388671875
+    },
+    {
+      "budget": 4096,
+      "method": "rbf",
+      "n": 12,
+      "mean_mae": 0.009189875466593852,
+      "median_ns": 270.01953125
+    },
+    {
+      "budget": 4096,
+      "method": "mesh",
+      "n": 12,
+      "mean_mae": 0.08776405267417431,
+      "median_ns": 10354.78515625
+    },
+    {
+      "budget": 4096,
+      "method": "siren",
+      "n": 12,
+      "mean_mae": 0.08814662601798773,
+      "median_ns": 200.341796875
+    },
+    {
+      "budget": 4096,
+      "method": "fourier",
+      "n": 12,
+      "mean_mae": 0.2306904954214891,
+      "median_ns": 221.728515625
+    },
+    {
+      "budget": 4096,
+      "method": "hash_grid",
+      "n": 12,
+      "mean_mae": 0.21865611771742502,
+      "median_ns": 5219.04296875
+    },
+    {
+      "budget": 16384,
+      "method": "oracle",
+      "n": 12,
+      "mean_mae": 0.0,
+      "median_ns": 93.310546875
+    },
+    {
+      "budget": 16384,
+      "method": "nearest",
+      "n": 12,
+      "mean_mae": 0.03472400642931461,
+      "median_ns": 71.142578125
+    },
+    {
+      "budget": 16384,
+      "method": "trilinear",
+      "n": 12,
+      "mean_mae": 0.004173177236225456,
+      "median_ns": 124.560546875
+    },
+    {
+      "budget": 16384,
+      "method": "octree",
+      "n": 12,
+      "mean_mae": 0.029008007142692804,
+      "median_ns": 1342.67578125
+    },
+    {
+      "budget": 16384,
+      "method": "chebyshev",
+      "n": 12,
+      "mean_mae": 0.003398890170501545,
+      "median_ns": 3113.28125
+    },
+    {
+      "budget": 16384,
+      "method": "rbf",
+      "n": 12,
+      "mean_mae": 0.004608947992286024,
+      "median_ns": 490.13671875
+    },
+    {
+      "budget": 16384,
+      "method": "mesh",
+      "n": 12,
+      "mean_mae": 0.016272927750833333,
+      "median_ns": 62548.974609375
+    },
+    {
+      "budget": 16384,
+      "method": "siren",
+      "n": 12,
+      "mean_mae": 0.038788593063751854,
+      "median_ns": 337.646484375
+    },
+    {
+      "budget": 16384,
+      "method": "fourier",
+      "n": 12,
+      "mean_mae": 0.2227345754702886,
+      "median_ns": 267.236328125
+    },
+    {
+      "budget": 16384,
+      "method": "hash_grid",
+      "n": 12,
+      "mean_mae": 0.23956572885314623,
+      "median_ns": 5283.30078125
+    },
+    {
+      "budget": 65536,
+      "method": "oracle",
+      "n": 12,
+      "mean_mae": 0.0,
+      "median_ns": 93.310546875
+    },
+    {
+      "budget": 65536,
+      "method": "nearest",
+      "n": 12,
+      "mean_mae": 0.020169150549918413,
+      "median_ns": 71.58203125
+    },
+    {
+      "budget": 65536,
+      "method": "trilinear",
+      "n": 12,
+      "mean_mae": 0.0014289349492173642,
+      "median_ns": 109.1796875
+    },
+    {
+      "budget": 65536,
+      "method": "octree",
+      "n": 12,
+      "mean_mae": 0.027112234383821487,
+      "median_ns": 1494.23828125
+    },
+    {
+      "budget": 65536,
+      "method": "chebyshev",
+      "n": 12,
+      "mean_mae": 0.001248188713361742,
+      "median_ns": 70071.826171875
+    },
+    {
+      "budget": 65536,
+      "method": "rbf",
+      "n": 12,
+      "mean_mae": 0.004608947992286024,
+      "median_ns": 506.884765625
+    },
+    {
+      "budget": 65536,
+      "method": "mesh",
+      "n": 12,
+      "mean_mae": 0.0033458770194556564,
+      "median_ns": 171286.572265625
+    },
+    {
+      "budget": 65536,
+      "method": "siren",
+      "n": 12,
+      "mean_mae": 0.04749865705768267,
+      "median_ns": 707.91015625
+    },
+    {
+      "budget": 65536,
+      "method": "fourier",
+      "n": 12,
+      "mean_mae": 0.2216157615184784,
+      "median_ns": 679.052734375
+    },
+    {
+      "budget": 65536,
+      "method": "hash_grid",
+      "n": 12,
+      "mean_mae": 0.12092497727523248,
+      "median_ns": 5181.591796875
+    },
+    {
+      "budget": 262144,
+      "method": "oracle",
+      "n": 12,
+      "mean_mae": 0.0,
+      "median_ns": 93.310546875
+    },
+    {
+      "budget": 262144,
+      "method": "nearest",
+      "n": 12,
+      "mean_mae": 0.012069339863955975,
+      "median_ns": 69.62890625
+    },
+    {
+      "budget": 262144,
+      "method": "trilinear",
+      "n": 12,
+      "mean_mae": 0.0005609456784441136,
+      "median_ns": 112.79296875
+    },
+    {
+      "budget": 262144,
+      "method": "octree",
+      "n": 12,
+      "mean_mae": 0.02684789104387164,
+      "median_ns": 1713.96484375
+    },
+    {
+      "budget": 262144,
+      "method": "chebyshev",
+      "n": 12,
+      "mean_mae": 0.00016399993887716846,
+      "median_ns": 281974.4140625
+    },
+    {
+      "budget": 262144,
+      "method": "rbf",
+      "n": 12,
+      "mean_mae": 0.004608947992286024,
+      "median_ns": 490.52734375
+    },
+    {
+      "budget": 262144,
+      "method": "mesh",
+      "n": 12,
+      "mean_mae": 0.0017086999141611159,
+      "median_ns": 428008.59375
+    },
+    {
+      "budget": 262144,
+      "method": "siren",
+      "n": 12,
+      "mean_mae": 0.09563231157759826,
+      "median_ns": 2651.806640625
+    },
+    {
+      "budget": 262144,
+      "method": "fourier",
+      "n": 12,
+      "mean_mae": 0.21985517938931784,
+      "median_ns": 1782.91015625
+    },
+    {
+      "budget": 262144,
+      "method": "hash_grid",
+      "n": 12,
+      "mean_mae": 0.17297531788547835,
+      "median_ns": 5264.6484375
+    },
+    {
+      "budget": 1048576,
+      "method": "oracle",
+      "n": 12,
+      "mean_mae": 0.0,
+      "median_ns": 93.310546875
+    },
+    {
+      "budget": 1048576,
+      "method": "nearest",
+      "n": 12,
+      "mean_mae": 0.0080615587066859,
+      "median_ns": 75.341796875
+    },
+    {
+      "budget": 1048576,
+      "method": "trilinear",
+      "n": 12,
+      "mean_mae": 0.00020996566308895126,
+      "median_ns": 112.890625
+    },
+    {
+      "budget": 1048576,
+      "method": "octree",
+      "n": 12,
+      "mean_mae": 0.026809467934072018,
+      "median_ns": 1941.259765625
+    },
+    {
+      "budget": 1048576,
+      "method": "chebyshev",
+      "n": 12,
+      "mean_mae": 0.00021103660628796206,
+      "median_ns": 1228123.2421875
+    },
+    {
+      "budget": 1048576,
+      "method": "rbf",
+      "n": 12,
+      "mean_mae": 0.004608947992286024,
+      "median_ns": 488.818359375
+    },
+    {
+      "budget": 1048576,
+      "method": "mesh",
+      "n": 12,
+      "mean_mae": 0.0009229857641912531,
+      "median_ns": 1298806.15234375
+    },
+    {
+      "budget": 1048576,
+      "method": "siren",
+      "n": 12,
+      "mean_mae": 0.4192693158984184,
+      "median_ns": 7720.703125
+    },
+    {
+      "budget": 1048576,
+      "method": "fourier",
+      "n": 12,
+      "mean_mae": 0.22055922200282416,
+      "median_ns": 6890.478515625
+    },
+    {
+      "budget": 1048576,
+      "method": "hash_grid",
+      "n": 12,
+      "mean_mae": 0.1803748533129692,
+      "median_ns": 5473.095703125
+    },
+    {
+      "budget": 4194304,
+      "method": "oracle",
+      "n": 12,
+      "mean_mae": 0.0,
+      "median_ns": 93.310546875
+    },
+    {
+      "budget": 4194304,
+      "method": "nearest",
+      "n": 12,
+      "mean_mae": 0.004905066802166402,
+      "median_ns": 106.787109375
+    },
+    {
+      "budget": 4194304,
+      "method": "trilinear",
+      "n": 12,
+      "mean_mae": 7.98582041170448e-05,
+      "median_ns": 195.01953125
+    },
+    {
+      "budget": 4194304,
+      "method": "octree",
+      "n": 12,
+      "mean_mae": 0.026803470216691494,
+      "median_ns": 2392.1875
+    },
+    {
+      "budget": 4194304,
+      "method": "chebyshev",
+      "n": 12,
+      "mean_mae": 8.407692098444386e-05,
+      "median_ns": 5079164.111328125
+    },
+    {
+      "budget": 4194304,
+      "method": "rbf",
+      "n": 12,
+      "mean_mae": 0.004608947992286024,
+      "median_ns": 625.146484375
+    },
+    {
+      "budget": 4194304,
+      "method": "mesh",
+      "n": 12,
+      "mean_mae": 0.0005333963945304276,
+      "median_ns": 1277329.296875
+    },
+    {
+      "budget": 4194304,
+      "method": "siren",
+      "n": 12,
+      "mean_mae": 0.4475557506084442,
+      "median_ns": 27330.46875
+    },
+    {
+      "budget": 4194304,
+      "method": "fourier",
+      "n": 12,
+      "mean_mae": 0.21987368911504745,
+      "median_ns": 25147.216796875
+    },
+    {
+      "budget": 4194304,
+      "method": "hash_grid",
+      "n": 12,
+      "mean_mae": 0.12880535299579302,
+      "median_ns": 5466.11328125
+    }
+  ],
+  "development": {
+    "status": {
+      "ok": 19302,
+      "infeasible": 138
+    },
+    "failures": 8913,
+    "reasons": {
+      "Infeasible: no extracted mesh with BVH fits candidate resolutions": 138
+    },
+    "holm_significant": 44,
+    "contrasts": 48,
+    "brier": 0.03414505936035304
+  },
+  "exact_sdf": {
+    "lock": {
+      "file": "search-exact_sdf-42-2/allocation.json",
+      "digest": "818fa8cd2501dee8dc52b8214292bb36883360f262363c0860404719661a8289",
+      "selected": [
+        "chebyshev",
+        65536
+      ]
+    },
+    "pareto": [
+      [
+        "nearest",
+        4096
+      ],
+      [
+        "nearest",
+        16384
+      ],
+      [
+        "nearest",
+        65536
+      ],
+      [
+        "trilinear",
+        4096
+      ],
+      [
+        "trilinear",
+        16384
+      ],
+      [
+        "trilinear",
+        65536
+      ],
+      [
+        "chebyshev",
+        4096
+      ],
+      [
+        "chebyshev",
+        16384
+      ],
+      [
+        "chebyshev",
+        65536
+      ]
+    ],
+    "validation": {
+      "method": "chebyshev",
+      "budget_bytes": 65536,
+      "geometries": 30,
+      "attempts": 90,
+      "errors": 0,
+      "risk": 0.0,
+      "build_ns": 3186800,
+      "peak_bytes": null,
+      "rms": 0.0015260645808348463,
+      "storage_bytes": 62538,
+      "latency_ns": 151778700,
+      "ci95": {
+        "risk": [
+          0.0,
+          0.0
+        ],
+        "rms": [
+          0.0013741899209211616,
+          0.001690903428460317
+        ]
+      },
+      "pareto": true
+    },
+    "sealed": {
+      "final_family": {
+        "geometries": 10,
+        "attempts": 30,
+        "errors": 0,
+        "risk": 0.0,
+        "build_ns": 2209300,
+        "peak_bytes": null,
+        "rms": 0.0025113032117005133,
+        "storage_bytes": 62538,
+        "latency_ns": 114247700,
+        "ci95": {
+          "risk": [
+            0.0,
+            0.0
+          ],
+          "rms": [
+            0.002338417544339993,
+            0.0026794348064476275
+          ]
+        },
+        "feasible": true
+      },
+      "final_instance": {
+        "geometries": 30,
+        "attempts": 90,
+        "errors": 0,
+        "risk": 0.0,
+        "build_ns": 2766000,
+        "peak_bytes": null,
+        "rms": 0.0014116625992465987,
+        "storage_bytes": 62538,
+        "latency_ns": 121866500,
+        "ci95": {
+          "risk": [
+            0.0,
+            0.0
+          ],
+          "rms": [
+            0.0012563886618722426,
+            0.001575127456250616
+          ]
+        },
+        "feasible": true
+      }
+    },
+    "live_s": 13.5618006,
+    "replay_s": 11.7522517,
+    "matched": true,
+    "replays": [
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "grid",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 344,
+        "total_ns": 28674988100
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "random",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 164,
+        "total_ns": 28724401300
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "latin",
+        "winner": [
+          "nearest",
+          65536
+        ],
+        "blocks": 99,
+        "total_ns": 27604684400
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "sobol",
+        "winner": [
+          "nearest",
+          65536
+        ],
+        "blocks": 59,
+        "total_ns": 28409950600
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "bayes",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 166,
+        "total_ns": 27913076500
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "halving",
+        "winner": null,
+        "blocks": 80,
+        "total_ns": 27788609400
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "hyperband",
+        "winner": null,
+        "blocks": 54,
+        "total_ns": 28309132500
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 591,
+        "total_ns": 145791102200
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 336,
+        "total_ns": 145979450900
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 476,
+        "total_ns": 145549195100
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 426,
+        "total_ns": 145369174100
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 357,
+        "total_ns": 145941426000
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 58378227900
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 338,
+        "total_ns": 104816485300
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292267465800
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292266416000
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292331096900
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292387642900
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292370949600
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 58377958700
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 338,
+        "total_ns": 104816409200
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "grid",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 344,
+        "total_ns": 27765541400
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "random",
+        "winner": [
+          "trilinear",
+          4096
+        ],
+        "blocks": 59,
+        "total_ns": 28131927700
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "latin",
+        "winner": null,
+        "blocks": 19,
+        "total_ns": 28737108900
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          16384
+        ],
+        "blocks": 104,
+        "total_ns": 28836009100
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "bayes",
+        "winner": null,
+        "blocks": 29,
+        "total_ns": 28925483700
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "halving",
+        "winner": null,
+        "blocks": 80,
+        "total_ns": 28315168200
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "hyperband",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 172,
+        "total_ns": 28273815000
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 591,
+        "total_ns": 146030096500
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "random",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 523,
+        "total_ns": 145181107600
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 260,
+        "total_ns": 146105603000
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 376,
+        "total_ns": 146116026300
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 553,
+        "total_ns": 144674071200
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 59457702600
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 350,
+        "total_ns": 136359696600
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292269472700
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292268838700
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292269018700
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292287350200
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292275661900
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 59457206700
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 350,
+        "total_ns": 136357860800
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "grid",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 344,
+        "total_ns": 28857123700
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "random",
+        "winner": [
+          "nearest",
+          65536
+        ],
+        "blocks": 69,
+        "total_ns": 28919344800
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "latin",
+        "winner": [
+          "trilinear",
+          16384
+        ],
+        "blocks": 137,
+        "total_ns": 29068514800
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "sobol",
+        "winner": [
+          "rbf",
+          16384
+        ],
+        "blocks": 134,
+        "total_ns": 28778572400
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          16384
+        ],
+        "blocks": 199,
+        "total_ns": 29036721500
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "halving",
+        "winner": null,
+        "blocks": 80,
+        "total_ns": 27883623500
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "hyperband",
+        "winner": null,
+        "blocks": 65,
+        "total_ns": 28876202500
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 591,
+        "total_ns": 145909349600
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 475,
+        "total_ns": 145573951700
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 280,
+        "total_ns": 145580713800
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 373,
+        "total_ns": 145308717300
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 551,
+        "total_ns": 145065954100
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 58432069000
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 357,
+        "total_ns": 140125991900
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292268297400
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292268700600
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292269100700
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292280908700
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 292273938400
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 58431648500
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 357,
+        "total_ns": 140125685800
+      }
+    ]
+  },
+  "implicit": {
+    "lock": {
+      "file": "search-implicit-42-2/allocation.json",
+      "digest": "8d4a146aa49655c6974d7091a24c4bcf35ca62efb1ba706a5e3b951ac26376cf",
+      "selected": [
+        "chebyshev",
+        65536
+      ]
+    },
+    "pareto": [
+      [
+        "nearest",
+        4096
+      ],
+      [
+        "nearest",
+        16384
+      ],
+      [
+        "nearest",
+        65536
+      ],
+      [
+        "trilinear",
+        4096
+      ],
+      [
+        "trilinear",
+        16384
+      ],
+      [
+        "trilinear",
+        65536
+      ],
+      [
+        "chebyshev",
+        4096
+      ],
+      [
+        "chebyshev",
+        16384
+      ],
+      [
+        "chebyshev",
+        65536
+      ],
+      [
+        "rbf",
+        4096
+      ],
+      [
+        "rbf",
+        16384
+      ],
+      [
+        "mesh",
+        4096
+      ]
+    ],
+    "validation": {
+      "method": "chebyshev",
+      "budget_bytes": 65536,
+      "geometries": 30,
+      "attempts": 90,
+      "errors": 0,
+      "risk": 0.0,
+      "build_ns": 2730200,
+      "peak_bytes": null,
+      "rms": 0.0009249262971676793,
+      "storage_bytes": 62538,
+      "latency_ns": 154711900,
+      "ci95": {
+        "risk": [
+          0.0,
+          0.0
+        ],
+        "rms": [
+          0.0006577382815999842,
+          0.001221644552907065
+        ]
+      },
+      "pareto": true
+    },
+    "sealed": {
+      "final_family": {
+        "geometries": 10,
+        "attempts": 30,
+        "errors": 0,
+        "risk": 0.0,
+        "build_ns": 25891300,
+        "peak_bytes": null,
+        "rms": 2.2968528879443429e-07,
+        "storage_bytes": 62538,
+        "latency_ns": 107327300,
+        "ci95": {
+          "risk": [
+            0.0,
+            0.0
+          ],
+          "rms": [
+            9.297484101781603e-08,
+            3.900243691071703e-07
+          ]
+        },
+        "feasible": true
+      },
+      "final_instance": {
+        "geometries": 30,
+        "attempts": 90,
+        "errors": 0,
+        "risk": 0.0,
+        "build_ns": 2140600,
+        "peak_bytes": null,
+        "rms": 0.0009590582891896551,
+        "storage_bytes": 62538,
+        "latency_ns": 137620100,
+        "ci95": {
+          "risk": [
+            0.0,
+            0.0
+          ],
+          "rms": [
+            0.0007241909446135201,
+            0.001218739966519819
+          ]
+        },
+        "feasible": true
+      }
+    },
+    "live_s": 11.7426363,
+    "replay_s": 10.891299,
+    "matched": true,
+    "replays": [
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "grid",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 347,
+        "total_ns": 28349433600
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "random",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 161,
+        "total_ns": 27717685300
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "latin",
+        "winner": [
+          "nearest",
+          65536
+        ],
+        "blocks": 103,
+        "total_ns": 28500250800
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "sobol",
+        "winner": [
+          "rbf",
+          16384
+        ],
+        "blocks": 140,
+        "total_ns": 28651626200
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "bayes",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 169,
+        "total_ns": 28106320000
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "halving",
+        "winner": null,
+        "blocks": 82,
+        "total_ns": 28481566200
+      },
+      {
+        "seed": 42,
+        "cap": "0.1",
+        "policy": "hyperband",
+        "winner": null,
+        "blocks": 64,
+        "total_ns": 28141851500
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 560,
+        "total_ns": 143335994900
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 333,
+        "total_ns": 143273862600
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 479,
+        "total_ns": 142790012900
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 429,
+        "total_ns": 142677793600
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 363,
+        "total_ns": 143132590100
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 53923605000
+      },
+      {
+        "seed": 42,
+        "cap": "0.5",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 338,
+        "total_ns": 100665854800
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286812964400
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286809703800
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286812858700
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286826596900
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286819737000
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 53922919100
+      },
+      {
+        "seed": 42,
+        "cap": "2",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 338,
+        "total_ns": 100664375600
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "grid",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 347,
+        "total_ns": 28579234000
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "random",
+        "winner": [
+          "trilinear",
+          16384
+        ],
+        "blocks": 122,
+        "total_ns": 28210471800
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "latin",
+        "winner": null,
+        "blocks": 22,
+        "total_ns": 28312193200
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          16384
+        ],
+        "blocks": 107,
+        "total_ns": 28126296600
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "bayes",
+        "winner": [
+          "trilinear",
+          16384
+        ],
+        "blocks": 127,
+        "total_ns": 28631374900
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "halving",
+        "winner": null,
+        "blocks": 79,
+        "total_ns": 27725552500
+      },
+      {
+        "seed": 43,
+        "cap": "0.1",
+        "policy": "hyperband",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 172,
+        "total_ns": 27021508200
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 560,
+        "total_ns": 143190665300
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "random",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 531,
+        "total_ns": 142619647300
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 238,
+        "total_ns": 143214500300
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 383,
+        "total_ns": 143386309100
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 404,
+        "total_ns": 143126570200
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 56206108500
+      },
+      {
+        "seed": 43,
+        "cap": "0.5",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 350,
+        "total_ns": 128070950000
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286815063600
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286813497300
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286819706700
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286827439800
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286818637700
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 56205964400
+      },
+      {
+        "seed": 43,
+        "cap": "2",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 350,
+        "total_ns": 128069040100
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "grid",
+        "winner": [
+          "trilinear",
+          65536
+        ],
+        "blocks": 347,
+        "total_ns": 28358348700
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "random",
+        "winner": [
+          "nearest",
+          65536
+        ],
+        "blocks": 72,
+        "total_ns": 28476317300
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "latin",
+        "winner": [
+          "trilinear",
+          16384
+        ],
+        "blocks": 140,
+        "total_ns": 28130468600
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "sobol",
+        "winner": [
+          "rbf",
+          16384
+        ],
+        "blocks": 137,
+        "total_ns": 28039224500
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          16384
+        ],
+        "blocks": 196,
+        "total_ns": 28632841700
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "halving",
+        "winner": null,
+        "blocks": 97,
+        "total_ns": 28656839200
+      },
+      {
+        "seed": 44,
+        "cap": "0.1",
+        "policy": "hyperband",
+        "winner": null,
+        "blocks": 67,
+        "total_ns": 27901095400
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 559,
+        "total_ns": 143025911500
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 504,
+        "total_ns": 143109999200
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 275,
+        "total_ns": 143253731100
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 389,
+        "total_ns": 143143238800
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 402,
+        "total_ns": 142131098200
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 49457018900
+      },
+      {
+        "seed": 44,
+        "cap": "0.5",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 355,
+        "total_ns": 115972918100
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "grid",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286813636900
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "random",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286810634600
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "latin",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286811511700
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "sobol",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286824107900
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "bayes",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 810,
+        "total_ns": 286816866500
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "halving",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 116,
+        "total_ns": 49457765300
+      },
+      {
+        "seed": 44,
+        "cap": "2",
+        "policy": "hyperband",
+        "winner": [
+          "chebyshev",
+          65536
+        ],
+        "blocks": 355,
+        "total_ns": 115973749400
+      }
+    ]
+  }
+}

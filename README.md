@@ -1,8 +1,31 @@
 # neural-geometry
 
-`neural-geometry` trains compact 3D signed-distance fields (SDFs) with SIRENs and decodes quantized fields fast on GPU without retaining a `float32` hidden-weight shadow.
+How much 3D geometry can you store in 64 KiB? This project compares neural networks, grids, meshes and polynomial approximations on the same 3D points. It measures distance error, storage, query time and how often a representation fails.
 
-### V4 Headline Results
+## Results at 64 KiB
+
+Under a 64 KiB storage limit, both primary searches selected **Chebyshev interpolation**. Neither search imposed a latency limit. Its coefficients and metadata took **62,538 bytes**. We froze the two selections before evaluating 80 unseen geometries, including two entire shape families excluded from development.
+
+| Held-out group | Mean RMS error | 95% bootstrap interval |
+|---|---:|---:|
+| New signed-distance shapes | 0.001412 | 0.001256–0.001575 |
+| Spherical shells | 0.002511 | 0.002338–0.002679 |
+| New implicit shapes | 0.000959 | 0.000724–0.001219 |
+| Periodic implicit fields | 2.297 × 10⁻⁷ | 9.297 × 10⁻⁸–3.900 × 10⁻⁷ |
+
+All 240 held-out attempts met the RMS threshold of 0.05. Chebyshev is deterministic, so the three seeds per geometry repeat the same prediction. Only the selected configurations saw the holdout. Implicit fields use formula-specific units, so their errors cannot be compared directly with distances. Low RMS alone does not establish that narrow gaps survived reconstruction.
+
+The development benchmark covered nine methods, three storage budgets and 240 geometries. Of 19,440 attempts, 8,913 missed the threshold or failed to produce a usable field, including 138 infeasible mesh fits. The separate convergence study flagged 126 of 240 fitted curves as weakly identified.
+
+[Campaign report](results/campaign/REPORT.md) · [Summary data](results/campaign/overview.json) · [Frozen selections](results/campaign/confirmation-lock.json)
+
+Download and open the [signed-distance explorer](results/campaign/search-exact_sdf-42-2/index.html) or [implicit-field explorer](results/campaign/search-implicit-42-2/index.html) to filter the validation results by storage, latency and error.
+
+## Compact SIREN decoder
+
+The GPU experiments ask a separate question. Once a neural field is trained, how much storage can we save while keeping queries fast? In the four-shape CUDA run, V4 saved **47.1%** versus native float32. It beat the plain native implementation on each shape, while the fastest native variant was quicker on all four.
+
+### Earlier V4 decoder benchmark
 
 - **2.39× faster warm GPU queries than V3**: **6.194 → 2.595 ms** per 65,536 `float32` points on an RTX 2080 Super (median of 60 isolated per-field processes), within **6.1%** of the fastest of four native `float32` controls (`native` at **2.446 ms**).
 - **71,304 bytes deployed per field**: 70,148-byte raw little-endian payload + 1,156-byte canonical JSON metadata — **47.1% smaller** than the 134,811-byte native `float32` SIREN (134,660-byte payload + 151-byte header).
@@ -117,6 +140,11 @@ pytest
 │   ├── metrics.py               # Marching cubes, component count, and sampled Chamfer
 │   ├── run.py                   # Single-field training & export CLI
 │   ├── evaluation.py            # Checkpoint re-evaluation CLI
+│   ├── compare.py               # Matched field comparisons and timing
+│   ├── convergence.py           # One-factor sweeps and rate estimates
+│   ├── benchmark.py             # Geometry splits and procedural experiments
+│   ├── statistics.py            # Paired inference and failure prediction
+│   ├── allocation.py            # Budgeted search, explorer and confirmation
 │   ├── sweep.py                 # Manifest-driven sweep runner
 │   └── provenance.py            # Source-file content hashing
 ├── scripts/
@@ -125,6 +153,7 @@ pytest
 │   └── serve_demo.py            # Local HTTP server for the saved-mesh offline viewer
 ├── tests/                       # Unit and integration tests for compact fields, pipeline, encoding & CLIs
 ├── results/
+│   ├── campaign/                # Development and held-out results
 │   ├── v4/                      # Current V4 review, metrics, HTML supplements & offline mesh demo
 │   └── history/                 # Retained outcome reports and figures from prior research stages
 ├── pyproject.toml
@@ -367,7 +396,4 @@ CUDA_VISIBLE_DEVICES="" python -m neural_geometry.allocation confirm runs/pilot 
   --freeze runs/pick/allocation.json --sha256 "$LOCKED_DIGEST"
 ```
 
-Small CPU pilots check execution only. Larger paired panels, repeated search
-seeds and caps, isolated memory measurements, live search cost validation
-and preregistered final evaluation remain outstanding. GPU campaigns require
-verified KenarAlienware execution after integration.
+The examples above use small settings to check execution. The [campaign report](results/campaign/REPORT.md) covers 126 policy replays, two live timing checks and isolated process measurements. Process peaks include libraries. The recorded experiments used commit `ebbc64f`. Later source changes invalidate its manifest hashes, so register a fresh design when running the current code.

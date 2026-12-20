@@ -1,0 +1,18 @@
+{
+  "exact_sdf": {
+    "file": "search-exact_sdf-42-2/allocation.json",
+    "digest": "818fa8cd2501dee8dc52b8214292bb36883360f262363c0860404719661a8289",
+    "selected": [
+      "chebyshev",
+      65536
+    ]
+  },
+  "implicit": {
+    "file": "search-implicit-42-2/allocation.json",
+    "digest": "8d4a146aa49655c6974d7091a24c4bcf35ca62efb1ba706a5e3b951ac26376cf",
+    "selected": [
+      "chebyshev",
+      65536
+    ]
+  }
+}

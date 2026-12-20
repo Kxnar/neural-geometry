@@ -1,0 +1,3 @@
+Source ebbc64f4cccd7ffa740b0525a12051d5bfe6b840 SHA256 3a1d1da297e137553213d65caa0fa65aebd97b0286682df3b6993766f7135473
+Primary each exact_sdf and implicit Bayes seed 42 cap twice sum of respective validation attempt_ns, storage <=65536 risk <=0.5 registered RMS failure threshold .05. No other limits. Store both canonical digests before single confirmation per kind if winner. No retry or retuning. Secondary replay seeds 42 43 44 caps .1 .5 2 times. Pilot only built-in sphere, independent seed 77. One thread MKL OMP OPENBLAS.
+python -m neural_geometry.compare --out pilot.jsonl --shapes sphere --seeds 77 --budgets 65536 4194304 --steps 100 --batch 128 --resolution 25 --eval-points 1024 --surface-samples 1024 --repeats 3

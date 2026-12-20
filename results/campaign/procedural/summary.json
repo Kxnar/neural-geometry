@@ -1,0 +1,1333 @@
+{
+  "manifest": "c4e25b385172c4fed711ccc45f52bb7b18d22f716c448ec3f90f1e955cb367be",
+  "git": {
+    "commit": null,
+    "dirty": null
+  },
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.16",
+  "scipy": "1.17.1",
+  "skimage": "0.26.0",
+  "device": "cpu",
+  "threads": 1,
+  "torch": "2.7.1+cu126",
+  "numpy": "2.4.6",
+  "contrasts": [
+    {
+      "method": "trilinear",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": -1.0,
+      "n": 30,
+      "difference": -0.05532988400482807,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.055329884004828064,
+        "geometry_variance": 3.989647411032081e-06,
+        "residual_variance": 3.1296361596292584e-35,
+        "fixed_se": 0.0003646755366547127
+      },
+      "ci95": [
+        -0.05602599227741191,
+        -0.054602127697833694
+      ],
+      "dz": -27.700812116975854,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "octree",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": -0.43333333333333335,
+      "n": 30,
+      "difference": -0.02225508345492905,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.022255083454929055,
+        "geometry_variance": 7.037890857772164e-06,
+        "residual_variance": 4.81482486096809e-36,
+        "fixed_se": 0.00048435148593324123
+      },
+      "ci95": [
+        -0.02314538331540419,
+        -0.021288667680850214
+      ],
+      "dz": -8.38895690522341,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "chebyshev",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": -1.0,
+      "n": 30,
+      "difference": -0.06313041649187529,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.06313041649187529,
+        "geometry_variance": 7.195956248643391e-06,
+        "residual_variance": 2.407412430484045e-35,
+        "fixed_se": 0.0004897603580202393
+      },
+      "ci95": [
+        -0.06408059961536053,
+        -0.062210484258858355
+      ],
+      "dz": -23.53392675353233,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "rbf",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": -1.0,
+      "n": 30,
+      "difference": -0.0550036177654401,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.055003617765440105,
+        "geometry_variance": 5.673047509229001e-06,
+        "residual_variance": 4.981624813557929e-06,
+        "fixed_se": 0.0004944218547538904
+      },
+      "ci95": [
+        -0.05595253995746406,
+        -0.05406214253447304
+      ],
+      "dz": -20.311077746566372,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "mesh",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 4096,
+      "excluded": 14,
+      "failure_rate_difference": 0.0,
+      "n": 16,
+      "difference": 0.022745349009099795,
+      "win_fraction": 0.4375,
+      "mixed": {
+        "fixed_difference": 0.0227453490090998,
+        "geometry_variance": 0.0024128864923056615,
+        "residual_variance": 7.673627122167893e-35,
+        "fixed_se": 0.012280285247872048
+      },
+      "ci95": [
+        0.003061411131597883,
+        0.04834570140720383
+      ],
+      "dz": 0.4630460235653149,
+      "permutation": "monte_carlo",
+      "p": 0.0396,
+      "p_holm": 0.1456
+    },
+    {
+      "method": "siren",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": 0.0631019561380481,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.06310195613804812,
+        "geometry_variance": 0.0,
+        "residual_variance": 0.0005712910320603129,
+        "fixed_se": 0.0025194598893420544
+      },
+      "ci95": [
+        0.06046894724521552,
+        0.06593947177553403
+      ],
+      "dz": 7.997124210903723,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "fourier",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": 0.22147563845417462,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.22147563845417456,
+        "geometry_variance": 6.463542751571957e-05,
+        "residual_variance": 9.739147487924883e-05,
+        "fixed_se": 0.001799066910701852
+      },
+      "ci95": [
+        0.21816540312575103,
+        0.22502431478963145
+      ],
+      "dz": 22.475948022019494,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "hash_grid",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": 0.21236891597418095,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.21236891597418092,
+        "geometry_variance": 0.0,
+        "residual_variance": 0.0023279796012218674,
+        "fixed_se": 0.005085906016982255
+      },
+      "ci95": [
+        0.20850206647825562,
+        0.2160274836362395
+      ],
+      "dz": 19.86338303248709,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "trilinear",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.035152990899783416,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.03515299089978342,
+        "geometry_variance": 8.32596912696251e-07,
+        "residual_variance": 0.0,
+        "fixed_se": 0.00016659300832630512
+      },
+      "ci95": [
+        -0.035468107287285264,
+        -0.034812086613348066
+      ],
+      "dz": -38.525198372215584,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "octree",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.005373135050756168,
+      "win_fraction": 0.9333333333333333,
+      "mixed": {
+        "fixed_difference": -0.005373135050756168,
+        "geometry_variance": 1.3878719567073215e-05,
+        "residual_variance": 3.009265538105056e-37,
+        "fixed_se": 0.0006801646753317223
+      },
+      "ci95": [
+        -0.006667290222073032,
+        -0.004107818066252477
+      ],
+      "dz": -1.4422915403467051,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "chebyshev",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.03756109192317073,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.03756109192317073,
+        "geometry_variance": 1.377504454598661e-06,
+        "residual_variance": 0.0,
+        "fixed_se": 0.00021428209246992318
+      },
+      "ci95": [
+        -0.037982347474595064,
+        -0.03715922892772871
+      ],
+      "dz": -32.00307453555001,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "rbf",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.031110706971389394,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.031110706971389398,
+        "geometry_variance": 1.6772953437019573e-06,
+        "residual_variance": 1.8792316487543275e-06,
+        "fixed_se": 0.00027711044087672175
+      },
+      "ci95": [
+        -0.031658027579067397,
+        -0.030559196911617067
+      ],
+      "dz": -20.49728612925584,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "mesh",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 16384,
+      "excluded": 8,
+      "failure_rate_difference": 0.4666666666666667,
+      "n": 22,
+      "difference": 0.019422880072280494,
+      "win_fraction": 0.6818181818181818,
+      "mixed": {
+        "fixed_difference": 0.019422880072280498,
+        "geometry_variance": 0.007761905667797148,
+        "residual_variance": 2.1215322043640645e-34,
+        "fixed_se": 0.018783340863402855
+      },
+      "ci95": [
+        -0.007880757424030388,
+        0.06331093930055613
+      ],
+      "dz": 0.22045981996565434,
+      "permutation": "monte_carlo",
+      "p": 0.4,
+      "p_holm": 0.4
+    },
+    {
+      "method": "siren",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.6666666666666666,
+      "n": 30,
+      "difference": 0.0131632854507797,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.0131632854507797,
+        "geometry_variance": 0.0,
+        "residual_variance": 0.0002460383867823609,
+        "fixed_se": 0.0016534085560252019
+      },
+      "ci95": [
+        0.012433254845699786,
+        0.013929632744138203
+      ],
+      "dz": 6.00271974640456,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "fourier",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 1.0,
+      "n": 30,
+      "difference": 0.23899524088528337,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.23899524088528337,
+        "geometry_variance": 0.00010957035347545715,
+        "residual_variance": 9.974187584220966e-06,
+        "fixed_se": 0.001939889023202079
+      },
+      "ci95": [
+        0.235492004757182,
+        0.24277089498018434
+      ],
+      "dz": 22.493225643938366,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "hash_grid",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 1.0,
+      "n": 30,
+      "difference": 0.2857960541799965,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.28579605417999643,
+        "geometry_variance": 0.0,
+        "residual_variance": 0.003395315374646675,
+        "fixed_se": 0.00614212718729945
+      },
+      "ci95": [
+        0.27910395491023987,
+        0.292614738730869
+      ],
+      "dz": 14.761700795684598,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "trilinear",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.021943037712810805,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.021943037712810812,
+        "geometry_variance": 2.6737148010057586e-07,
+        "residual_variance": 6.620384183831124e-36,
+        "fixed_se": 9.440541652902758e-05
+      },
+      "ci95": [
+        -0.022126281582836263,
+        -0.021763356825027617
+      ],
+      "dz": -42.436465962019454,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "octree",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": 0.011242581830307855,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.011242581830307855,
+        "geometry_variance": 1.5727730242596386e-05,
+        "residual_variance": 4.513898307157584e-37,
+        "fixed_se": 0.0007240564030192765
+      },
+      "ci95": [
+        0.009836853262477945,
+        0.012585018078992701
+      ],
+      "dz": 2.8348692391824577,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "chebyshev",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.022632028026862143,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.02263202802686215,
+        "geometry_variance": 4.7097206791459904e-07,
+        "residual_variance": 4.212971753347078e-36,
+        "fixed_se": 0.0001252959254344954
+      },
+      "ci95": [
+        -0.022866228205327976,
+        -0.022382582843999205
+      ],
+      "dz": -32.97812020998823,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "rbf",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.013953257014304683,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.013953257014304684,
+        "geometry_variance": 1.8843207962802541e-06,
+        "residual_variance": 1.8792316487543273e-06,
+        "fixed_se": 0.0002892940456735459
+      },
+      "ci95": [
+        -0.014513538318210825,
+        -0.01338396812970445
+      ],
+      "dz": -8.805934920654007,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "mesh",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.010644922481310213,
+      "win_fraction": 0.8333333333333334,
+      "mixed": {
+        "fixed_difference": -0.010644922481310213,
+        "geometry_variance": 0.00010801713337652256,
+        "residual_variance": 6.018531076210112e-37,
+        "fixed_se": 0.001897517091504251
+      },
+      "ci95": [
+        -0.014211658220404126,
+        -0.006886107724122148
+      ],
+      "dz": -1.0242269036753684,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "siren",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 1.0,
+      "n": 30,
+      "difference": 0.04634865960200669,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.04634865960200669,
+        "geometry_variance": 1.772656437747805e-06,
+        "residual_variance": 1.5171555651633248e-05,
+        "fixed_se": 0.0004771387518307747
+      },
+      "ci95": [
+        0.04539959596113687,
+        0.04726136752543827
+      ],
+      "dz": 17.735027303721726,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "fourier",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 1.0,
+      "n": 30,
+      "difference": 0.25237652525511556,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.25237652525511556,
+        "geometry_variance": 0.0001201266930994874,
+        "residual_variance": 2.453614135894504e-06,
+        "fixed_se": 0.002007855941696008
+      },
+      "ci95": [
+        0.24872302134751487,
+        0.2563052061852898
+      ],
+      "dz": 22.948577965913252,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "hash_grid",
+      "reference": "nearest",
+      "label_kind": "exact_sdf",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 1.0,
+      "n": 30,
+      "difference": 0.13752546929954806,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.13752546929954804,
+        "geometry_variance": 0.0,
+        "residual_variance": 0.0013845934952591028,
+        "fixed_se": 0.003922291698681472
+      },
+      "ci95": [
+        0.13401194363882418,
+        0.14113123343023162
+      ],
+      "dz": 13.561470379992794,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "trilinear",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": -1.0,
+      "n": 30,
+      "difference": -0.0665300962265781,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.0665300962265781,
+        "geometry_variance": 0.00023573211182958539,
+        "residual_variance": 3.611118645726067e-35,
+        "fixed_se": 0.0028031655429150417
+      },
+      "ci95": [
+        -0.07212251256195136,
+        -0.06147374576159907
+      ],
+      "dz": -4.333200435770172,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "octree",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": -0.23333333333333334,
+      "n": 30,
+      "difference": -0.007404065231478187,
+      "win_fraction": 0.7333333333333333,
+      "mixed": {
+        "fixed_difference": -0.007404065231478188,
+        "geometry_variance": 0.0008653543755889603,
+        "residual_variance": 1.504632769052528e-35,
+        "fixed_se": 0.005370767715416981
+      },
+      "ci95": [
+        -0.016899043319559957,
+        0.003542716829630808
+      ],
+      "dz": -0.25169421824488997,
+      "permutation": "monte_carlo",
+      "p": 0.1754,
+      "p_holm": 0.3508
+    },
+    {
+      "method": "chebyshev",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": -1.0,
+      "n": 30,
+      "difference": -0.075927722670799,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.07592772267079902,
+        "geometry_variance": 0.000382466477226148,
+        "residual_variance": 4.092601131822876e-35,
+        "fixed_se": 0.0035705577399343276
+      },
+      "ci95": [
+        -0.0829867450889457,
+        -0.06946552607757647
+      ],
+      "dz": -3.88243046566332,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "rbf",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": -1.0,
+      "n": 30,
+      "difference": -0.07129995485915508,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.07129995485915508,
+        "geometry_variance": 0.00022054302568148224,
+        "residual_variance": 7.154886379848299e-06,
+        "fixed_se": 0.002725973757565654
+      },
+      "ci95": [
+        -0.07669893947133541,
+        -0.06630163797389359
+      ],
+      "dz": -4.775369231768151,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "mesh",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": -0.1,
+      "n": 30,
+      "difference": 0.05760206777521543,
+      "win_fraction": 0.3333333333333333,
+      "mixed": {
+        "fixed_difference": 0.05760206777521545,
+        "geometry_variance": 0.008147642016625937,
+        "residual_variance": 1.558799548738419e-34,
+        "fixed_se": 0.016479929223782018
+      },
+      "ci95": [
+        0.028813468069578654,
+        0.09172156651261865
+      ],
+      "dz": 0.638149016519996,
+      "permutation": "monte_carlo",
+      "p": 0.001,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "siren",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": 0.09208718743077246,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.09208718743077245,
+        "geometry_variance": 0.0007899952444456932,
+        "residual_variance": 0.0012745456007821477,
+        "fixed_se": 0.0063635518856472555
+      },
+      "ci95": [
+        0.08056484965212364,
+        0.10515736083702473
+      ],
+      "dz": 2.642037587362793,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "fourier",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": 0.2702885222643702,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.2702885222643703,
+        "geometry_variance": 0.004168882354367238,
+        "residual_variance": 0.00010625928570784134,
+        "fixed_se": 0.011838217934962245
+      },
+      "ci95": [
+        0.24870490802399356,
+        0.29382823948202946
+      ],
+      "dz": 4.168508061271387,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "hash_grid",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 4096,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": 0.2610296233521841,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.2610296233521841,
+        "geometry_variance": 0.005067391280791443,
+        "residual_variance": 0.005465649985711589,
+        "fixed_se": 0.015153959448894286
+      },
+      "ci95": [
+        0.23358352159279097,
+        0.2915271500208468
+      ],
+      "dz": 3.1448725412706247,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "trilinear",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": -0.3333333333333333,
+      "n": 30,
+      "difference": -0.0415469838169449,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.04154698381694492,
+        "geometry_variance": 8.454171630899492e-05,
+        "residual_variance": 2.407412430484045e-36,
+        "fixed_se": 0.0016787070054955482
+      },
+      "ci95": [
+        -0.04488725598401537,
+        -0.03853026249579517
+      ],
+      "dz": -4.518600756087125,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "octree",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": 0.016747551660257633,
+      "win_fraction": 0.7,
+      "mixed": {
+        "fixed_difference": 0.016747551660257633,
+        "geometry_variance": 0.0018251383921712092,
+        "residual_variance": 9.62964972193618e-36,
+        "fixed_se": 0.007799868358229322
+      },
+      "ci95": [
+        0.0030002564449297243,
+        0.0326884359310511
+      ],
+      "dz": 0.39201566855625763,
+      "permutation": "monte_carlo",
+      "p": 0.0364,
+      "p_holm": 0.1456
+    },
+    {
+      "method": "chebyshev",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": -0.3333333333333333,
+      "n": 30,
+      "difference": -0.044920252251916495,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.04492025225191649,
+        "geometry_variance": 0.00011061322684039215,
+        "residual_variance": 4.81482486096809e-36,
+        "fixed_se": 0.0019201842519264668
+      },
+      "ci95": [
+        -0.04872134452082775,
+        -0.041444009843767275
+      ],
+      "dz": -4.271089336437821,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "rbf",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": -0.3333333333333333,
+      "n": 30,
+      "difference": -0.04074377067166095,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.04074377067166095,
+        "geometry_variance": 9.213846548503596e-05,
+        "residual_variance": 1.3152925482690342e-06,
+        "fixed_se": 0.0017566720082252026
+      },
+      "ci95": [
+        -0.044170911705053675,
+        -0.03749689697728152
+      ],
+      "dz": -4.234575790698811,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "mesh",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": 0.07147696914969269,
+      "win_fraction": 0.5666666666666667,
+      "mixed": {
+        "fixed_difference": 0.07147696914969272,
+        "geometry_variance": 0.019282607659764285,
+        "residual_variance": 1.940976272077761e-34,
+        "fixed_se": 0.025352585443279934
+      },
+      "ci95": [
+        0.025487887276531097,
+        0.12292283074069937
+      ],
+      "dz": 0.5147344627891418,
+      "permutation": "monte_carlo",
+      "p": 0.0064,
+      "p_holm": 0.032
+    },
+    {
+      "method": "siren",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.4,
+      "n": 30,
+      "difference": 0.017253618240855362,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.017253618240855362,
+        "geometry_variance": 0.0,
+        "residual_variance": 0.0003380907095056384,
+        "fixed_se": 0.001938185604876772
+      },
+      "ci95": [
+        0.016073979675739786,
+        0.018634655733270063
+      ],
+      "dz": 4.748590872844239,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "fourier",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.6666666666666666,
+      "n": 30,
+      "difference": 0.2908238417116059,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.2908238417116059,
+        "geometry_variance": 0.004349562893561067,
+        "residual_variance": 8.628842470881881e-06,
+        "fixed_se": 0.012044970145783804
+      },
+      "ci95": [
+        0.26885587390218685,
+        0.3147564734870399
+      ],
+      "dz": 4.408223970609457,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "hash_grid",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 16384,
+      "excluded": 0,
+      "failure_rate_difference": 0.6666666666666666,
+      "n": 30,
+      "difference": 0.35534125814585615,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.35534125814585615,
+        "geometry_variance": 0.015352712593505909,
+        "residual_variance": 0.0057985939164537465,
+        "fixed_se": 0.024003872765537802
+      },
+      "ci95": [
+        0.3117214806571303,
+        0.4040406603709246
+      ],
+      "dz": 2.7027364097982622,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "trilinear",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.025498451313846777,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.025498451313846773,
+        "geometry_variance": 3.336572912253375e-05,
+        "residual_variance": 1.8055593228630335e-36,
+        "fixed_se": 0.0010546046513983925
+      },
+      "ci95": [
+        -0.027598346727797807,
+        -0.02357173816803
+      ],
+      "dz": -4.414316760795077,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "octree",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.3333333333333333,
+      "n": 30,
+      "difference": 0.03586350205728355,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.03586350205728356,
+        "geometry_variance": 0.002193234032009542,
+        "residual_variance": 1.0833355937178202e-35,
+        "fixed_se": 0.008550309998297414
+      },
+      "ci95": [
+        0.02076381534793583,
+        0.053450444000330805
+      ],
+      "dz": 0.7657909117454458,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "chebyshev",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.02665905875583219,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.02665905875583219,
+        "geometry_variance": 3.880086407834665e-05,
+        "residual_variance": 1.2037062152420225e-36,
+        "fixed_se": 0.0011372608038373996
+      },
+      "ci95": [
+        -0.028920504578645936,
+        -0.024592168801390757
+      ],
+      "dz": -4.279806295136208,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "rbf",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.0,
+      "n": 30,
+      "difference": -0.02099253209639893,
+      "win_fraction": 1.0,
+      "mixed": {
+        "fixed_difference": -0.020992532096398932,
+        "geometry_variance": 3.407608205192158e-05,
+        "residual_variance": 1.3152925482690335e-06,
+        "fixed_se": 0.0010726060615986435
+      },
+      "ci95": [
+        -0.02306223539575385,
+        -0.018945527651608993
+      ],
+      "dz": -3.5732545184426256,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "mesh",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 0.3333333333333333,
+      "n": 30,
+      "difference": 0.08771447032255367,
+      "win_fraction": 0.5333333333333333,
+      "mixed": {
+        "fixed_difference": 0.08771447032255367,
+        "geometry_variance": 0.022381922354406527,
+        "residual_variance": 3.851859888774472e-35,
+        "fixed_se": 0.027314173582230483
+      },
+      "ci95": [
+        0.038218101925851344,
+        0.14297635017518803
+      ],
+      "dz": 0.5863035891194488,
+      "permutation": "monte_carlo",
+      "p": 0.0028,
+      "p_holm": 0.0168
+    },
+    {
+      "method": "siren",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 1.0,
+      "n": 30,
+      "difference": 0.055061702336930446,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.055061702336930446,
+        "geometry_variance": 0.00016913539120067,
+        "residual_variance": 1.2768663488686378e-05,
+        "fixed_se": 0.002404104908717348
+      },
+      "ci95": [
+        0.05062154323476023,
+        0.05981877330011134
+      ],
+      "dz": 4.181533608789433,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "fourier",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 1.0,
+      "n": 30,
+      "difference": 0.307031002984803,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.30703100298480307,
+        "geometry_variance": 0.004748656295900885,
+        "residual_variance": 3.4809904886828704e-06,
+        "fixed_se": 0.012582814505061761
+      },
+      "ci95": [
+        0.2841986659233162,
+        0.33203058762900245
+      ],
+      "dz": 4.454960007041423,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    },
+    {
+      "method": "hash_grid",
+      "reference": "nearest",
+      "label_kind": "implicit",
+      "budget_bytes": 65536,
+      "excluded": 0,
+      "failure_rate_difference": 1.0,
+      "n": 30,
+      "difference": 0.18927053884532313,
+      "win_fraction": 0.0,
+      "mixed": {
+        "fixed_difference": 0.18927053884532313,
+        "geometry_variance": 0.0032647905540764293,
+        "residual_variance": 0.003946215632893925,
+        "fixed_se": 0.012356099391314223
+      },
+      "ci95": [
+        0.16726740505874438,
+        0.21459184507264623
+      ],
+      "dz": 2.7966685470771084,
+      "permutation": "monte_carlo",
+      "p": 0.0002,
+      "p_holm": 0.009600000000000001
+    }
+  ],
+  "failure_model": {
+    "status": "ok",
+    "features": [
+      "intercept",
+      "log2_bytes_minus_12",
+      "feature_x10",
+      "radius_x2",
+      "family=csg",
+      "family=ellipsoid",
+      "family=multiscale",
+      "family=plate",
+      "family=smooth",
+      "family=torus",
+      "method=chebyshev",
+      "method=fourier",
+      "method=hash_grid",
+      "method=mesh",
+      "method=nearest",
+      "method=octree",
+      "method=rbf",
+      "method=siren",
+      "method=trilinear"
+    ],
+    "weights": [
+      1.8813229903823359,
+      -1.2610196712796244,
+      -0.15801396116156213,
+      -0.273031679528694,
+      -0.6336257220500262,
+      3.527147731760045,
+      -1.0599259279850837,
+      -0.08372806252567536,
+      -1.1299856758062174,
+      -0.6173173255808476,
+      -7.243541426713904,
+      7.979881804423102,
+      7.979881804423103,
+      0.8959108343232776,
+      0.12218956536285974,
+      -0.20869977271669307,
+      -7.243541426713903,
+      4.964025062138329,
+      -7.243541426713903
+    ],
+    "platt": [
+      0.017938830112616534,
+      1.2582489345921832
+    ],
+    "validation_n": 4860,
+    "brier": 0.03414505936035304,
+    "bins": [
+      {
+        "bin": 0,
+        "n": 2244,
+        "predicted": 0.010220605272484851,
+        "observed": 0.0
+      },
+      {
+        "bin": 1,
+        "n": 141,
+        "predicted": 0.15561662053945707,
+        "observed": 0.02127659574468085
+      },
+      {
+        "bin": 2,
+        "n": 90,
+        "predicted": 0.2564083793287919,
+        "observed": 0.0
+      },
+      {
+        "bin": 3,
+        "n": 15,
+        "predicted": 0.30745893975110467,
+        "observed": 0.8
+      },
+      {
+        "bin": 4,
+        "n": 60,
+        "predicted": 0.4434630204917738,
+        "observed": 0.95
+      },
+      {
+        "bin": 5,
+        "n": 99,
+        "predicted": 0.5635104309570814,
+        "observed": 0.3939393939393939
+      },
+      {
+        "bin": 6,
+        "n": 114,
+        "predicted": 0.6516347541348323,
+        "observed": 0.9210526315789473
+      },
+      {
+        "bin": 7,
+        "n": 201,
+        "predicted": 0.7457451612724325,
+        "observed": 0.9552238805970149
+      },
+      {
+        "bin": 8,
+        "n": 159,
+        "predicted": 0.8508463375356284,
+        "observed": 0.8679245283018868
+      },
+      {
+        "bin": 9,
+        "n": 1737,
+        "predicted": 0.9910057540441347,
+        "observed": 0.9689119170984456
+      }
+    ],
+    "ece": 0.048031459038159675
+  },
+  "attempts": 19440,
+  "failures": 8913
+}

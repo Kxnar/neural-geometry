@@ -1,0 +1,53 @@
+{
+  "freeze": "818fa8cd2501dee8dc52b8214292bb36883360f262363c0860404719661a8289",
+  "selected": [
+    "chebyshev",
+    65536
+  ],
+  "results": {
+    "final_family": {
+      "geometries": 10,
+      "attempts": 30,
+      "errors": 0,
+      "risk": 0.0,
+      "build_ns": 2209300,
+      "peak_bytes": null,
+      "rms": 0.0025113032117005133,
+      "storage_bytes": 62538,
+      "latency_ns": 114247700,
+      "ci95": {
+        "risk": [
+          0.0,
+          0.0
+        ],
+        "rms": [
+          0.002338417544339993,
+          0.0026794348064476275
+        ]
+      },
+      "feasible": true
+    },
+    "final_instance": {
+      "geometries": 30,
+      "attempts": 90,
+      "errors": 0,
+      "risk": 0.0,
+      "build_ns": 2766000,
+      "peak_bytes": null,
+      "rms": 0.0014116625992465987,
+      "storage_bytes": 62538,
+      "latency_ns": 121866500,
+      "ci95": {
+        "risk": [
+          0.0,
+          0.0
+        ],
+        "rms": [
+          0.0012563886618722426,
+          0.001575127456250616
+        ]
+      },
+      "feasible": true
+    }
+  }
+}

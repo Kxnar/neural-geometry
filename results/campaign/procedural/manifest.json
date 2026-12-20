@@ -1,0 +1,4548 @@
+{
+  "schema": "procedural-1",
+  "config": {
+    "methods": [
+      "nearest",
+      "trilinear",
+      "octree",
+      "chebyshev",
+      "rbf",
+      "mesh",
+      "siren",
+      "fourier",
+      "hash_grid"
+    ],
+    "holdout": [
+      "shell",
+      "periodic"
+    ],
+    "budgets": [
+      4096,
+      16384,
+      65536
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "threshold": 0.05,
+    "size": 10,
+    "points": 1024,
+    "steps": 100,
+    "batch": 128,
+    "draws": 4999,
+    "seed": 42
+  },
+  "cases": [
+    {
+      "split": "train",
+      "geometry_id": "de49bd5079c6954be2aac64fda79528cea3390e68762d381e182225bef911e9b",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.027141232200230875,
+        -0.05799779866132199,
+        0.03174772514061297
+      ],
+      "radius": 0.4761022048708535,
+      "feature": 0.06619746470777224,
+      "eval_seed": 337221177090044706
+    },
+    {
+      "split": "train",
+      "geometry_id": "f9dce3675e918ff982e0245ba1193081e5f3a91d184cdd1d07399a0764a6cbf6",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.09936405778408512,
+        0.07228148236023538,
+        0.05118149714534459
+      ],
+      "radius": 0.3624582091341097,
+      "feature": 0.12428938787540575,
+      "eval_seed": 57642329901503704
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "095054823ff4bc52e384f0d27231c27089e5dd489ec333d1d7402fd8ec22233f",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.029064629944055898,
+        -0.06319998456115186,
+        0.05281374775043571
+      ],
+      "radius": 0.4607580817306001,
+      "feature": 0.11573321930624625,
+      "eval_seed": 531824567452773777
+    },
+    {
+      "split": "validation",
+      "geometry_id": "cc6ca5019429c19ab0632ed46020233d5a311606179037c3b2a7ae386cd6f77d",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.05288195210629576,
+        0.11044443213122151,
+        0.044298856181498536
+      ],
+      "radius": 0.3994147762550185,
+      "feature": 0.08019852172520882,
+      "eval_seed": 685312803279679102
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "95b20b72014193c34de8dfc77d785bf4d23fef55386cfda196efef7bc7b93461",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.10220474521655407,
+        0.10968651937619078,
+        -0.08040588805633933
+      ],
+      "radius": 0.4652061250933571,
+      "feature": 0.0493333071941271,
+      "eval_seed": 169775024341891088
+    },
+    {
+      "split": "train",
+      "geometry_id": "97c682709e3aa758b111ec6b258eebd7487267cade8dd4e3db180a01f4cb4793",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.022010830778646184,
+        0.011337392352057718,
+        0.10456795919076961
+      ],
+      "radius": 0.4434510698971275,
+      "feature": 0.0682664373204801,
+      "eval_seed": 416092266330858749
+    },
+    {
+      "split": "train",
+      "geometry_id": "c16a24a6af82b50a52682085ccdbfc4396508f8f0b164024bb40236f5facf24a",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.059786486037679165,
+        -0.007023719565301179,
+        -0.060214949514413856
+      ],
+      "radius": 0.38975720198220354,
+      "feature": 0.08439743126334101,
+      "eval_seed": 321899740338750888
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "6c1cbe94db23da819c9afc37af7550f9936696ddf185192ec89a9e03158247d2",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.051692166199780454,
+        -0.06807074665436122,
+        0.1025498834193864
+      ],
+      "radius": 0.3792478487872328,
+      "feature": 0.13050261304232014,
+      "eval_seed": 326858073700175409
+    },
+    {
+      "split": "validation",
+      "geometry_id": "aed40c75853a0757d5e8fe7ee8c48aa225f576df82e3ccbaa372940474bf0d8e",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.08845553110060037,
+        0.06062640151919482,
+        -0.0683302325381497
+      ],
+      "radius": 0.4740721855642885,
+      "feature": 0.09384438785812127,
+      "eval_seed": 575984104767195337
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "2d03d9bb4bcfbd937030bd564c693da3ea2d2c3d645fc183e979ef65492e72cc",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.04392237245000939,
+        -0.0027691743629615906,
+        -0.08742864812538449
+      ],
+      "radius": 0.44371384761312616,
+      "feature": 0.03236888443339968,
+      "eval_seed": 918272796647618804
+    },
+    {
+      "split": "train",
+      "geometry_id": "a44d715247e0c3dd6fecef493d3c14d192d44dc2bddbcab84ebb8f578a8f1a29",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.07860855028303788,
+        -0.03329492230767743,
+        0.05768673821385745
+      ],
+      "radius": 0.3886215259998318,
+      "feature": 0.04715798852780983,
+      "eval_seed": 124740631315013324
+    },
+    {
+      "split": "train",
+      "geometry_id": "bad5fa635a4f64f0286ede4b6f3f161110147d7f0b07a828b5d7890576dba3b5",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.03251554749278662,
+        -0.030372477331888345,
+        -0.005529517544154802
+      ],
+      "radius": 0.4620077386167182,
+      "feature": 0.07219909505277587,
+      "eval_seed": 1100366916332340030
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "cb3d723a1272b4bc352eb93bb3bd4a936b4027ed8f39dc4a6067c62fd2aa45e7",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.019921515149603164,
+        -0.01766276965875911,
+        0.11761607457255135
+      ],
+      "radius": 0.4089221878008254,
+      "feature": 0.06875243777058465,
+      "eval_seed": 487212855621410405
+    },
+    {
+      "split": "validation",
+      "geometry_id": "e120da0d0f42a0d23f3c94ccf89afa65e64a9752ecbb33bf2031940674e85f4b",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.06713651380386046,
+        -0.09896689702108792,
+        -0.05277674842579634
+      ],
+      "radius": 0.3666562606937924,
+      "feature": 0.11200863609684855,
+      "eval_seed": 99643770911920986
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "675f5019d4a76f05464c15151e6dcb535becdcd2223c168286f8b22f7f368c3c",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.11612225390814684,
+        0.029362613658039605,
+        -0.09718749041682963
+      ],
+      "radius": 0.42730048092071865,
+      "feature": 0.12425359033639763,
+      "eval_seed": 303103030020496698
+    },
+    {
+      "split": "train",
+      "geometry_id": "9ce10d413b81e6fc8582a0f691e387ca59fbd54e972ee7efc610bfe03a1d05e4",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.05327740452714741,
+        0.10958474742130075,
+        0.067135129317689
+      ],
+      "radius": 0.41042019946359537,
+      "feature": 0.09950535111252581,
+      "eval_seed": 1058010289142969212
+    },
+    {
+      "split": "train",
+      "geometry_id": "3fb75a6a3b0af71f2c5246e0afb4098b83b1235e96236e59012592e6608720f2",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.11141921007569239,
+        -0.04452553261880053,
+        0.055541235245201215
+      ],
+      "radius": 0.3965058350049145,
+      "feature": 0.12844329671732196,
+      "eval_seed": 547686458871031030
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "148ced4715c3cc96627db83f6249805a24a404b327a7c8dada3c1f29e335587f",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.11107738234430414,
+        0.0025089170607723033,
+        0.0260164889789736
+      ],
+      "radius": 0.4754396617096317,
+      "feature": 0.034589394262626076,
+      "eval_seed": 896668371981325138
+    },
+    {
+      "split": "validation",
+      "geometry_id": "4e60ddf9678a80e8045bef15f9e937a63cee730fa3d0f2968b1436704d1b4a77",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.05432301591667596,
+        0.08055960542081828,
+        0.1049685782150247
+      ],
+      "radius": 0.45714372620472643,
+      "feature": 0.08751991994888603,
+      "eval_seed": 346902336377046888
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "64360c467d8312063eff248897bafb9eccb7780a08c633768064111225b7cde2",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.10312331442519936,
+        -0.04952716193686661,
+        -0.022125061449697295
+      ],
+      "radius": 0.36932192894915294,
+      "feature": 0.07859765441642322,
+      "eval_seed": 110361317719798023
+    },
+    {
+      "split": "train",
+      "geometry_id": "e65be07a624502aee08a767ff555e15f7ecff2c5cb1fd23fd951f690e240c2d1",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.06878464751864523,
+        -0.09912088427315684,
+        0.09144588436488396
+      ],
+      "radius": 0.40390714045669157,
+      "feature": 0.0805915670928653,
+      "eval_seed": 715115360079296701
+    },
+    {
+      "split": "train",
+      "geometry_id": "42753bc812c4173ef8681de16d82c04941acd7ebfc76a256679fdeb6aa83e835",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.03156199796242909,
+        -0.07195500239291477,
+        -0.08007624843601155
+      ],
+      "radius": 0.3611496131752936,
+      "feature": 0.13347247996619757,
+      "eval_seed": 391398210908080722
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "7304b1d97df0e9235d721e7d0efb997c1beb0efa19ecb1167a2d6430af47c602",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.0033233252334784746,
+        -0.061999753404856056,
+        -0.015618062706003716
+      ],
+      "radius": 0.45765955959501836,
+      "feature": 0.10255817416352947,
+      "eval_seed": 814106593228992288
+    },
+    {
+      "split": "validation",
+      "geometry_id": "f57fedb1c279fa7c55e2d3166537f8e2c8980144ee60821ddabb29e3f9417380",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.0362870083917575,
+        -0.05027712859464652,
+        -0.11230253741806914
+      ],
+      "radius": 0.40763195769532745,
+      "feature": 0.04019642434511873,
+      "eval_seed": 433931117230360137
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "ce1a47c86457d587926f032742f1248664d36accccf915d56084397dc4c42c94",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.05484569139132463,
+        0.05998147215033084,
+        -0.0012437516660460668
+      ],
+      "radius": 0.4213687498599176,
+      "feature": 0.1087293992980802,
+      "eval_seed": 977850811406862895
+    },
+    {
+      "split": "train",
+      "geometry_id": "9c6333c860b68402e94d35a65248fd7e3bd075db3988905491dd788033a85226",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.007609355970073173,
+        -0.01520968458181407,
+        -0.11045816464680831
+      ],
+      "radius": 0.3990404796947333,
+      "feature": 0.06556949890422861,
+      "eval_seed": 547912915009813343
+    },
+    {
+      "split": "train",
+      "geometry_id": "695a20f5a0e826ae66cbb4bd60e670682f82d39fb41c1b729f68bef043a093ad",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.09549283244364906,
+        0.040806326048230396,
+        -0.07466037953147422
+      ],
+      "radius": 0.3881299954132293,
+      "feature": 0.13080607400137184,
+      "eval_seed": 250144215176407362
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "3a0dd29fd4f96ff76dd659dfa1a7d51fadb182545b8f61cb1551c7b20b0f364d",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.04417869690331752,
+        -0.011450163822791307,
+        0.0490331020721102
+      ],
+      "radius": 0.37097216449557635,
+      "feature": 0.04598517863855632,
+      "eval_seed": 503415762953076006
+    },
+    {
+      "split": "validation",
+      "geometry_id": "2146c32dcc9543ee23e51ea90b608b30ffbdde89ca0a05b8418452c681c8b5a4",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.004036867637227881,
+        0.01985229107533279,
+        -0.04683799102209893
+      ],
+      "radius": 0.4372497384994612,
+      "feature": 0.08627094048601146,
+      "eval_seed": 781252471743820841
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "ca73e700da59f2976f3ae7c07c3448d1fc94e468a44889a3b21c9cdbc7afe0fa",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.08827155304386458,
+        -0.050865440960728814,
+        -0.054510954478871915
+      ],
+      "radius": 0.4381776538427788,
+      "feature": 0.06950270764113005,
+      "eval_seed": 25429143103876834
+    },
+    {
+      "split": "train",
+      "geometry_id": "5230694a687d11665f9d0c713401339ced00f59b333d5b62e0e07a788bfbd78c",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.012140938333636497,
+        0.11612755468884137,
+        -0.042366499686663436
+      ],
+      "radius": 0.3940162325442783,
+      "feature": 0.12308969608963971,
+      "eval_seed": 331429368155975695
+    },
+    {
+      "split": "train",
+      "geometry_id": "65e9de764519c9d1511efb7fc62a6fa2bdeb675ca1a2aa6fc79378c734302846",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.054604858855537536,
+        0.06180742661185473,
+        -0.039902499702089034
+      ],
+      "radius": 0.47746291528732115,
+      "feature": 0.06669314501296159,
+      "eval_seed": 1008386527484123803
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "e4ca81ef97f776434b3899da63ac6610c8b37125f73d9214b71836b5f5bbf3b1",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.01335751164453583,
+        0.007905359892783903,
+        -0.05282262218530176
+      ],
+      "radius": 0.3753544283528576,
+      "feature": 0.051051479886551177,
+      "eval_seed": 360862799022444474
+    },
+    {
+      "split": "validation",
+      "geometry_id": "4d4ce1046ec716b163e1955134fc202af29423b92249191221f1f2952c9ae249",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.014980751340185006,
+        0.036795290360064375,
+        0.043623804868629795
+      ],
+      "radius": 0.39287859100936984,
+      "feature": 0.025750990002441777,
+      "eval_seed": 866211461683139933
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "f6d9794aac15deeb9e92012edd9c48f4afc9263d49a403c5facefafe7bce5268",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.04054915988628957,
+        0.06634479734644974,
+        -0.053095091706267306
+      ],
+      "radius": 0.37476373505334754,
+      "feature": 0.03199827553073323,
+      "eval_seed": 676274711137090844
+    },
+    {
+      "split": "train",
+      "geometry_id": "256a1ef4d715e4cebc40a0219523b4ce208dc51bccbb3d1cc0593994b12c8488",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.0675103607290821,
+        -0.0898370272568828,
+        -0.01347837224189477
+      ],
+      "radius": 0.46508924021552844,
+      "feature": 0.09518709371904166,
+      "eval_seed": 14971781756474436
+    },
+    {
+      "split": "train",
+      "geometry_id": "2f3191a65c7802ba2a5e9e44148dd33dd83600ae68abb62928fc7080cb3ac940",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.043396731886302164,
+        0.11682544486026009,
+        -0.072286215662479
+      ],
+      "radius": 0.4117354786628886,
+      "feature": 0.09799081663798043,
+      "eval_seed": 86181627523457702
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "0200c52c7ee31229a235a49a5e130e145fcee47ec04d8e0a26743ebaeb3226ba",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.04383431589987738,
+        -0.03842862434134303,
+        -0.003108010675168832
+      ],
+      "radius": 0.4724511372027179,
+      "feature": 0.09323429676020537,
+      "eval_seed": 766503925818560468
+    },
+    {
+      "split": "validation",
+      "geometry_id": "2c72ef482294c95a10e94f61e143aed2bf2d798553f0ff5620364d11ddcf059c",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.07501689964730561,
+        0.07229337519197038,
+        0.035522804030970856
+      ],
+      "radius": 0.47351270571125936,
+      "feature": 0.03568174770352742,
+      "eval_seed": 292276617947533036
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "e89f16d5db54d18057a2bb70e82b201b7d26909220e8b7009a18f6af869a7230",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.03751604644390168,
+        0.0917110774504423,
+        0.09949524177247523
+      ],
+      "radius": 0.4590587803377651,
+      "feature": 0.06426169180237687,
+      "eval_seed": 625839053856179380
+    },
+    {
+      "split": "train",
+      "geometry_id": "7edb6558d6d57c5acc441d86eed41fcf5646a0976c76e38dc7f0ac9cab67877e",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.02606780857369914,
+        -0.039230553820798084,
+        -0.11468203855622974
+      ],
+      "radius": 0.4497187140202487,
+      "feature": 0.09330332375634495,
+      "eval_seed": 187445410509468106
+    },
+    {
+      "split": "train",
+      "geometry_id": "f28bbb67ce1d89b80304df7123a9cf3c2c3c6ec5e454e5dc29ce41ff4542b6ba",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.07000770309870644,
+        -0.09290548175989499,
+        0.003684684187945597
+      ],
+      "radius": 0.47363672856466255,
+      "feature": 0.10791830378607548,
+      "eval_seed": 598588434729604424
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "48446ba5f1c2f71c1dde13a87522a7468f395436a74f968d812010dbd0e29b4d",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.08287344845076489,
+        -0.09569453178362868,
+        0.03432349363148704
+      ],
+      "radius": 0.4204517184658211,
+      "feature": 0.09774530401222312,
+      "eval_seed": 491131403830544716
+    },
+    {
+      "split": "validation",
+      "geometry_id": "e1003aa2f0a7e9713867cc371e582f50cf7bb2cfd12a322b295df204149432a2",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.019329082916138468,
+        -0.051208026592057795,
+        0.09512408813904366
+      ],
+      "radius": 0.40946351133355796,
+      "feature": 0.08571985608047653,
+      "eval_seed": 911708781473923984
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "aeabfc458a5670c2e8b2caf1495b2c4f39f63c5078ddf2d7cb85c0a6224d82cb",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.08286803530979875,
+        0.08653797827640172,
+        -0.09141121267333856
+      ],
+      "radius": 0.40004907240425186,
+      "feature": 0.0697021054898672,
+      "eval_seed": 1060144101030901187
+    },
+    {
+      "split": "train",
+      "geometry_id": "e12f9901aa4f3d73496111d5f4e08f8665d50a90f5b3f81b0257e37bd25e5db5",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.04083828374851435,
+        0.03197060946591873,
+        0.03375909184613579
+      ],
+      "radius": 0.40702487036609053,
+      "feature": 0.12872202273149547,
+      "eval_seed": 857295262841860169
+    },
+    {
+      "split": "train",
+      "geometry_id": "4867cd724752623204660b1493295dff276f6c7d096bf1d312ad8b8d74c3b82f",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.07831141549447994,
+        -0.061092145147408586,
+        -0.011786922251458554
+      ],
+      "radius": 0.39499566595255053,
+      "feature": 0.029651299435923095,
+      "eval_seed": 1051498157141799538
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "d99c7a3adfb2fcfe76572b76df80401c151874ce5b54bf62d99823f78d547489",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.09364988881041125,
+        0.032415370409321076,
+        -0.08787874598539631
+      ],
+      "radius": 0.40397113733855167,
+      "feature": 0.05028840692133346,
+      "eval_seed": 209911836558136900
+    },
+    {
+      "split": "validation",
+      "geometry_id": "28e1239a96d89df115ff80ae9626516bc757e45a1a5a29339b64f2e06d55daa7",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.0603386162547159,
+        -0.08650784023368828,
+        0.07328778644446249
+      ],
+      "radius": 0.4680380678561392,
+      "feature": 0.04415829273397004,
+      "eval_seed": 577669031394543425
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "27a10b4ffeba7c4bf49177b299a032c610a0fdb8a36857d320d8e0c2d578d9bc",
+      "family": "torus",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.03089891558541341,
+        -0.04273674399042346,
+        0.09628666428352842
+      ],
+      "radius": 0.45075080555632213,
+      "feature": 0.0404834032175493,
+      "eval_seed": 443141101873334949
+    },
+    {
+      "split": "train",
+      "geometry_id": "734c6f366f37d844ff725b3a5180117f5d597e0669a3a83f4de2d52a28f96a85",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.0572941118611843,
+        0.0013773150314428384,
+        -0.06134367252124432
+      ],
+      "radius": 0.4579630963864776,
+      "feature": 0.10123990109013123,
+      "eval_seed": 525649125809161215
+    },
+    {
+      "split": "train",
+      "geometry_id": "741c45bb7fd7d84d81fa21880641e876e330205bc59279daa4481d41679dfa2d",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.055614926753747684,
+        -0.0035629235636648743,
+        0.07115854461600377
+      ],
+      "radius": 0.44742119603918,
+      "feature": 0.048470931764701256,
+      "eval_seed": 50639168514933425
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "2d569a42836090ab0771b040b16a7c6b22998bc1bba1c0389f5c026a02e2be17",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.044684607791375175,
+        -0.03439331052162607,
+        -0.013412568025802943
+      ],
+      "radius": 0.4767728488881273,
+      "feature": 0.08847785207152664,
+      "eval_seed": 125914286007190176
+    },
+    {
+      "split": "validation",
+      "geometry_id": "523d5c508043703e85c9957fa62ac65de00d5a5249f843517be1d88becd7ec1b",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.03404251031727723,
+        0.11443230964773551,
+        0.09749276340228424
+      ],
+      "radius": 0.4034006611462049,
+      "feature": 0.03468811414032021,
+      "eval_seed": 158378779830033000
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "1b9703c2d94a6194b4f185a822df7aa3682c6f282f86c9b8c0cdbc68ed64a626",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.037989984958264,
+        0.08888407843363855,
+        0.0019011871545521336
+      ],
+      "radius": 0.40029862841507446,
+      "feature": 0.11753743059756958,
+      "eval_seed": 982345454178573429
+    },
+    {
+      "split": "train",
+      "geometry_id": "b8b72c2d38bca29670aa46759bf157152caab28916675cf8de90bbd2d9ff3f1b",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.10612476264453927,
+        -0.11287945447520913,
+        -0.02611568560422879
+      ],
+      "radius": 0.3982416186979809,
+      "feature": 0.11100181383380611,
+      "eval_seed": 71555010174358134
+    },
+    {
+      "split": "train",
+      "geometry_id": "7d4364e315a1183745930e378aebdf6ec863cbaa632a3582ccb388b8e2a7df3a",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.00764456705716296,
+        0.017863206546747945,
+        0.001294890063437193
+      ],
+      "radius": 0.4091720037398855,
+      "feature": 0.05112559101172444,
+      "eval_seed": 557139496830500432
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "cae9411726a006ac383d9afea399044b470054c79a3b79129dd8ac30a04f71cb",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.03356294911183613,
+        -0.0752818167904061,
+        0.07302685820676622
+      ],
+      "radius": 0.42855020581491127,
+      "feature": 0.05982488450985114,
+      "eval_seed": 132756141225650284
+    },
+    {
+      "split": "validation",
+      "geometry_id": "6c651ef7ce341fc62445b5b34ce16d9df5783a567c5b9a7ed6addde89a619a72",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.001919718241254545,
+        -0.06601786230406645,
+        0.11426185081681534
+      ],
+      "radius": 0.42942617999112126,
+      "feature": 0.056231193996027454,
+      "eval_seed": 121029201620861688
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "ad549e9fb816d9547bbf55cac89c06efc714ce7a74febe114b7204ebeca58e48",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.09434216929009566,
+        0.11228656964002567,
+        0.09942837254554332
+      ],
+      "radius": 0.4651635871192704,
+      "feature": 0.040529207937068476,
+      "eval_seed": 189784548860520240
+    },
+    {
+      "split": "train",
+      "geometry_id": "d1a39d41706c120428040292d5ba2d92245e00ba606313ed8f6064eab56f7238",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.0376396705731399,
+        -0.003957385359294047,
+        -0.015528478571093629
+      ],
+      "radius": 0.3996449347410301,
+      "feature": 0.0878137796911867,
+      "eval_seed": 247156824890993503
+    },
+    {
+      "split": "train",
+      "geometry_id": "3fd41fdb1739f31f573414db7ef4cc819cb307e1cd077b10d65fb22523e7b048",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.07342498009347666,
+        -0.08960409374874766,
+        -0.10784900164986971
+      ],
+      "radius": 0.46505701760758206,
+      "feature": 0.05553344224004386,
+      "eval_seed": 80366511624382327
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "203472d58dcdff59074b01746c70aa4026ecba46e72cefbdb589d09a6e1438c0",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.08165130566628545,
+        -0.0581357571587504,
+        -0.024100458946479178
+      ],
+      "radius": 0.4303830885940347,
+      "feature": 0.11767602487508544,
+      "eval_seed": 9721107056701373
+    },
+    {
+      "split": "validation",
+      "geometry_id": "0adab22b75b843e6c3aa0e266dd488b709dd412037828c1ea5b4cf9f2a8d6f4e",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.03382535109917342,
+        0.10922451027276944,
+        -0.08413942306589048
+      ],
+      "radius": 0.43900171514090247,
+      "feature": 0.05889864577465724,
+      "eval_seed": 102467370763789165
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "80b5dfaaed3cd6f58143f993080a823e387705322f2d595c9486cf977b48054b",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.09664246019274855,
+        -0.054462290484868114,
+        -0.11982274782986822
+      ],
+      "radius": 0.3747602814438444,
+      "feature": 0.10039603196330932,
+      "eval_seed": 871884187275159539
+    },
+    {
+      "split": "train",
+      "geometry_id": "41e1882611a26809f62f50f5031830eb1a0930c1c8f2123709145981a18eb8e1",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.05256064968124567,
+        -0.03730464001737392,
+        0.09830653818467402
+      ],
+      "radius": 0.4211968349340997,
+      "feature": 0.10873655801385379,
+      "eval_seed": 232509257889375645
+    },
+    {
+      "split": "train",
+      "geometry_id": "4fae5ea9b05d957bf7694b3ad8b7173c782b0fe473792222b79d72388f87f567",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.06583415922361185,
+        0.08325458873222438,
+        0.007559631598268751
+      ],
+      "radius": 0.4419393885492159,
+      "feature": 0.0270434255148083,
+      "eval_seed": 679538150348123607
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "49e5005d7ce47c16917cb716f16a9a72f74b3ee98d3445ed0e0a8b65d237d080",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.02504225318678896,
+        0.05027147369947349,
+        -0.11617622290104201
+      ],
+      "radius": 0.40513631866603284,
+      "feature": 0.10898081180177427,
+      "eval_seed": 337832967279382611
+    },
+    {
+      "split": "validation",
+      "geometry_id": "2231458b5c606a21d0f7797889677de98aa6842cd9b543cb82c21ab7c10f1d16",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.093383770205749,
+        0.05726684251898656,
+        0.06735735145484553
+      ],
+      "radius": 0.46909276115985404,
+      "feature": 0.029736955548439137,
+      "eval_seed": 892185221928320325
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "3bfed8e502ed2e5f780795d35b3f880ca2d130a7b3c4ec8c165e7926f9a4ef79",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.08685692248825101,
+        0.0820375152799449,
+        0.11584391080910822
+      ],
+      "radius": 0.43900351355909706,
+      "feature": 0.10999502297137922,
+      "eval_seed": 954107040220858936
+    },
+    {
+      "split": "train",
+      "geometry_id": "f32bc874bf2f016188937a9ac1592c41744576dd3c52905d28916b175701b774",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.103010832025693,
+        -0.07517017034951506,
+        -0.03297403317208204
+      ],
+      "radius": 0.4746761658812706,
+      "feature": 0.13175128832605426,
+      "eval_seed": 492319003917155982
+    },
+    {
+      "split": "train",
+      "geometry_id": "268034d4d09f3a162e80ba4b5f7c83caf704bbdd02aec4a12270d671859ba709",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.11799058967910594,
+        0.005821194440109395,
+        -0.08899404204650709
+      ],
+      "radius": 0.3932176743013651,
+      "feature": 0.12924188229708378,
+      "eval_seed": 549064903174829760
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "d19717ac23470d3d697533cd7e424a603a12408e1562b41baebd7ac32a69dae9",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.030895686382264642,
+        0.0740976770036246,
+        0.03462464317669725
+      ],
+      "radius": 0.45601206561687607,
+      "feature": 0.12199793863294156,
+      "eval_seed": 537060675587373617
+    },
+    {
+      "split": "validation",
+      "geometry_id": "358cfce6d0d9052e322398274b312c63bc867445435280f3b6f2dc55f09859fb",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.08140463191934016,
+        -0.031064639930535584,
+        -0.07622640307648393
+      ],
+      "radius": 0.434028479282533,
+      "feature": 0.03625746575684863,
+      "eval_seed": 1041377580204170885
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "84bc8722c4b0898cf405557d2c9d406b423eebb7117dedeecefa32378cbf49ff",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.006998857735127928,
+        -0.10039605885472214,
+        -0.023073065493258382
+      ],
+      "radius": 0.44539733416404337,
+      "feature": 0.13170189356405604,
+      "eval_seed": 750074500352192524
+    },
+    {
+      "split": "train",
+      "geometry_id": "a172a6b29a887829263b12f121f3ba1599c664f0ddf4fd72b6fbee2a2b050bc8",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.10091274548790212,
+        0.02658891109823741,
+        -0.027889019640300564
+      ],
+      "radius": 0.4668292329447471,
+      "feature": 0.06271558319225828,
+      "eval_seed": 724074149905140385
+    },
+    {
+      "split": "train",
+      "geometry_id": "360780c5e440fd8ea16d2e657b5482fae3ef157793c29b5d4e4dc0fd77d29402",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.008500788190108466,
+        0.1158167542998606,
+        -0.09538426986177452
+      ],
+      "radius": 0.46007376794445126,
+      "feature": 0.040148349500146535,
+      "eval_seed": 759911727531133205
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "79dc26682b4a2a19ae0f8fa92e3375b371ba11459334c44b2a932cde9574566f",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.059091300162902066,
+        -0.028457533801367743,
+        0.0636244574891432
+      ],
+      "radius": 0.3619540022538373,
+      "feature": 0.13201356292485267,
+      "eval_seed": 838557097840609033
+    },
+    {
+      "split": "validation",
+      "geometry_id": "b625b6af3fe4eba2d77f046261eb4541b47c9ba4d6af4c85c3bdb52e1b551313",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.03492725064749544,
+        -0.11348901763467446,
+        -0.04296232965393644
+      ],
+      "radius": 0.44489732854834974,
+      "feature": 0.11881451061199644,
+      "eval_seed": 964161499627217015
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "dd890cac1a214d12805edb1fc0318ae3f3e21acf0483e0140a5f08b2aa91342b",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.01312863351551552,
+        -0.0014678052887677345,
+        0.10003283444239192
+      ],
+      "radius": 0.40505683238361184,
+      "feature": 0.077914406552583,
+      "eval_seed": 1139536147729969849
+    },
+    {
+      "split": "train",
+      "geometry_id": "6a5c6af6d07cfac7353404b21ce98d5f6bc13f08eb848f0b3e96ea2a004e89fa",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.1171688486689226,
+        0.11037698429493611,
+        0.051535980286947114
+      ],
+      "radius": 0.37628040523559747,
+      "feature": 0.10194555991378224,
+      "eval_seed": 724816339012188726
+    },
+    {
+      "split": "train",
+      "geometry_id": "dbeb1f7b6fa0735b4c7a6bd390718913f6b6cb3bf790d63274b2ed16e5b15a29",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.014692012660754053,
+        0.11365352586678518,
+        0.048775173442162784
+      ],
+      "radius": 0.4738077705475693,
+      "feature": 0.08547135645379982,
+      "eval_seed": 711733520720534765
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "2d095e8479f70e5035e142f83ac410d650422e801a93beddb7e4549b6cd72af4",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.058784130688334046,
+        -0.021979133947931245,
+        0.02425317962291132
+      ],
+      "radius": 0.4672620869405956,
+      "feature": 0.07250497147763421,
+      "eval_seed": 293573617930232043
+    },
+    {
+      "split": "validation",
+      "geometry_id": "ab71c0235ddd2d7b1c1df34d8df62a2a8f06626f3f18f7c593903d546d13afa3",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.09478898277778271,
+        0.10001313873133688,
+        0.09704979234299613
+      ],
+      "radius": 0.47100516326331354,
+      "feature": 0.040778940500064476,
+      "eval_seed": 928907301707018312
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "ead77f8f5fb693002da35e19bbeef870853eed241f65b904ba27d573ebc2189c",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.046928046940904466,
+        0.08520446785375077,
+        -0.01904232205050066
+      ],
+      "radius": 0.3885083733926393,
+      "feature": 0.09316257814281503,
+      "eval_seed": 1120924603441468873
+    },
+    {
+      "split": "train",
+      "geometry_id": "bdb2d55d80d72103762ff13884a0fc8ccfdea4212be37ab1150bcb045c790542",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.02969566103740927,
+        0.05269834646112337,
+        0.07811463904646238
+      ],
+      "radius": 0.3944332816774003,
+      "feature": 0.08566759705578517,
+      "eval_seed": 382338444571226581
+    },
+    {
+      "split": "train",
+      "geometry_id": "1bff3e5f501a9d85abca5f4e5af6861b90591abd9d4e851215b9bcd5b14b0612",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.07740680795214581,
+        0.019516423693654056,
+        -0.11376880781102518
+      ],
+      "radius": 0.37922905730801965,
+      "feature": 0.074515051770073,
+      "eval_seed": 979861514826693000
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "79a60976b705454f484817c14d2fd9d35b21b7d28f488749eb4c06a8f09d4871",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.0015193942803307658,
+        -0.05702429632305983,
+        0.05898226224500577
+      ],
+      "radius": 0.4526209576429197,
+      "feature": 0.0837990149973099,
+      "eval_seed": 444854077932254030
+    },
+    {
+      "split": "validation",
+      "geometry_id": "b9591cdfe26dbf711968da64fc5f6dcdd6f85b88a7a4a62a5570a8731de1f3cb",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.05628894527092711,
+        -0.043094039539891424,
+        0.020414047245723904
+      ],
+      "radius": 0.4146813374074912,
+      "feature": 0.12080415592775845,
+      "eval_seed": 461627046288855098
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "e51cd85107f547208d96f7598a4e7443ff10036c32146fb62fcbc85665325c00",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.026766281372848505,
+        0.0005470342868608841,
+        0.06684002684526844
+      ],
+      "radius": 0.3798190947954776,
+      "feature": 0.13171169543284664,
+      "eval_seed": 139704600008608201
+    },
+    {
+      "split": "train",
+      "geometry_id": "9a61dce4c5d98f2d03b6870226b31c0e4e9bb652e254c32b214c41967eadcb3c",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.04893748867846104,
+        0.02145743167518374,
+        -0.05551619415334297
+      ],
+      "radius": 0.42166218959300983,
+      "feature": 0.12905753152379865,
+      "eval_seed": 198222880743552841
+    },
+    {
+      "split": "train",
+      "geometry_id": "949b3379b152c72ee421701593b62147bd3e4b3e2803932ae566e2772c45f5b2",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.03395684519521555,
+        0.02601271055300161,
+        -0.044162399445104666
+      ],
+      "radius": 0.43996360431468945,
+      "feature": 0.1024848709885772,
+      "eval_seed": 388115310816812029
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "9300918f3df719279d48aef322450139d06701ec7ce3eee5575b25c22f68db11",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.008742316293864932,
+        0.09263069337519686,
+        -0.09190565863757603
+      ],
+      "radius": 0.43352805491142204,
+      "feature": 0.1332791975894725,
+      "eval_seed": 920201446715324571
+    },
+    {
+      "split": "validation",
+      "geometry_id": "89864d4adcfc51c7ad335723dbf9083a3fd88f6ea59ab3e690d6dc3c3234ef5d",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.045466021550857966,
+        0.008612973030927729,
+        -0.06245986038891509
+      ],
+      "radius": 0.3970831378819637,
+      "feature": 0.03654632994504056,
+      "eval_seed": 308763125806208954
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "d36d53acdb6fa9a41710217da6d0c518901e45de009e8d63cc1dd040d732d2b6",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.1067711616412995,
+        0.022937044677404067,
+        -6.85516078809123e-06
+      ],
+      "radius": 0.39352329038000594,
+      "feature": 0.03954986514045453,
+      "eval_seed": 806897816438851070
+    },
+    {
+      "split": "train",
+      "geometry_id": "0a49b68fc2ae6a6aad0e0d3e8607ba83d543e949b5ab56a488949789caa2abca",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.09587248034378432,
+        -0.004245313356430025,
+        0.040712058005412166
+      ],
+      "radius": 0.46941549618323336,
+      "feature": 0.055687400726039504,
+      "eval_seed": 763900462239135092
+    },
+    {
+      "split": "train",
+      "geometry_id": "c32e94630947dec678aa533f3ba814d809d44ce80f913e04588ea2cef7ab187e",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.001349990398133341,
+        -0.0592355476049598,
+        -0.09777873939336286
+      ],
+      "radius": 0.4009955467474223,
+      "feature": 0.07317357069909552,
+      "eval_seed": 752993314268785769
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "8f7adfa06b219ff6811efa3e200e5ba9fb2daf91a78133845824a5d1b9e83adb",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.013159635888205568,
+        0.02856545992848067,
+        -0.04024870701718471
+      ],
+      "radius": 0.39136632314377956,
+      "feature": 0.10377213165242466,
+      "eval_seed": 979636305488001923
+    },
+    {
+      "split": "validation",
+      "geometry_id": "71219e5ad1c87ec3db363ff2a62dccc5abb6655b8f069af19d33f1e8251af203",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.03605671681178113,
+        -0.07926186235591173,
+        -0.08771113818272801
+      ],
+      "radius": 0.45772664139753194,
+      "feature": 0.05039831675070117,
+      "eval_seed": 13358249014539358
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "d4952318e5aceb506c4f8a7a850035f7e8cc31422ee26bfd5b1830d3670247aa",
+      "family": "plate",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.10563701942808154,
+        -0.08944849213675253,
+        0.06195842678192173
+      ],
+      "radius": 0.36464042153131754,
+      "feature": 0.026840473417364456,
+      "eval_seed": 802560101942120822
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "6f428d57bbab4ca29239790393983cd5e76f5d27957fcdcb96076b9a9f850102",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.06769396784483736,
+        -0.11878054532843536,
+        0.07457018747311892
+      ],
+      "radius": 0.40935361776279733,
+      "feature": 0.11433584725301468,
+      "eval_seed": 1061111417572308723
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "dae6c2e5cfc64b0a0759c48ec1f9b1733784b54ebef629aa97dcc74fe7f872cc",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.0525451366920692,
+        0.11727103805010403,
+        -0.08436296375699887
+      ],
+      "radius": 0.37382641373505593,
+      "feature": 0.0850939852005527,
+      "eval_seed": 575167126850596848
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "9d9ba65ddd498c65fa813d7bd1b74f67ebf9d59474c8a213ec842ce3d8d8af1f",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.10632682407320068,
+        -0.024660679483329284,
+        -0.09753673733789599
+      ],
+      "radius": 0.4664681865102218,
+      "feature": 0.11720753737732795,
+      "eval_seed": 686512245655496378
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "0801df91a317fdf505e90aa6335daa3152109d3728e57730a194af616d1c8b8a",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.02286584377033557,
+        0.03944773782849384,
+        -0.022134448776568602
+      ],
+      "radius": 0.3657479693378011,
+      "feature": 0.07516592894046421,
+      "eval_seed": 668249314201757897
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "7f01217e31ce27492c467b5f9af1cfe4266e31eac2151611098cdc762eba47dd",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.11439075785948563,
+        -0.012310742567785193,
+        0.11545614602945106
+      ],
+      "radius": 0.4461688662382203,
+      "feature": 0.13053802691403182,
+      "eval_seed": 343363626036292514
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "c4b674ff187a34574d4425828c5c240ede983bb3b79729cea92856440a1b0f28",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.10282417124841492,
+        0.08544550394330638,
+        -0.06255665863696452
+      ],
+      "radius": 0.4082753893093015,
+      "feature": 0.1045537489456961,
+      "eval_seed": 294002609173964595
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "fb4e50d3981af15934a53616540b6f04769f4998845f9e2fcf8fb7b562972348",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.026680457625748083,
+        0.06444514051740768,
+        0.10131690058887496
+      ],
+      "radius": 0.4254512377485792,
+      "feature": 0.07916965459688971,
+      "eval_seed": 1145288743892190180
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "4e7bc496ebaf9fc2dbba93bf2f03a0323e13a47889ed89a0c9c1355d0164513b",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.0993998221248602,
+        -0.012731158794156441,
+        0.06833596190379729
+      ],
+      "radius": 0.44750300754018885,
+      "feature": 0.038715710286356134,
+      "eval_seed": 548556220392191285
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "54d4b2430db429f6d21101d6d4c67fe917bd3c45aabbd92129e828cd6d3fa02d",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.10836603845934104,
+        0.03249236682973897,
+        -0.08408014876299438
+      ],
+      "radius": 0.43129200401376633,
+      "feature": 0.03437311876199764,
+      "eval_seed": 235731441919221216
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "e133dba35aca8a32837f1e3a0b61c9db59884ca849d53fa9f0ccee939548b981",
+      "family": "shell",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.019615762270478496,
+        -0.02069174827824939,
+        0.06526675887027322
+      ],
+      "radius": 0.39131326704211844,
+      "feature": 0.0787994453795284,
+      "eval_seed": 61492056182880278
+    },
+    {
+      "split": "train",
+      "geometry_id": "02a19a94356cc6ecd48de38842f5d7c5dbd1404698cd240add61f2bdc984a80b",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.06828753879678938,
+        -0.04679393618054567,
+        -0.06326867455960516
+      ],
+      "radius": 0.4437730111273789,
+      "feature": 0.10467870344899366,
+      "eval_seed": 342108146481461803
+    },
+    {
+      "split": "train",
+      "geometry_id": "835c969bf203b4c5c247df2adffbe6f3f4cabbff3f288f8e36827ef60d4f8075",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.10456284124290771,
+        0.11800465376803404,
+        0.045262630824759204
+      ],
+      "radius": 0.4350168541525518,
+      "feature": 0.03822233772604996,
+      "eval_seed": 412472396088389625
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "0e00954c2ba1d94ee8c72c1044ed162d417eec6be6ae9bf9dad270537cd536d7",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.012681580097016476,
+        0.06081211232009598,
+        -0.07615938956153841
+      ],
+      "radius": 0.4768714844103828,
+      "feature": 0.07969349533172057,
+      "eval_seed": 196517203045703075
+    },
+    {
+      "split": "validation",
+      "geometry_id": "d8f3253662616866656052b0ee6ef15ed2819ff2ebf8c913c0471409bcd2c16a",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.11270355043723435,
+        0.00922131984976593,
+        0.08883893064135906
+      ],
+      "radius": 0.39322066913062975,
+      "feature": 0.08859607619968635,
+      "eval_seed": 981555643252673468
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "1a75c39a2ad4fc6967133c3113efa70659fdde61c8edb8a310bd78758d8af599",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.019952701939235568,
+        0.028746075739048943,
+        -0.08161498363517727
+      ],
+      "radius": 0.43148195988133864,
+      "feature": 0.06828038067927497,
+      "eval_seed": 9044755574020656
+    },
+    {
+      "split": "train",
+      "geometry_id": "a6d6dcb94b534764bccd9eaefcbc520b0b3665ebc2bfdfa04f689f70ed94d63f",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.02110585211952308,
+        0.024624118204806006,
+        0.007768009505290441
+      ],
+      "radius": 0.4179838938405208,
+      "feature": 0.0596616918481935,
+      "eval_seed": 606554405529358348
+    },
+    {
+      "split": "train",
+      "geometry_id": "bf24b1f3fcdc3b9bc983762648a9f62ead5e9bc5a9f3c79f5e7cd40f1b2bb757",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.09077306391816084,
+        0.024681350270049474,
+        -0.11758504006539516
+      ],
+      "radius": 0.37840758912607303,
+      "feature": 0.13296269809709121,
+      "eval_seed": 593555145265388362
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "d23577f6f70a9a6914f63b26bf633cdd77c660ae6bf421e35eeec7f90ab3166a",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.09191291135650867,
+        0.08648210473637444,
+        0.07913749508853132
+      ],
+      "radius": 0.43574875635761906,
+      "feature": 0.0375568002756473,
+      "eval_seed": 341214889184236105
+    },
+    {
+      "split": "validation",
+      "geometry_id": "3fbbe9eca6e2000630d96a2cbedebfc02c5852b0c1a1245428c98cf75144ec03",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.07785681931606561,
+        0.07564046062950133,
+        -0.043760153887186695
+      ],
+      "radius": 0.3607591455114164,
+      "feature": 0.08249254285456623,
+      "eval_seed": 1059205303010502044
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "f51ff620bf29a3d0208a6227340bcbd7695d269ba2e138497a30f0ed70897a29",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.06888421754504076,
+        -0.06829061743691076,
+        0.09275485301767072
+      ],
+      "radius": 0.36037597992560916,
+      "feature": 0.03611684066448876,
+      "eval_seed": 1103589073012755083
+    },
+    {
+      "split": "train",
+      "geometry_id": "a580b587118aebd4b9cec1c7954a5cc6fd3290d66d4a22a5afa8351e3b589b57",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.08713831002690037,
+        0.09901262805098812,
+        -0.06207336759770877
+      ],
+      "radius": 0.4294377220026374,
+      "feature": 0.12157798897404093,
+      "eval_seed": 613169456799943926
+    },
+    {
+      "split": "train",
+      "geometry_id": "c8c8832ef648a12b9ddd3aa06c8a99eabe4bfc8d3dad5bde87e380787524e3b4",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.10073174730420562,
+        0.07295821109886197,
+        0.11600223580690028
+      ],
+      "radius": 0.4418452530851745,
+      "feature": 0.07750615422862553,
+      "eval_seed": 57794139632635630
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "d930a71b8c539e96bf6af539e04369c07e1eaa38315841ef031b955d1b173c16",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.0035724291539652175,
+        0.11544619526219208,
+        -0.01822286838968662
+      ],
+      "radius": 0.4644778093035948,
+      "feature": 0.05228693060860645,
+      "eval_seed": 544847020743791273
+    },
+    {
+      "split": "validation",
+      "geometry_id": "4114356ed63e261fc06fabbe213501ef25cc4252d7f3d0d1946d64a58ba869a6",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.08815574511469422,
+        0.005428851005981172,
+        -0.06114915457046132
+      ],
+      "radius": 0.43075739616948466,
+      "feature": 0.11049025559483278,
+      "eval_seed": 898433526003404808
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "6fdfb20bc11184991154b18e12dd3b7c1404de6296e6b39268954663601d888e",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.004748161269717957,
+        0.06338060657118783,
+        -0.05794300202277406
+      ],
+      "radius": 0.3848369187102678,
+      "feature": 0.03063191830621842,
+      "eval_seed": 1099758024825398746
+    },
+    {
+      "split": "train",
+      "geometry_id": "cc9db619b44c5c60c26f03fa629c5adb4497e03c5ae0984aee499f1cd9b16da7",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.07339364613473257,
+        -0.013877822722654004,
+        -0.03744177274788767
+      ],
+      "radius": 0.4379937426116058,
+      "feature": 0.11635642278048733,
+      "eval_seed": 692742530770842819
+    },
+    {
+      "split": "train",
+      "geometry_id": "64f94f109d20108db3ad1120aa939853210aaaac94fa0130ec7d4c04710130a5",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.03579891548321,
+        0.10371394107355089,
+        0.04372094707592164
+      ],
+      "radius": 0.3753672513930011,
+      "feature": 0.09608194503800443,
+      "eval_seed": 1015695126835585147
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "e4596b92951ef69660ff42c64113da2b8eb1a92c103cb90eedb1b29fadc88923",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.02627111386215379,
+        0.08106603457366057,
+        -0.04910236801723582
+      ],
+      "radius": 0.40525629326716334,
+      "feature": 0.057327824166997374,
+      "eval_seed": 71903290673026204
+    },
+    {
+      "split": "validation",
+      "geometry_id": "62bd15dc8097fde8b1171ce325e04c6f3e3d735f293e2657aa337ed4a15e96a2",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.03228333739611461,
+        -0.10402461634525757,
+        -0.11880085159762023
+      ],
+      "radius": 0.41798947355348354,
+      "feature": 0.037023541128331665,
+      "eval_seed": 607773321949272986
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "2a289486b344c97ead98785ea13f2a6d1f80d2cae82036ff314a212571c39bdd",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.10103579534404729,
+        -0.007122543650881996,
+        -0.04496819055062555
+      ],
+      "radius": 0.47638325071004084,
+      "feature": 0.058022503131637565,
+      "eval_seed": 419069869383357396
+    },
+    {
+      "split": "train",
+      "geometry_id": "6ac1c07380e618cc9ef527161938fef032421e15e339aa6ca6c9c92a90a65722",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.024107112198278213,
+        -0.0005832009212311251,
+        0.08665505184391822
+      ],
+      "radius": 0.3693211822921807,
+      "feature": 0.025743506439102937,
+      "eval_seed": 575976516964720865
+    },
+    {
+      "split": "train",
+      "geometry_id": "3f0e1fb888709721afb0a4802425ccba2f8359a58512077ed36d0381e6a47e33",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.08293407548490525,
+        -0.00929471734776112,
+        -0.08810932948469649
+      ],
+      "radius": 0.42765800527429476,
+      "feature": 0.08051817767457617,
+      "eval_seed": 124073000037718857
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "07201a21719dde06475e7aeb797e88bdff978bc019fab006f9e465fc0a4fb933",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.0203307303237254,
+        -0.06736425081970214,
+        -0.019675816867613355
+      ],
+      "radius": 0.4691910851978369,
+      "feature": 0.04833913891324991,
+      "eval_seed": 912921387192163331
+    },
+    {
+      "split": "validation",
+      "geometry_id": "7891da7405236055cd2e73f639501dda50599b39a6f9597c612f087fc649e00a",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.0004723922217948068,
+        -0.07871024886868908,
+        -0.008604743234899417
+      ],
+      "radius": 0.4593033419136129,
+      "feature": 0.05515184459873863,
+      "eval_seed": 168269189762310250
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "1e812f7e1d08ce320a1b644e11501dd61de1653cd69ea39b8fb7959c376dd055",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.058505651665540954,
+        0.07284034317820792,
+        0.049176882946462525
+      ],
+      "radius": 0.3788234568737816,
+      "feature": 0.03145053560531517,
+      "eval_seed": 225386777328314259
+    },
+    {
+      "split": "train",
+      "geometry_id": "d91bdd5457ad85d98f8ab35ae46a0fedd99ad352dd695fc62e355bfd71ddb276",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.08668300619872771,
+        0.11170478463860928,
+        -0.09899664126488678
+      ],
+      "radius": 0.40541871786262235,
+      "feature": 0.07324404965323734,
+      "eval_seed": 165461771649150392
+    },
+    {
+      "split": "train",
+      "geometry_id": "786f042f84f6b7b942e05a4d7430e2b63b5e47769e412d6ab0daa23ab2070229",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.11239988917481916,
+        0.015367607656338378,
+        -0.0028225088583218733
+      ],
+      "radius": 0.432095216825776,
+      "feature": 0.06102501034732432,
+      "eval_seed": 468902856707574896
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "88fb08ff106f9300b871f5e1ee5bf174e0c611c6bfea6652af71d7f4fa8b5dee",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.06988382844048849,
+        0.08493454243799259,
+        -0.06051752435186465
+      ],
+      "radius": 0.3998577324710425,
+      "feature": 0.05352831570501969,
+      "eval_seed": 318756510306105390
+    },
+    {
+      "split": "validation",
+      "geometry_id": "cd4a5a4ebad97f01bca5558ff5079766f70b0c6c949560e465420d8ef16aff9e",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.09678994158001511,
+        0.03004080037309173,
+        0.0749653375277187
+      ],
+      "radius": 0.3866084338293807,
+      "feature": 0.0300181677999659,
+      "eval_seed": 797114571581427791
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "315fce9d606f7319e122b2d1bc3aeb730e37dff303695d128b78d392dfc5df0e",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.06905942952635177,
+        0.07451841197981027,
+        0.007381003108547335
+      ],
+      "radius": 0.44160262571721914,
+      "feature": 0.03702744839517004,
+      "eval_seed": 253693224372083661
+    },
+    {
+      "split": "train",
+      "geometry_id": "c56b61bdb04b5eaca6601552564d384ca8825b2a8a9cb57b1d69a6c5b0f813ff",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.006332942059951996,
+        -0.05838409118661108,
+        -0.020273925304878093
+      ],
+      "radius": 0.41973747201424216,
+      "feature": 0.1301013305833997,
+      "eval_seed": 919004603442586621
+    },
+    {
+      "split": "train",
+      "geometry_id": "eb1fa6aabd93a79d2c132fe92ecb156f3152faa654a748f94c2bf49208c7fc4c",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.11639526320818266,
+        0.09212143196519268,
+        -0.08487933855846326
+      ],
+      "radius": 0.3802526890367157,
+      "feature": 0.055669556127840865,
+      "eval_seed": 649734169248446967
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "9db03b2534ad2de26feed32d0af1d7ad2aa0a7a70ea1d002c25666209cda97f6",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.03008037221183521,
+        0.11080323980584228,
+        -0.09229920072939946
+      ],
+      "radius": 0.4572457366977748,
+      "feature": 0.051821260786568527,
+      "eval_seed": 951328723428727674
+    },
+    {
+      "split": "validation",
+      "geometry_id": "6cddc81c22c4388ad28bbab53d6a5ddf9c111f62ea4e624df7ee3a64be4d4481",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.04130534135049366,
+        -0.1084542227593073,
+        0.04388516610448026
+      ],
+      "radius": 0.37558309595791406,
+      "feature": 0.049576402091395744,
+      "eval_seed": 88218843151710756
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "10bc6653f6ff42abc30ce1bec4ed33fb5bd2b5b1228e0cbfbd621293be95206d",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.01609366713969977,
+        0.016162131215619074,
+        -0.10855455042815274
+      ],
+      "radius": 0.4723944954373517,
+      "feature": 0.10691095601497028,
+      "eval_seed": 1053886690480318050
+    },
+    {
+      "split": "train",
+      "geometry_id": "f41a3b1e700080d48766ea02b36a131043607f355f5adaeeef2e1bd63f97bfac",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.07555401452459953,
+        -0.09732187378327874,
+        0.04484314061047906
+      ],
+      "radius": 0.40975467941644106,
+      "feature": 0.09768229488868133,
+      "eval_seed": 525714794869987066
+    },
+    {
+      "split": "train",
+      "geometry_id": "bf53956b2e355aaec9563e9718ce497461adabe4ae9c0af3ac69231cedac045b",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.0644620753195812,
+        0.03286565809648778,
+        -0.07200137201251383
+      ],
+      "radius": 0.4184918524137333,
+      "feature": 0.051454357658582375,
+      "eval_seed": 209661641977459868
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "5b01dc3a473e6161fc50f61c849ca13c0223b8d4aef212797cec531edd118104",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.07728852958866342,
+        -0.08793038947894238,
+        0.11441415595698023
+      ],
+      "radius": 0.42644117377413393,
+      "feature": 0.11422514085903132,
+      "eval_seed": 860263549068809839
+    },
+    {
+      "split": "validation",
+      "geometry_id": "f84312cec02eda6e392dc96f75e9f480eeb94e631eb084ecd2cc4ab4d8db44e2",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.10803801624448793,
+        0.0291985085555497,
+        0.024976150838172645
+      ],
+      "radius": 0.37741858040428333,
+      "feature": 0.06654369629546586,
+      "eval_seed": 534583178772431958
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "62969a10766ba7a07c297947effac726f0150211c3e3eb1414b9c56ed0f13d8e",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.10270528474045422,
+        0.0683202217298885,
+        0.0830459490535477
+      ],
+      "radius": 0.38070512788211464,
+      "feature": 0.025283855004576288,
+      "eval_seed": 201228126554141597
+    },
+    {
+      "split": "train",
+      "geometry_id": "9b8b7bda52373b2c5635a62367ae5f74a049ac0c5f132ceff76aad7aa63c502d",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.039490596501001535,
+        0.07417146921537718,
+        0.117878135814238
+      ],
+      "radius": 0.3974265892850566,
+      "feature": 0.052845792647649124,
+      "eval_seed": 224194493293727940
+    },
+    {
+      "split": "train",
+      "geometry_id": "bb259db6f6f5f6600d2590f319017073699ca188ada5e623c07d208508161f27",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.1166577833432729,
+        0.02095603442143021,
+        0.0951519401214416
+      ],
+      "radius": 0.41342909459646193,
+      "feature": 0.12903833165076478,
+      "eval_seed": 1072610852560907814
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "15a98ec9c280e1b6d6abaf7c9a55c9ac5dce7c9003be01873d5c5faeec01d29c",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.11428178130513916,
+        0.08714691105939246,
+        -0.013524598708884339
+      ],
+      "radius": 0.4699274467934274,
+      "feature": 0.11842333653309225,
+      "eval_seed": 645037433353854874
+    },
+    {
+      "split": "validation",
+      "geometry_id": "b7de9ed6936f664b1a14e56a750792c039aba96ed5f5684f73e324ec6644f89d",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.03499229440599186,
+        0.061182856645681793,
+        -0.012873233597366918
+      ],
+      "radius": 0.43320876462141544,
+      "feature": 0.12628547632364154,
+      "eval_seed": 423608192285101177
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "717374c2f10e0ad7b0d97928a0e680174a6265ca49ec9a04fd5109c56446b3a4",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.09922367794519452,
+        -0.03464377708940172,
+        -0.09407953709656461
+      ],
+      "radius": 0.4366638398240626,
+      "feature": 0.09685604675874374,
+      "eval_seed": 493053515208750985
+    },
+    {
+      "split": "train",
+      "geometry_id": "56a316da5ec2de456592762c5a5440539be27d02960d6cc7f6c688a1bebc54b2",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.057368977808159666,
+        -0.08241473259620055,
+        0.05088271156079344
+      ],
+      "radius": 0.3917860675017996,
+      "feature": 0.03877526975308056,
+      "eval_seed": 130837716261205130
+    },
+    {
+      "split": "train",
+      "geometry_id": "73547efc1bb4ef45d75da01836974a93542c2bae10d13079106cc2e4a7d3d184",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.03676173874028077,
+        -0.11108531915041547,
+        -0.11597447427277857
+      ],
+      "radius": 0.4361192357005049,
+      "feature": 0.052064250206810506,
+      "eval_seed": 560246669470419200
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "07ac8e274fa565469f20fdd0762e753d8a77c7b146251e314d4923d4577c0fdc",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        -0.10151951792079153,
+        0.06380655298757407,
+        0.07960726714020636
+      ],
+      "radius": 0.4552128699688093,
+      "feature": 0.07123580897662823,
+      "eval_seed": 148849455532965640
+    },
+    {
+      "split": "validation",
+      "geometry_id": "3eb55cc21bb3412fe1264e99c08140572b79e29041cfb485eb22fe40cb0cf3eb",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.06597562085659733,
+        -0.11829697037374223,
+        -0.031043030931092522
+      ],
+      "radius": 0.37748254757277305,
+      "feature": 0.03797769859025019,
+      "eval_seed": 15872870383483546
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "8fe84bf5bcd7bb2ac3072a668262a999598d1a9b32ba1b5a676a6ca973183b2d",
+      "family": "multiscale",
+      "label_kind": "exact_sdf",
+      "center": [
+        0.07031332195490661,
+        0.009096615235117539,
+        -0.08991770062417245
+      ],
+      "radius": 0.4486578588109216,
+      "feature": 0.07020604684067164,
+      "eval_seed": 934620648775345586
+    },
+    {
+      "split": "train",
+      "geometry_id": "c09b8f3c29acf9cfef086281f8be7e9c8d67eee26bf7c5d89311b29fe411567e",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.0918510435993422,
+        -0.07576945195407697,
+        -0.02800952485673973
+      ],
+      "radius": 0.430756451875839,
+      "feature": 0.04174372595700193,
+      "eval_seed": 388760361556920244
+    },
+    {
+      "split": "train",
+      "geometry_id": "54c9c4a74e1f7b002269ac90a1636651a53affb5b729ab904957739a27f1bc75",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.04144569068240264,
+        0.07750775178135638,
+        -0.00823959477908387
+      ],
+      "radius": 0.37901498868416916,
+      "feature": 0.034141632354072284,
+      "eval_seed": 579642078302022305
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "c78cc0914d1451354328ef7a670d7d402ae252dff977c14400b84b72ef2f7a2e",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.0053090241758471934,
+        -0.012889301380858378,
+        0.003969844835437761
+      ],
+      "radius": 0.4219682541656899,
+      "feature": 0.10739691194529902,
+      "eval_seed": 295218718553646413
+    },
+    {
+      "split": "validation",
+      "geometry_id": "de98e5175976debd21af92db021f12d2638defee0018dfdd87d176885cc733b8",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.04461121065918161,
+        -0.09332641784844213,
+        0.11299496676496698
+      ],
+      "radius": 0.4586149591846797,
+      "feature": 0.11178000335745292,
+      "eval_seed": 1005433181591796974
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "5670a5fd33839d39bc5a798fd8e842b6c4a49340e933a3c4aea388455e9dd683",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.015109028334714225,
+        -0.06555037985842521,
+        0.10953080059486875
+      ],
+      "radius": 0.36056241610518563,
+      "feature": 0.10110140760583367,
+      "eval_seed": 344499475043067638
+    },
+    {
+      "split": "train",
+      "geometry_id": "561591f3560b3e5efb9e88caee739473e90399e7230a252b65ae8566ac8640c0",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.01444493883620894,
+        0.040318782588929736,
+        -0.061420720354715935
+      ],
+      "radius": 0.3915368286565189,
+      "feature": 0.1346886468040834,
+      "eval_seed": 1131619794552944259
+    },
+    {
+      "split": "train",
+      "geometry_id": "f0f423e766cbee3550d2629cccf04c83dbbcebc381a21e1755971f4140b66b18",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.03141282986722829,
+        -0.09455285143023066,
+        0.060991523784321516
+      ],
+      "radius": 0.3667503636044469,
+      "feature": 0.027909784496953395,
+      "eval_seed": 774671404515441330
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "b6bbde883937fa53fcc91c04e5ad8c44d7bed9b38b09252f621b3549c4978f7a",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.1086126112469531,
+        0.06255233298377483,
+        0.08493050201146357
+      ],
+      "radius": 0.3750970217350372,
+      "feature": 0.09101926868154289,
+      "eval_seed": 899531179412768080
+    },
+    {
+      "split": "validation",
+      "geometry_id": "0cf396ba54ca741faceda61937840058542136161c034f99fa49a66569d350ec",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.02290615324832078,
+        0.031622681385090085,
+        -0.0073384024345440335
+      ],
+      "radius": 0.3645441465878404,
+      "feature": 0.13119101292327645,
+      "eval_seed": 980587964426792214
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "5dc11749cf265980e354355f63c72717588e38649aed1b933f927d042f16bae3",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.11905725037812612,
+        -0.06919165424559937,
+        -0.059487723705261446
+      ],
+      "radius": 0.38410654072107187,
+      "feature": 0.05240541105137102,
+      "eval_seed": 608247849663241802
+    },
+    {
+      "split": "train",
+      "geometry_id": "1d353f8178b5ebd6dc9cd7b54143dc8e4f4be88f2a2f9c3da8daf54545da1fbb",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.10707181269816132,
+        0.006532532572113919,
+        0.04982037686414009
+      ],
+      "radius": 0.3958367811981964,
+      "feature": 0.028298204731542907,
+      "eval_seed": 322609739954270922
+    },
+    {
+      "split": "train",
+      "geometry_id": "08e610925a27354724ea9483ab954c1a75b40bc153036dca6bae20f533db5ca4",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.06935475387322741,
+        0.0974401965464756,
+        0.08226601291191579
+      ],
+      "radius": 0.4247568633681123,
+      "feature": 0.1305100049538935,
+      "eval_seed": 1042715687208122109
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "6060be4e2ee53db50b937ce72f45b1529c025576bce150a2df8af9424dc42bb1",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.013562606728313414,
+        -0.054371234653416006,
+        0.11149291806019462
+      ],
+      "radius": 0.42456054357461476,
+      "feature": 0.12614707575354087,
+      "eval_seed": 839737356147929986
+    },
+    {
+      "split": "validation",
+      "geometry_id": "b8c71cee0adb3fb4b0b9b8d174f71dac0fea12eb671f8b5cea56eca336f311c6",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.007948105504859596,
+        -0.09524823923958796,
+        -0.11180143508879452
+      ],
+      "radius": 0.3903580996985111,
+      "feature": 0.13449681701488658,
+      "eval_seed": 1150620075844565990
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "5d8be1e90d6db522866d6a90c4e1c28b115f10c11c46c7790eb06823fa9234a9",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.014788649667000373,
+        -0.10038859741132822,
+        0.07863915177839523
+      ],
+      "radius": 0.45822951219151803,
+      "feature": 0.048738051887989034,
+      "eval_seed": 1082833249066395252
+    },
+    {
+      "split": "train",
+      "geometry_id": "2e2bcbb416eccd2c806b9a7491bddb1e40880b2260edef5ec18fa07515505fe9",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.08256761191182563,
+        0.025760445544667082,
+        0.01082559162924765
+      ],
+      "radius": 0.4689862024921943,
+      "feature": 0.13141816871006015,
+      "eval_seed": 23280136163099688
+    },
+    {
+      "split": "train",
+      "geometry_id": "2a556779a58e9cb287a01932aab2718d56a4d08b6dfe16a49a25c4c3ebed24cb",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.07808413292438071,
+        0.02905744630459306,
+        -0.0547655052395397
+      ],
+      "radius": 0.3760574403112767,
+      "feature": 0.07950082306924823,
+      "eval_seed": 399456709553290445
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "b6abe322af3d85ab0d786f926bf5f1cfc43a124edddba2e23f20e325b1041325",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.018369887500120197,
+        0.04933700645152486,
+        0.0553560052804879
+      ],
+      "radius": 0.4020214378938982,
+      "feature": 0.1014478706875186,
+      "eval_seed": 699282760790723333
+    },
+    {
+      "split": "validation",
+      "geometry_id": "641efba2839862044a384674b4ac12bf46bcd9dca442b0607c5e41d88d19b572",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.005980554848360201,
+        0.03119570550157924,
+        -0.06848506888196729
+      ],
+      "radius": 0.47989345735016825,
+      "feature": 0.12813663343750137,
+      "eval_seed": 620127186800123155
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "ac649bdce89502935a14696cb257a4e8f341222fa39e10e1e6f083f7d3966325",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.0345345318692902,
+        0.11676960649085122,
+        0.014525455189231123
+      ],
+      "radius": 0.384877284742547,
+      "feature": 0.04138910998727558,
+      "eval_seed": 1115136108250785763
+    },
+    {
+      "split": "train",
+      "geometry_id": "8da74165cccbd323dfa431e1b4cee547bc7a5d92b6f7f4d292f0a4ff719d284d",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.016799402082130765,
+        0.07342612359364922,
+        0.015625617524179514
+      ],
+      "radius": 0.4131033752837734,
+      "feature": 0.033725971376519615,
+      "eval_seed": 361106584711446301
+    },
+    {
+      "split": "train",
+      "geometry_id": "2c619c5cb69e3fe5b0ec0bc4a4964f4e6848c97f285d540c47b9294c6bbc404c",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.06014099557793734,
+        -0.05676933869778253,
+        -0.07275765532750025
+      ],
+      "radius": 0.4057899970308436,
+      "feature": 0.1195210086598163,
+      "eval_seed": 611823625695841792
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "c13fa02e4a752774cfadfa469dec3e1d3853e7857c42a18e04f566928235ee87",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.05327115926471519,
+        -0.03709418303823138,
+        0.11570464701083844
+      ],
+      "radius": 0.4106677404116824,
+      "feature": 0.1034724063990958,
+      "eval_seed": 394566302297292149
+    },
+    {
+      "split": "validation",
+      "geometry_id": "3dbd200c20efcb981cd15a742cd6a3c39bdccbaa9cbdf91cca1b2dc409ee6f3e",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.01109280960582773,
+        -0.04698724076709014,
+        -0.11539840072310942
+      ],
+      "radius": 0.37938395117728396,
+      "feature": 0.10423658102867286,
+      "eval_seed": 196999916895073025
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "bccd89a6f261dd550bc1cac94cbaa53fb13f7e299e6bcffdec08c913050bf4f5",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.0636986217437413,
+        -0.11847742492734681,
+        -0.0515527438296467
+      ],
+      "radius": 0.4435188076001072,
+      "feature": 0.12653054911906272,
+      "eval_seed": 385125017386867935
+    },
+    {
+      "split": "train",
+      "geometry_id": "b03fbc6b0e19061f5ee287042ac688668c372bb1ad7796201c814761200da318",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.005895716964573611,
+        0.04913387090828594,
+        0.08855742484737303
+      ],
+      "radius": 0.454590335251922,
+      "feature": 0.1309198863600616,
+      "eval_seed": 1095959907455383760
+    },
+    {
+      "split": "train",
+      "geometry_id": "8f52a9bfc45dec7c2b9f3acf9fbd5c088c67cea812afe69e84fad7e1103fdc6f",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.10879336926204114,
+        -0.07383900086511466,
+        -0.006179927518043499
+      ],
+      "radius": 0.42487521591128236,
+      "feature": 0.03602653106475099,
+      "eval_seed": 267608748439919601
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "4cf9d6e613b6f4aa2580959d4890dfc627a131942adbc4c21be51314e20a70b7",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.019279039607411064,
+        -0.05390241077541362,
+        0.09416185268500454
+      ],
+      "radius": 0.3722829980741658,
+      "feature": 0.07237427773688375,
+      "eval_seed": 785485177817369574
+    },
+    {
+      "split": "validation",
+      "geometry_id": "2e77b488c8e790eab35aa89b6258f5716b53ab1ea9f51e6c3ec8a1d2853c8695",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.04633863450782316,
+        -0.08015041510786833,
+        0.08945723095832295
+      ],
+      "radius": 0.36305020857039233,
+      "feature": 0.06493473754226571,
+      "eval_seed": 1115159383904690753
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "b6a5a616507ec2a2dbd0a121e9bf4c9c3d7564de6ce84f0704e68c97b0710f29",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.01640592287411785,
+        -0.006163098817533075,
+        0.06991736611378399
+      ],
+      "radius": 0.4658825353916946,
+      "feature": 0.09891520477518115,
+      "eval_seed": 638941142332412684
+    },
+    {
+      "split": "train",
+      "geometry_id": "bf6f20ec0c3ee1d9a4178f026cf5c59e7eeda6b206c4367b1e73effcb4c43686",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.016759678014519955,
+        0.02939424534407417,
+        -0.11101769172613941
+      ],
+      "radius": 0.40928289756816816,
+      "feature": 0.03731087521851645,
+      "eval_seed": 1089429080889513890
+    },
+    {
+      "split": "train",
+      "geometry_id": "44a027cda4ded2f488b1db870bf7aaf0227b2c71ad271b5543515a249d29e87a",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.09161279977905008,
+        0.07131844349022473,
+        -0.03668526611045492
+      ],
+      "radius": 0.46630838845380007,
+      "feature": 0.10498558878536954,
+      "eval_seed": 195708325279327174
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "c035427bbf0e797423fb2138991059d63456e61e5ec2405a903fb11b23f05774",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.0343268983354747,
+        0.09849963529232192,
+        -0.044351389485983606
+      ],
+      "radius": 0.4558229676291842,
+      "feature": 0.1336294590840191,
+      "eval_seed": 82567485266841552
+    },
+    {
+      "split": "validation",
+      "geometry_id": "e7d0eca371dee5de9904a3ceddeff04cd17b8eac05577328fbf603cdb5d15c35",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.11056111773064073,
+        -0.10134358689739956,
+        0.10729070875242741
+      ],
+      "radius": 0.42732141139108065,
+      "feature": 0.13370195881813515,
+      "eval_seed": 1082301399984861991
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "bf208a9145d5950dcb60015c3237d94c485be08663ad6ba94802d7f4c95eeaf2",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.04034657380385738,
+        -0.08793204481756862,
+        0.0851032569005582
+      ],
+      "radius": 0.4512689946363062,
+      "feature": 0.09658571934922419,
+      "eval_seed": 571972477944637422
+    },
+    {
+      "split": "train",
+      "geometry_id": "cba84eface8aca585dfd095cce33b78ba153a8c6ec0476501a61f70bc0dce1c3",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.05621972262867954,
+        -0.03293656784878324,
+        0.043220773651390265
+      ],
+      "radius": 0.40652308395758247,
+      "feature": 0.10124861966675638,
+      "eval_seed": 502836154195794144
+    },
+    {
+      "split": "train",
+      "geometry_id": "4186277e333f5e6cbff6ef9fade3efde7972471ad1890d5b72d9dfd74e1d2ee2",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.09262898313454995,
+        -0.04961347909484487,
+        0.0883940488544814
+      ],
+      "radius": 0.4232563463040647,
+      "feature": 0.07657986806896523,
+      "eval_seed": 61966625668100535
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "44149db15235d45d5d2e3d9e98981496c2bbad97801eb659f2108fad88ebc540",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.011315811325535233,
+        -0.10721708687612781,
+        0.07701110836824915
+      ],
+      "radius": 0.39988035051988075,
+      "feature": 0.04709630863470173,
+      "eval_seed": 362423045281061562
+    },
+    {
+      "split": "validation",
+      "geometry_id": "3a1688db1fa7c8b1784ed0476a90a3cfd82ea0fa1916f30c4618ee90481c29e1",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.07379132082484521,
+        -0.076796171203834,
+        0.0950293363833424
+      ],
+      "radius": 0.39746131465543716,
+      "feature": 0.09075397236062566,
+      "eval_seed": 209031600908720195
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "3fa891c7ec65868fbbb43954aed7e12a94dca03cd67663485ee73aee1ebe151a",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.010898494271182696,
+        0.005849915856093707,
+        0.10803387432413147
+      ],
+      "radius": 0.429696141765462,
+      "feature": 0.08098330357348163,
+      "eval_seed": 1077091052665892582
+    },
+    {
+      "split": "train",
+      "geometry_id": "5a33b6b14674c10ba94fad3008c59d4bde4d50130b6331d5c1578cff2d391f82",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.08614053738021057,
+        -0.0029367379275681976,
+        -0.09219201645925833
+      ],
+      "radius": 0.42322584323829593,
+      "feature": 0.07834744012811475,
+      "eval_seed": 634913445127758042
+    },
+    {
+      "split": "train",
+      "geometry_id": "193998e573c1217d547ac33fb7afc1897d555f92afd88a55308aedf0c0a357b5",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.027582763696096427,
+        -0.08777337371419361,
+        -0.05363319155248519
+      ],
+      "radius": 0.4183504947686223,
+      "feature": 0.03823624445036296,
+      "eval_seed": 150220579956527277
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "ef2ead538769aaf0f44a14e8762f174f1eff3c2c3cf810d4e24465201f1ad910",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.031860014135770665,
+        -0.057315825053355016,
+        -0.06811811968593054
+      ],
+      "radius": 0.37247533981630143,
+      "feature": 0.027878434233367267,
+      "eval_seed": 744351159123771153
+    },
+    {
+      "split": "validation",
+      "geometry_id": "7297181a8fa4b60d30410783085bddb116dd8e7f4553dbdf0c8bbe1f6b16a6b2",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.10037728983501136,
+        -0.1035291471134304,
+        0.0034788559060793256
+      ],
+      "radius": 0.4358842497073714,
+      "feature": 0.1063884513000122,
+      "eval_seed": 1100621074990287398
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "2fd0dcc707980416c7a7205fe15e0fc223d05960fb54a059fca88556db9520af",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.08171750554452414,
+        -0.07805693727648477,
+        0.011717076214943917
+      ],
+      "radius": 0.42436686102805987,
+      "feature": 0.10114890204192756,
+      "eval_seed": 634923802967618806
+    },
+    {
+      "split": "train",
+      "geometry_id": "841a350596534d87f64f93cae45e409b159046f17eda55b346ab3501a4050063",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.08305496390732883,
+        0.01491443571581691,
+        -0.04944756679505605
+      ],
+      "radius": 0.36863343509931773,
+      "feature": 0.10332184519557669,
+      "eval_seed": 1125449169577586855
+    },
+    {
+      "split": "train",
+      "geometry_id": "9ee3f3fbf03e2ea7ec74fc37c23a30755e3408437cb366bdf90c281929b81c58",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.11426113880129626,
+        0.04118081234968732,
+        -0.0988406805377292
+      ],
+      "radius": 0.4551159098453982,
+      "feature": 0.058171092332293416,
+      "eval_seed": 3295284609273205
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "2fca18bea1acebdf8fd1f6970dca3b5d77b2e6ef9e692634bec07228a02e26b1",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        0.032353302153504127,
+        -0.03497050312123512,
+        -0.09884228028869238
+      ],
+      "radius": 0.44029833690883285,
+      "feature": 0.03956846194471837,
+      "eval_seed": 400675421522663680
+    },
+    {
+      "split": "validation",
+      "geometry_id": "ed387d601500e37ca712313a4b386493503a403753318b8e6ce08540e472fd37",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.06329873497932047,
+        -0.10436882644447551,
+        -0.09291580087484802
+      ],
+      "radius": 0.4029775641013118,
+      "feature": 0.027306874209864967,
+      "eval_seed": 1049777516369189637
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "1b6d2946ba6dc1ff82475dc2dca4f11139dcf62ab00b552c66b986c0a8b76379",
+      "family": "ellipsoid",
+      "label_kind": "implicit",
+      "center": [
+        -0.026830879864692958,
+        -0.02560428212787104,
+        0.05267691452362777
+      ],
+      "radius": 0.39299669816012517,
+      "feature": 0.12505785820798387,
+      "eval_seed": 232311826214065112
+    },
+    {
+      "split": "train",
+      "geometry_id": "77e2ac43a60e55a706b63e8688cf25cc5f40bb4557665dba95234664fd5ac357",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.06279131331461615,
+        0.11313287324775526,
+        -0.021993636172905243
+      ],
+      "radius": 0.39613982728142166,
+      "feature": 0.0683649034580733,
+      "eval_seed": 778808129972932173
+    },
+    {
+      "split": "train",
+      "geometry_id": "b869578512cabb8160b0bc428bfbd6aa133acd37d16b0838b946fa85c55ece10",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.10393585195357147,
+        -0.08921704931895626,
+        0.00881731232591354
+      ],
+      "radius": 0.42137779451320356,
+      "feature": 0.08185426986362335,
+      "eval_seed": 744209810271272851
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "4e419d90576e890094319f6b0c63bef10c52cb985fa26fb00dff3e16bef88c01",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.017983201693226564,
+        0.10055264062500285,
+        -0.08024485332706308
+      ],
+      "radius": 0.41787104997645286,
+      "feature": 0.03074338735635532,
+      "eval_seed": 1070800027423702203
+    },
+    {
+      "split": "validation",
+      "geometry_id": "e8aa7ec0edd5bcc055c5c315e566da284a137299ebb9beff8cc2076ad702f688",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.09773276249194529,
+        -0.030865490144734234,
+        -0.09523937051450476
+      ],
+      "radius": 0.367840180261277,
+      "feature": 0.11060247320037148,
+      "eval_seed": 367066856361185342
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "3ac86fbef7074fd672b113d174a61df0f359148af23700137475a95138767631",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.08213835478481027,
+        0.0534442070530719,
+        0.011491129756062257
+      ],
+      "radius": 0.40288593085735,
+      "feature": 0.11871277417742826,
+      "eval_seed": 528056868228694106
+    },
+    {
+      "split": "train",
+      "geometry_id": "c61cb1b2cd393ca4cfc7934f2d1affb7158dba6b6fdcccb52b542791886889c3",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.06784955765756305,
+        -0.011196102560728324,
+        0.11365132554944227
+      ],
+      "radius": 0.46694683617468286,
+      "feature": 0.028578936260719456,
+      "eval_seed": 352707051751991002
+    },
+    {
+      "split": "train",
+      "geometry_id": "dc0d2b26fbb76dec2b5d99bc5dd4413b93ac691e4e979dc45c65be0c2df5c98a",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.11449550036991271,
+        -0.11478716471153276,
+        0.11009424910894727
+      ],
+      "radius": 0.4562068118377133,
+      "feature": 0.11845720304920193,
+      "eval_seed": 836752759216213768
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "5c93be816044ab3e87d3246d52044f635fba14d402a24b4bdc362b6b2a78ab16",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.10694478923016562,
+        0.10144061384641906,
+        0.027046192091915472
+      ],
+      "radius": 0.4421857490621531,
+      "feature": 0.12601882685149865,
+      "eval_seed": 1089121496701768762
+    },
+    {
+      "split": "validation",
+      "geometry_id": "2c96b072e1d51a5b4ea8eec874b984e36fda6a1e75ff48c27b9686006567733a",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.10159353348752179,
+        0.07691066455191922,
+        -0.07494287758014223
+      ],
+      "radius": 0.3895940382287887,
+      "feature": 0.049065844047953236,
+      "eval_seed": 992897431446243931
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "397b5cceea876ffe63f2c4726e0bfb772e154e4f04a031f11abb041405c137af",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.060427751083738074,
+        -0.08033279710072928,
+        0.07746021740472192
+      ],
+      "radius": 0.39896257328618523,
+      "feature": 0.05884077715147615,
+      "eval_seed": 754224488517650401
+    },
+    {
+      "split": "train",
+      "geometry_id": "011d088ba65328f577e427e882548a5128a6f016441d29ee780683e7ab4f1de7",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.0779708158055946,
+        -0.0005985061513544276,
+        0.059659023035403824
+      ],
+      "radius": 0.47158240847459665,
+      "feature": 0.02926362621038117,
+      "eval_seed": 609603525219331898
+    },
+    {
+      "split": "train",
+      "geometry_id": "59c1b17976874d44067c763b0e861aeffabda51977a716e0e0c7f2f0fe3eae97",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.03201184249226938,
+        0.08441389109390635,
+        -0.09558126273895369
+      ],
+      "radius": 0.3928759066326404,
+      "feature": 0.13387187975168516,
+      "eval_seed": 648157904288106686
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "7a7fafcb30c950f0f01ae8363593a773d166b3be456f05b73b509b1a0f387dd4",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.09860713616690328,
+        0.02586931571452919,
+        -0.034765879332710525
+      ],
+      "radius": 0.42714000469041635,
+      "feature": 0.06637345617271187,
+      "eval_seed": 1035986033345992247
+    },
+    {
+      "split": "validation",
+      "geometry_id": "2c845545abd47f0b6603d99742f08b7855929192482161505d6f2a7a61c5d9b4",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.04723637899308286,
+        0.04065424915680929,
+        0.05293701027418879
+      ],
+      "radius": 0.4080299858598959,
+      "feature": 0.07610180298291769,
+      "eval_seed": 515091815472129594
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "28bdec5d571c7b19c1dba6461d92e37396305c4aff2e9331285c45b31d9aedf5",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.034225512387593,
+        -0.011687544936661035,
+        0.07777248560236166
+      ],
+      "radius": 0.4392605942008679,
+      "feature": 0.10000733385362243,
+      "eval_seed": 484778564547485539
+    },
+    {
+      "split": "train",
+      "geometry_id": "8783d9b8e1724eecade0cf3595a90d53f5303a7e55ef646d9a873e211b5bc53b",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.0793693436244354,
+        -0.11390629467411065,
+        0.11658379124717796
+      ],
+      "radius": 0.44939051108068817,
+      "feature": 0.12673136052274067,
+      "eval_seed": 45540464059942195
+    },
+    {
+      "split": "train",
+      "geometry_id": "ecdcf757328dce6932ae09503b3891ffd1b09a21c931215d982c7c306dfbd4bf",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.1000163351846457,
+        -0.04894585966188203,
+        -0.1164090547182681
+      ],
+      "radius": 0.36431737253280544,
+      "feature": 0.06494255025321685,
+      "eval_seed": 129010031005930960
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "cb99babaeff52fb57098fd08f1b36f111e9a2a87631871ce1671acdbf0a06021",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.030489017281701433,
+        -0.109938642066362,
+        0.059975442384841704
+      ],
+      "radius": 0.4696099584315847,
+      "feature": 0.04933103866647594,
+      "eval_seed": 401327975524636853
+    },
+    {
+      "split": "validation",
+      "geometry_id": "c6d7d86466c5c4929135ac53861d47a0de454d7d0c37d60dcd25f44811b07d22",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.0810190183965496,
+        0.07564097274128789,
+        -0.1161430495224813
+      ],
+      "radius": 0.45898122062799396,
+      "feature": 0.0688903003169801,
+      "eval_seed": 293063336157889036
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "9e8ed1c0a45b15c6022f91fd83003cfb9bd0adf9beb86c089f60c42586681172",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.02891259454407699,
+        0.08656080433697222,
+        0.11959121006590709
+      ],
+      "radius": 0.4312831418989624,
+      "feature": 0.03260712301253474,
+      "eval_seed": 863363992471445991
+    },
+    {
+      "split": "train",
+      "geometry_id": "f2fd4ceea1b6ea54b78286add5eca90757dbb52ee1c1cddaf487e68568d20c54",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.042535815838415064,
+        -0.08312846543052421,
+        -0.05574050002524493
+      ],
+      "radius": 0.45219749444097845,
+      "feature": 0.03565323536806831,
+      "eval_seed": 842589157543913185
+    },
+    {
+      "split": "train",
+      "geometry_id": "95e3caa2b18fb968552c68aa4d51a6082e81e4221b1d8250cc5c835200c34189",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.08726348342500619,
+        0.11144330940264055,
+        0.06495767494983767
+      ],
+      "radius": 0.4678971008310423,
+      "feature": 0.08639373703833936,
+      "eval_seed": 94859199161958253
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "0f7702dbcf060a2a348a0fda58cf1e22c346e7962551f25466b60f494f0a7439",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.002131017373005001,
+        -0.06397844885253426,
+        -0.0802694788221068
+      ],
+      "radius": 0.4538795117610937,
+      "feature": 0.0834469672176279,
+      "eval_seed": 105987767306703101
+    },
+    {
+      "split": "validation",
+      "geometry_id": "15bea1cc2ff5af31524a12c45535b2d10502ce3f5388a75d43b62ae4c2d47454",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.11481024544428203,
+        0.11888102049812566,
+        -0.05303290175452678
+      ],
+      "radius": 0.4444177042981863,
+      "feature": 0.09275724900496016,
+      "eval_seed": 1018542115560022547
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "abec04b401a82f262d642dc625056bf6387eae0155b35a20cba1a0062a367792",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.10241780868182895,
+        -0.05202731410328859,
+        -0.11658460003733925
+      ],
+      "radius": 0.40437550719475374,
+      "feature": 0.11117943688629434,
+      "eval_seed": 796478212454634228
+    },
+    {
+      "split": "train",
+      "geometry_id": "c5e825aa3a618e48906df79435afe443d050728109621f90952a6f0559ab0556",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.030616860955955685,
+        0.11403434947826926,
+        -0.01588872686604806
+      ],
+      "radius": 0.46804504888415954,
+      "feature": 0.04413170352834003,
+      "eval_seed": 423606960025768503
+    },
+    {
+      "split": "train",
+      "geometry_id": "eb4623107b7e711883728a1f81c3d18a8fa6bd99ed7394e1351f05f1fdb383b8",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.08575965133647301,
+        -0.11327654071839253,
+        0.11514707520701023
+      ],
+      "radius": 0.3837292425993531,
+      "feature": 0.13242657785277945,
+      "eval_seed": 177454750108004332
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "d6aa92a8ed36f3c8ceab8220b5e9368f1313c73fde40e313e14ecf847f3a1771",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.11919567801206683,
+        -0.08170226300917813,
+        -0.031559893709462494
+      ],
+      "radius": 0.43988310866159863,
+      "feature": 0.08518319441243533,
+      "eval_seed": 774714815758283188
+    },
+    {
+      "split": "validation",
+      "geometry_id": "dc94a0497b1cb60152c2c26e272300291b1a6c607e9194c0de960e8d79e8805f",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.0899871385129295,
+        0.0680674214919238,
+        0.06037259443896781
+      ],
+      "radius": 0.41466644239248396,
+      "feature": 0.13354190733228524,
+      "eval_seed": 35492285437895137
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "761c758413f7bb1a845add39ab132f45678001b965666677d95c8fb8d341872d",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.032262098594544514,
+        0.10709173806049271,
+        0.023624513164249128
+      ],
+      "radius": 0.39122924649387375,
+      "feature": 0.06148174829143285,
+      "eval_seed": 500254057133158854
+    },
+    {
+      "split": "train",
+      "geometry_id": "45324a1630eab03ef28c78e87b62d97c709facf49adc01ae2dea3590f4744f14",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.0009570813163560232,
+        -0.008793047793486955,
+        0.053678618616202184
+      ],
+      "radius": 0.45401087326050493,
+      "feature": 0.0752401183145571,
+      "eval_seed": 103426852819644931
+    },
+    {
+      "split": "train",
+      "geometry_id": "c8924ef14e6b759981123c2f5f7e0a134dd13c5c0da128eec4fc5756d41a312e",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.00865470511962628,
+        -0.016467921024583554,
+        -0.07117789148993614
+      ],
+      "radius": 0.47857415970855605,
+      "feature": 0.09561724868080965,
+      "eval_seed": 265519224183257428
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "a17f4a8ff4883a6d96f77d91a11bd14d2666fcf4315eb024e81fc19252f438f8",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.04304768283897967,
+        0.036185015779887836,
+        -0.08153398376435214
+      ],
+      "radius": 0.4747752793080521,
+      "feature": 0.03476694310218778,
+      "eval_seed": 659384665957165432
+    },
+    {
+      "split": "validation",
+      "geometry_id": "b84a9e227bb711096ab4304fd45fe2022be3bfa21755202fde33616b04f82b87",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.04304757961333433,
+        -0.10967119297053343,
+        -0.07085489323862476
+      ],
+      "radius": 0.41373837565376287,
+      "feature": 0.08302438113293381,
+      "eval_seed": 517445755712314501
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "93aa5cdc7db834947a928ca2da5d4b332696a94b9befc5ffabfb16273432a7da",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.009742613798540772,
+        -0.075493489294151,
+        0.038005344619490955
+      ],
+      "radius": 0.3942103196587558,
+      "feature": 0.10326693600458797,
+      "eval_seed": 439866347825061350
+    },
+    {
+      "split": "train",
+      "geometry_id": "7a8adc09560ea99e5ac96cc263d9b3953673c37e369b579ac3301a305076e39a",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.018430432426828208,
+        -0.03535507955050814,
+        -0.04932116665333354
+      ],
+      "radius": 0.3600972187724273,
+      "feature": 0.12062659056127942,
+      "eval_seed": 988320380136420371
+    },
+    {
+      "split": "train",
+      "geometry_id": "388bed3f462df0595bf42ca5d4667fa59290a7cf1f6add35a011495357f2ac53",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.056471276302131765,
+        0.08435433970788261,
+        -0.0817595183620089
+      ],
+      "radius": 0.478671672772118,
+      "feature": 0.04377506655881841,
+      "eval_seed": 259461825497338666
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "87503e378d54aadf85e4066afcfabd6ad948ccb5a8c9d9170dc797fa47576c8b",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.07613607294924393,
+        -0.034585798012501445,
+        -0.04114748516145718
+      ],
+      "radius": 0.4601316707216063,
+      "feature": 0.1027860601516018,
+      "eval_seed": 721185873881442448
+    },
+    {
+      "split": "validation",
+      "geometry_id": "879d151c33ac2d6bfd4cab2c65f8a6b333198895127c16fe382ce1b53515aed8",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.029249975826346114,
+        0.11764250611894253,
+        -0.0586997311099379
+      ],
+      "radius": 0.4329373285843961,
+      "feature": 0.11042414518133722,
+      "eval_seed": 555737767469357340
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "646ece505b29c957cd9797015383751e1a168747175204b60362e74772a270fe",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.09762393345564616,
+        -0.09118990510835213,
+        -0.00980657719520718
+      ],
+      "radius": 0.37259502280884554,
+      "feature": 0.0725129253656176,
+      "eval_seed": 1016365213576189660
+    },
+    {
+      "split": "train",
+      "geometry_id": "3395fcf79f44319ce48e5fe3163ecb506b9719b31b2015b478686359851a9f0c",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.00415281252277426,
+        -0.00923247349717013,
+        0.10992231016908666
+      ],
+      "radius": 0.4388894055258644,
+      "feature": 0.06057236325549918,
+      "eval_seed": 1002126509936178582
+    },
+    {
+      "split": "train",
+      "geometry_id": "b54ef91e5539bd8aa524a1151f384d46f1634826208cbf57206e3660b7af6e81",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.11671337671764224,
+        -0.04703498349903086,
+        0.06074879406305264
+      ],
+      "radius": 0.4603368501470243,
+      "feature": 0.06897484807692261,
+      "eval_seed": 578089482521776405
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "625adfdd7bce23e53d6bf31029e82f2712d09d6d3921d0a8b8fcdd9de6a97f29",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.062213998168713036,
+        0.10056406242467913,
+        0.023203897135335494
+      ],
+      "radius": 0.39023688788620314,
+      "feature": 0.06635114458285855,
+      "eval_seed": 1105555179833939170
+    },
+    {
+      "split": "validation",
+      "geometry_id": "5279ffee549efa7df3f39876cd91df2af5150f78673171c4ba0816a373e19353",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.0023402562682641875,
+        -0.10418618883415404,
+        -0.10218425244151094
+      ],
+      "radius": 0.3626460355021687,
+      "feature": 0.09444952063338949,
+      "eval_seed": 217526274149459904
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "117bc27c3dadaf4b3c24f15f6147c303e52d8f6ba2d9e2e2791eb1dd1bc76a9c",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.1133765682505607,
+        -0.011853839103103322,
+        0.05010568520882125
+      ],
+      "radius": 0.4044724732868197,
+      "feature": 0.07945224255307304,
+      "eval_seed": 393974624013364074
+    },
+    {
+      "split": "train",
+      "geometry_id": "9582c0b3ff9014126991d56192222e670182f8c98deca22e29073c94b958d215",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.04490048521487308,
+        -0.018162477524557158,
+        -0.055099499214750866
+      ],
+      "radius": 0.3895907056352544,
+      "feature": 0.06985464673616687,
+      "eval_seed": 732727635807040712
+    },
+    {
+      "split": "train",
+      "geometry_id": "60d3cd8e5d7e3453bf2e62b0ab63c3660f005474258948ce26e6723c534cc1cc",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.0848657821974689,
+        -0.06572927190913216,
+        0.023860793848764328
+      ],
+      "radius": 0.3821889703820931,
+      "feature": 0.053044019514923685,
+      "eval_seed": 698666902636887433
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "c55256a273871a9dd0823788a7b371d2938de78eb4cb38d3b1849e94871ab141",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        0.05660992875360879,
+        -0.04396480447237251,
+        0.06277033168553037
+      ],
+      "radius": 0.3674208455276207,
+      "feature": 0.12642518960528892,
+      "eval_seed": 773169341432990190
+    },
+    {
+      "split": "validation",
+      "geometry_id": "b54ba83d55439d6081c2f5a3108be25150c894a44e1b252ec6e1aada875641aa",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.11177748087642063,
+        -0.07844451178243746,
+        -0.06175873830796056
+      ],
+      "radius": 0.36760938400171317,
+      "feature": 0.10907504417157224,
+      "eval_seed": 1124978038409621212
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "c1cdf09908a9bef2409f2fdd0d44f0c1095e344ff4bb6bf230ea7bae69a99e0a",
+      "family": "csg",
+      "label_kind": "implicit",
+      "center": [
+        -0.06837735497120886,
+        -0.08037389799149212,
+        0.1157799784767641
+      ],
+      "radius": 0.41010596848575176,
+      "feature": 0.06345955269812723,
+      "eval_seed": 78707926724307682
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "7e670258f0710e24e35d3649c4a426e8bddfb341d5562446b0e9c4dfab24f724",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        -0.0035907980574759607,
+        -0.052026120444938276,
+        0.1013409807258
+      ],
+      "radius": 0.3609174347843293,
+      "feature": 0.033241416719098305,
+      "eval_seed": 697580795423557570
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "6b221bfef8ba3d0603a1cd52a11be751408a0e25240617d25b9c269e8eb40a67",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        0.07898353217300222,
+        0.029774049182496293,
+        -0.09985653475192999
+      ],
+      "radius": 0.456885896826838,
+      "feature": 0.07347408580654334,
+      "eval_seed": 691144372077420197
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "7da960fcf65f62de2e95aa45a7d20d9a465d0dea022962b0d902cb988b04171d",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        0.03979660739438107,
+        -0.10051022054405268,
+        -0.055658573850950424
+      ],
+      "radius": 0.4061878882199059,
+      "feature": 0.09414903935655797,
+      "eval_seed": 1056957821311501498
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "071a52bd14aa1110777494f88f88ebb2a42ee2fecf6aeab88572b33e1686d02d",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        0.0018050102375700983,
+        0.08284143191075014,
+        0.018511785029242
+      ],
+      "radius": 0.4246877091612295,
+      "feature": 0.12107385684912952,
+      "eval_seed": 676786547863077329
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "7164131328923e4c6714b548ba2caa1bdd5cb4e99c3eb571974c208420e1c983",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        -0.0008606492450135284,
+        -0.05985523562190197,
+        0.085437792402149
+      ],
+      "radius": 0.4786953278264059,
+      "feature": 0.09920545490404528,
+      "eval_seed": 243620926980268039
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "e83a0329e8d0748ae13628690cb26328b9291041a3d0a1b7d879d59e7f490edb",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        0.09455617899931834,
+        0.07065235572446968,
+        0.0988285793886231
+      ],
+      "radius": 0.40338365685674815,
+      "feature": 0.12046019313361708,
+      "eval_seed": 798383364018543373
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "fd8b77abad0fa7d42ce5c2a0179547709bf3319a2ab4afb27e16834b3d419812",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        0.02937976999189232,
+        0.06756245218016668,
+        -0.05426814065604539
+      ],
+      "radius": 0.41286853340129925,
+      "feature": 0.08914371991540126,
+      "eval_seed": 224302908410374159
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "0b4a81ef51b6f5094329ef124957588f5469ac6f14e379862de5618d9e6e15dd",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        0.11527858759558382,
+        -0.09872529919822559,
+        0.039728280103268426
+      ],
+      "radius": 0.4063485974140619,
+      "feature": 0.12048034243235242,
+      "eval_seed": 1099203441126396520
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "8f5e038d60d85c236e9bc3ad450e5d1f177a9922ff443a94106e5c3fa57a920a",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        0.08944129384792232,
+        -0.03707370590019472,
+        0.10973246885542501
+      ],
+      "radius": 0.46462570872433406,
+      "feature": 0.03575137243825771,
+      "eval_seed": 388441336360690761
+    },
+    {
+      "split": "final_family",
+      "geometry_id": "6213622d7a9f02d98d64b6c81d11ff9b25f8710b2be8f4f0b2369fee5897c291",
+      "family": "periodic",
+      "label_kind": "implicit",
+      "center": [
+        0.0016523361158998634,
+        -0.03166737453171675,
+        -0.048809151409541854
+      ],
+      "radius": 0.4108714731597669,
+      "feature": 0.045681226088324874,
+      "eval_seed": 856563193905780928
+    },
+    {
+      "split": "train",
+      "geometry_id": "ced44c7a5afebb9f7ee13f03ae01f7ebf9cb94c78cf56e45a42981f9fd34f863",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.11263709906900293,
+        0.06125603968909818,
+        0.0029511682206176393
+      ],
+      "radius": 0.3794332631965727,
+      "feature": 0.05089366658557632,
+      "eval_seed": 690019916638260832
+    },
+    {
+      "split": "train",
+      "geometry_id": "3e1dc3039e3e7c49e1ceea870af83d66a8dd871324b2b7c17673f4722dc97e7a",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.02284036515044649,
+        -0.08212235014516683,
+        -0.04143307120228085
+      ],
+      "radius": 0.3886593386542776,
+      "feature": 0.05575420234386428,
+      "eval_seed": 676601395741010162
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "3a8cae5479ba16c69ef482c3b3b9d46127facdf52e50c1ac8e53d60f6ac25c1b",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.05557125825225155,
+        -0.06237336661668611,
+        -0.08266080682651733
+      ],
+      "radius": 0.36411535838948494,
+      "feature": 0.11045884419882815,
+      "eval_seed": 900913128823022005
+    },
+    {
+      "split": "validation",
+      "geometry_id": "3921dcb0d4f58423e3540c84c078d4a2588c6dc72341056487aa720692b3489a",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.10202898379262565,
+        -0.009638530975706702,
+        -0.09687425617841947
+      ],
+      "radius": 0.4552048190805993,
+      "feature": 0.046287814813857256,
+      "eval_seed": 12467132529019417
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "5b94afb56fdd0259eb703a9815b86cd364ee499f8905aa07141be9684a0eedb9",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.06322567384054828,
+        -0.023655226842223695,
+        0.015901947044193482
+      ],
+      "radius": 0.4288038398989855,
+      "feature": 0.03764187615812723,
+      "eval_seed": 556742431776203737
+    },
+    {
+      "split": "train",
+      "geometry_id": "88c3bf54a12a6f90a59f3bc89e589742a3b3c135de9456d13eec1efc1db4ab00",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.09540687064959975,
+        0.08658791129508894,
+        -0.11570989728503504
+      ],
+      "radius": 0.41250713003315975,
+      "feature": 0.07486914750289062,
+      "eval_seed": 470985641565850867
+    },
+    {
+      "split": "train",
+      "geometry_id": "1e292a1dfddfe7e842e0a69e5f7a963485c4c4ef634ac1026c3555e6c553500d",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.009204544711323037,
+        0.031770538360788914,
+        -0.09860351634096026
+      ],
+      "radius": 0.45822644409651664,
+      "feature": 0.05077634005532644,
+      "eval_seed": 429511948587088113
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "28b19442ac57a0f2fd469cd671f162bd206b26b6550f36f75cbfed5420fa4436",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.06974347206842493,
+        -0.06801111508817584,
+        0.06916357111305257
+      ],
+      "radius": 0.4096379565651314,
+      "feature": 0.027405762799770132,
+      "eval_seed": 204158419319878222
+    },
+    {
+      "split": "validation",
+      "geometry_id": "d138ef953e5a69b97856b9d0e4513e58ef6c71c26eeaaf3cef90cabebef87992",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.10294366610527145,
+        0.012638740734796927,
+        0.0581511409720156
+      ],
+      "radius": 0.44435925695046036,
+      "feature": 0.03210786856789385,
+      "eval_seed": 71756384324491133
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "788d651e71a648dae469088bf17d06c106b6a7f0db30f7c1f573ad2b3cad8bcb",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.09849618861984488,
+        0.0963423523199892,
+        -0.033766624802355164
+      ],
+      "radius": 0.3734324429681839,
+      "feature": 0.045854876514638786,
+      "eval_seed": 130830703634583130
+    },
+    {
+      "split": "train",
+      "geometry_id": "f99fbe51e22183844dd957a161d0e4ebc54886cfc2e9a429ab9f87a9d4dd964a",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.1084992935853168,
+        -0.05527757322256338,
+        0.10725051357062568
+      ],
+      "radius": 0.4416167994002732,
+      "feature": 0.05371662756294958,
+      "eval_seed": 197527734929792502
+    },
+    {
+      "split": "train",
+      "geometry_id": "1c59ddcc711717962fafb87edb66d0ae771656bafab858edecab1a428c238676",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.039293821040196034,
+        0.07057130003851703,
+        -0.07644179670178415
+      ],
+      "radius": 0.3656476420584742,
+      "feature": 0.03617700278378891,
+      "eval_seed": 1048446309857165245
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "6c9e07cbd120165fe2f719d7bc5b413cdd2a5809031d67b1b5c875a6e3e93b58",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.10827941015144496,
+        0.11999615767927682,
+        -0.0396336411205975
+      ],
+      "radius": 0.4548275059914299,
+      "feature": 0.06096023565186807,
+      "eval_seed": 894775499002117036
+    },
+    {
+      "split": "validation",
+      "geometry_id": "f20ab32f2eb92f9c1c0e53a5506c719c4e58702d670b687cfffd6466d99c02e7",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.018890797017682828,
+        -0.08059211889608286,
+        0.047621477916420574
+      ],
+      "radius": 0.3929496305845793,
+      "feature": 0.10799601546279713,
+      "eval_seed": 248367868454407346
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "e5c77ebf33d6c4db65ef30309266dc512d63c5817bcb5b0f770eb8ecf57e0b1b",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.10909398049175603,
+        0.025913195486316848,
+        0.011473356507954696
+      ],
+      "radius": 0.4702468582650192,
+      "feature": 0.08699402563505275,
+      "eval_seed": 370878936522417052
+    },
+    {
+      "split": "train",
+      "geometry_id": "0934d03558410af39da490268c95ef9f33ea274ac9aa9ca145340d3c3c6ce927",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.033443271453829304,
+        0.01418403177341071,
+        -0.040579000320843564
+      ],
+      "radius": 0.44854108568249373,
+      "feature": 0.06401247095387538,
+      "eval_seed": 250571997453867288
+    },
+    {
+      "split": "train",
+      "geometry_id": "026a19f4386f9971831f2513898fdfcf924d41cb30e2cf5ef54b4037508e96c6",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.05240869725215448,
+        0.07606174964494608,
+        -0.004825141534684135
+      ],
+      "radius": 0.47205534771035407,
+      "feature": 0.05861107503719289,
+      "eval_seed": 497743855491030882
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "6ba60db3cf23ab8c94e5744e40fa29d772df9d5b1a50d00fbf0c46af95a54b76",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.009573284897936088,
+        0.047066968689898736,
+        0.06128985367321935
+      ],
+      "radius": 0.3656045390178372,
+      "feature": 0.09019537747626746,
+      "eval_seed": 721857378696169117
+    },
+    {
+      "split": "validation",
+      "geometry_id": "89a80801b0f15b795500cd6569f28e18b0c05050d590fd086c78e4b0956fe0b9",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.07693475667895056,
+        -0.11091501505179115,
+        0.11292176781534688
+      ],
+      "radius": 0.4785248446874674,
+      "feature": 0.0713401778467809,
+      "eval_seed": 680835604703257278
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "898915316f50b1470104e151f43564ac945a0b555a2047c187e05e517c0d4597",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.06918847891694685,
+        0.1170436441093747,
+        0.086613835052637
+      ],
+      "radius": 0.40100178826180644,
+      "feature": 0.025129827130092108,
+      "eval_seed": 1067570629054405648
+    },
+    {
+      "split": "train",
+      "geometry_id": "8c6227c800e8ef7675bdd6dc3056590ecb942e919160768d2126a11fd43a7b72",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.02648226932784381,
+        0.04537251340935791,
+        0.09781675279782492
+      ],
+      "radius": 0.4470229765008552,
+      "feature": 0.0800804779270313,
+      "eval_seed": 6653136770032678
+    },
+    {
+      "split": "train",
+      "geometry_id": "d6ad5ea25c6acee916cea297d6e6a840cdbdec286a7b1796ecc6b08e4335c572",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.05926276739979996,
+        0.10158010756959052,
+        -0.0524621891859991
+      ],
+      "radius": 0.36433084514728964,
+      "feature": 0.11073668850731022,
+      "eval_seed": 695589386998237823
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "4d42ae05f8ef2f9dee2d23d0a9d965b0f1f7ead386e3bbc356f892a291ab99f0",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.0430933192604441,
+        0.001079146256607419,
+        0.09561246352952127
+      ],
+      "radius": 0.385225208477129,
+      "feature": 0.07336355005296785,
+      "eval_seed": 1045430322368114757
+    },
+    {
+      "split": "validation",
+      "geometry_id": "ae819baaa3e6a494775790716682f8f09eede7d90998e9d6a2e72fd8bd2c044f",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.05827477906883378,
+        -0.04612812556805092,
+        0.023596050093053128
+      ],
+      "radius": 0.47125578770494236,
+      "feature": 0.0573187243776597,
+      "eval_seed": 393420239503817611
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "8682e9bbf0bdad38b60ac7cea2cdf52093736ddc965594a7c7bb1a3da4f6dd86",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.09776307087105754,
+        0.04310587424797052,
+        -0.045442187720510216
+      ],
+      "radius": 0.37319102418406624,
+      "feature": 0.13125207721148346,
+      "eval_seed": 160146677590210184
+    },
+    {
+      "split": "train",
+      "geometry_id": "13497f15cac10f994f9bf8b5d284a22106741c51ba69d17b124649513b88d8c9",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.09769491892989857,
+        0.11034726943571843,
+        0.10537869827128127
+      ],
+      "radius": 0.3982014773101172,
+      "feature": 0.030955054368331052,
+      "eval_seed": 299839956293764680
+    },
+    {
+      "split": "train",
+      "geometry_id": "ebba4fcf7d9c6a6b939c0d232e3f1d889dfdf691902b0ff47341afa1e18a9666",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.09369963023930998,
+        -0.007495627346379138,
+        0.042191559524768135
+      ],
+      "radius": 0.3938990705373687,
+      "feature": 0.12719784965932746,
+      "eval_seed": 270802504616652191
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "3c8597953ed71f4f6ae69e120a01c555a9af1a2b55679ba8022fd8db935cfab5",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.017528348998611942,
+        -0.1055789589498929,
+        -0.10159681446988555
+      ],
+      "radius": 0.3758838159675966,
+      "feature": 0.07933504268584499,
+      "eval_seed": 874365058987153539
+    },
+    {
+      "split": "validation",
+      "geometry_id": "c72dacb1de9f701bc338112a3fd58d0031b2c1a45d3c890b9eb9165672ca5b58",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.06897374476870505,
+        0.010083118162084681,
+        0.08175599031959896
+      ],
+      "radius": 0.4551177222681988,
+      "feature": 0.12876726466496574,
+      "eval_seed": 781380217830869645
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "4fdc55d7cbf325841b6eb45279a7cac97834a96644a0954b9338b1e58fe25575",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.0464147740248492,
+        0.10663737919525057,
+        0.09546715627855445
+      ],
+      "radius": 0.37561882147386044,
+      "feature": 0.027929189890061507,
+      "eval_seed": 195629208238281229
+    },
+    {
+      "split": "train",
+      "geometry_id": "48fb30462a39a6eb2ba8a7b2f025a8eb4e643ec864406035b38fcc8144571c26",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.09069789896108768,
+        0.032721965190021324,
+        -0.07956969164087427
+      ],
+      "radius": 0.4755023225045142,
+      "feature": 0.1283779730173355,
+      "eval_seed": 21229862985964886
+    },
+    {
+      "split": "train",
+      "geometry_id": "1a0ce8f43feb6027d9d58e9436d07bf9f90476bc50b0da5c130c9349b643d0c7",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.05063752906420553,
+        0.11383319813372633,
+        -0.09053288335964935
+      ],
+      "radius": 0.42542876227841586,
+      "feature": 0.12982207569902782,
+      "eval_seed": 716690500197284577
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "19aafdd0c31beb36e8537c7ae47726e1210a97fa40c3897ffea56b951831f508",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.05265473757510131,
+        0.0013203298213774195,
+        -0.018613150589338587
+      ],
+      "radius": 0.3991484929108997,
+      "feature": 0.03213808994210286,
+      "eval_seed": 346404469322998523
+    },
+    {
+      "split": "validation",
+      "geometry_id": "639eb6e5c0f659dbea68a4e7a5adce11f688ea88604485a634bc0264a8e7af01",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.06526626950320835,
+        -0.027362841475871466,
+        -0.10682551398351246
+      ],
+      "radius": 0.37122357337248396,
+      "feature": 0.11414004789768015,
+      "eval_seed": 153317183896174882
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "7cd1634f59b96111d44f65ce4ecf79a38a3157863940306a5280a25a38a16fc3",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.10021980447844869,
+        -0.08588734912203194,
+        0.08777554249177269
+      ],
+      "radius": 0.4510132025608715,
+      "feature": 0.11447094812565986,
+      "eval_seed": 506174693721271033
+    },
+    {
+      "split": "train",
+      "geometry_id": "6ff725c5e637217da5117796a83b861759a89ac629207150d5b4265e39558ff0",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.052807374166478585,
+        0.08684733330881628,
+        0.11435572901343322
+      ],
+      "radius": 0.4321129951448129,
+      "feature": 0.03004131158330486,
+      "eval_seed": 660919706624091047
+    },
+    {
+      "split": "train",
+      "geometry_id": "eda4a381dcfdff8dadfb7c2ab6d317bc3a4917d8b4ef716fd12064d20e8a24bb",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.05143901961056818,
+        -0.04965853768182288,
+        0.06244721789137003
+      ],
+      "radius": 0.41907204109000035,
+      "feature": 0.12712644531439707,
+      "eval_seed": 171952832157718997
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "1661a0389e6fed0bc68cb62b43895093e72cc9f15bca5a9225cd8a858d2ad52a",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.06757737841193656,
+        -0.005829796404084736,
+        0.07314453891479267
+      ],
+      "radius": 0.40024623341423105,
+      "feature": 0.11614052687771953,
+      "eval_seed": 393826840185622519
+    },
+    {
+      "split": "validation",
+      "geometry_id": "0b13a6828231ea6bc024f28c9758906aff18d4f80d07517f5e47371b9f77ce3e",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.11640528169631723,
+        -0.10738644693283161,
+        -0.029464872818551577
+      ],
+      "radius": 0.3753167341004597,
+      "feature": 0.03167096977795718,
+      "eval_seed": 779423400667508002
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "91421a4065c4ce73dae42f7522bb2b73243978c8352166d065a341f1d93d2fb0",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.11421355616140043,
+        -0.06400164652967205,
+        0.09679653910400912
+      ],
+      "radius": 0.37770664286896327,
+      "feature": 0.04534622061274593,
+      "eval_seed": 108946295526191716
+    },
+    {
+      "split": "train",
+      "geometry_id": "eb57f4e57b8de2accefaa9fb84a8d398a282bf3ec77ff0efd812fefae264230a",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.11693982943252315,
+        0.028839020548337785,
+        0.10462024685174037
+      ],
+      "radius": 0.4179233774997908,
+      "feature": 0.09693611330689614,
+      "eval_seed": 561302115035921030
+    },
+    {
+      "split": "train",
+      "geometry_id": "65499f7e652630f9601957c2ec1b0da51e9d974e8d66e55976fc8c9f6df038f3",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.0207151897367637,
+        0.07958585416133082,
+        -0.018410124911022896
+      ],
+      "radius": 0.4139425718797203,
+      "feature": 0.03890271331508092,
+      "eval_seed": 326743512308249037
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "3b6b80431a3ec4d0c1fa84bff8b03626099325122ae24aeb88b0dbe6fb4cdbfe",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.08823239666854713,
+        0.11106600287441526,
+        -0.11526050994364273
+      ],
+      "radius": 0.37439179347786794,
+      "feature": 0.11204591764139893,
+      "eval_seed": 185051534920599667
+    },
+    {
+      "split": "validation",
+      "geometry_id": "4253a8d841a0d06497248aedeea43025eac0d8d7f348c296248b83c1f08ef483",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.11085855811642852,
+        -0.07487630575040836,
+        -0.005874140430142005
+      ],
+      "radius": 0.4154178803761201,
+      "feature": 0.11979429778923337,
+      "eval_seed": 1064861595190335467
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "dfa780476f3a1784a02b29863831fed0ab8460901436bc39de514376c717e8ed",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.10367570971497012,
+        0.10742863634342453,
+        -0.0662571399672712
+      ],
+      "radius": 0.4710014867444434,
+      "feature": 0.1032466434336741,
+      "eval_seed": 441532795678598560
+    },
+    {
+      "split": "train",
+      "geometry_id": "75d0d57fe7fa99c437f444db3ef9234ddcf20a7361c15f75b03d72680e1d6e4a",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.07942511456535128,
+        -0.07736576753774047,
+        -0.03659363527038992
+      ],
+      "radius": 0.46378865283576987,
+      "feature": 0.07072058596522442,
+      "eval_seed": 669445914235002362
+    },
+    {
+      "split": "train",
+      "geometry_id": "16103178ff74d9bb92bcd8876b326a88326b8625d5519b84564c74e323069f6a",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.11097165386606567,
+        0.0976045945208982,
+        -0.005982484817456682
+      ],
+      "radius": 0.43271552776875943,
+      "feature": 0.10428318458857008,
+      "eval_seed": 811063517876519857
+    },
+    {
+      "split": "calibration",
+      "geometry_id": "e76e61663d6a1cc6fbf11dc0c740baedfb7c4e165d9e7c405d0111de488b2646",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.11741547774456979,
+        0.0012372063535067979,
+        0.05767926910367818
+      ],
+      "radius": 0.4712020084501876,
+      "feature": 0.06278212457651447,
+      "eval_seed": 942641371276306085
+    },
+    {
+      "split": "validation",
+      "geometry_id": "497904d2aa8682500cefdcc86805e44bb6668e96ebe18a8fcad8aeb159c986f6",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        0.032015843035015285,
+        0.011900786892208692,
+        0.10542967413462162
+      ],
+      "radius": 0.3715700750793634,
+      "feature": 0.11445281338718821,
+      "eval_seed": 297374040117623894
+    },
+    {
+      "split": "final_instance",
+      "geometry_id": "d52e19ac1dcde103ecbc2bf7c84ff002dc5e5687cfb053fb437df4c8bf228411",
+      "family": "smooth",
+      "label_kind": "implicit",
+      "center": [
+        -0.02341602136408112,
+        0.05083229591887181,
+        -0.038991215622481035
+      ],
+      "radius": 0.3900229276384604,
+      "feature": 0.1279881156166497,
+      "eval_seed": 261149431238028669
+    }
+  ],
+  "sources": {
+    "neural_geometry/__init__.py": "23170488b7a0b8f02964504a13534fc562da8b0b408a4eb64bfb500f5be7b46e",
+    "neural_geometry/adaptive.py": "0bb8bccd4b266b02e55e267048a69f9ba9e8dc7620292aa297288626b8d786c7",
+    "neural_geometry/allocation.py": "f7dfa960ef9c26576aeb289dfce501293ab820a2ba96a43468f2fb5e61623130",
+    "neural_geometry/baselines.py": "fd1da8dba79eef27611ef85721bc1b4baf5d6688e4362910174b0dc932ed25c3",
+    "neural_geometry/benchmark.py": "adad457ef7ab8f8675b3039cf7803a64bdb9028263ef241ea7d71997b3fecc71",
+    "neural_geometry/compact_field.py": "a47eff907c8d4b6dac8d7922af48a47f3f332e40ff151d3e128530f112dc02a6",
+    "neural_geometry/compare.py": "b4ae6fbbe6f4bea104bb9c31b43d5f0a05c9fcc2ff71e35d6cf7075dfe1fccc4",
+    "neural_geometry/convergence.py": "e0216eb80cbdfe3d90eed5838e8227f44b047ddd18a5bb36c44214f93166989a",
+    "neural_geometry/evaluation.py": "def943ef350ed089422c4293455be7f0a0d7f2ba4dc1c6b140f60c22ef43900d",
+    "neural_geometry/geometry.py": "8f34a6989e1159db1c8d1a93cee9e2f902d5b0030f0b385f5cede3e7e3117bff",
+    "neural_geometry/local_encoding.py": "2c3b41bd0b337603feb6e3607ab0a8124d760dffb1d1cf0023e7d375adfa87d5",
+    "neural_geometry/metrics.py": "dfc000422926c84a81a9c4f023c731c9320ac1966c9032da24bfc4775a5c50ae",
+    "neural_geometry/models.py": "17a5f4e816733126fffa0e28e6d37e2e310eb89c1d409f26309a1363f76eabdb",
+    "neural_geometry/provenance.py": "9c917475a4c163b21dc3779811e88570520061fe2fd4c7ace079eae1e08979ed",
+    "neural_geometry/run.py": "2d396eca1f723f6ca4f0471c3147b1790476475dd41161401275354ad170e116",
+    "neural_geometry/statistics.py": "b94fc80bc9a92c06647e88c7fcd84b3f27f56c8e6035a079b04d8fcf591b38b5",
+    "neural_geometry/streamed_native_field.py": "0cc915e6ddf873997148be6c9992c7442900a9df0185de3a325bdc6cd2807d8b",
+    "neural_geometry/sweep.py": "b5476ca8d98deb3b98048d6031e0696b3991c68d42410327205b975a8234aa9f",
+    "neural_geometry/triangle_field.py": "fb2c0022dde5efa05e983fbba55be4bbdfad56a83737e30d75cc7c466b5f5b14"
+  },
+  "endpoint": "validation mean paired RMS difference vs first method by label and budget; complete seed panels; Holm",
+  "failure": "non-ok or RMS above threshold",
+  "interval": "95% geometry percentile",
+  "sealed": [
+    "final_family",
+    "final_instance"
+  ],
+  "sha256": "c4e25b385172c4fed711ccc45f52bb7b18d22f716c448ec3f90f1e955cb367be"
+}

@@ -11,3 +11,6 @@ results/v4/** -text
 *.png binary
 *.bin binary
 *.npz binary
+
+# Keep published campaign checksums reproducible across platforms
+results/campaign/** text eol=lf
