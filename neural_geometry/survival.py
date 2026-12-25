@@ -198,12 +198,20 @@ def run(plan, out, processes, reserve=0):
         )
         if (g["geometry_id"], method, budget, seed, g["width"]) not in done
     ]
-    with (
-        out.open("a", encoding="utf8") as stream,
-        multiprocessing.get_context("spawn").Pool(processes, maxtasksperchild=64) as pool,
-    ):
-        for row in pool.imap_unordered(partial(guarded, reserve=reserve), jobs):
-            print(json.dumps(row, allow_nan=False), file=stream, flush=True)
+    work = partial(guarded, reserve=reserve)
+    with out.open("a", encoding="utf8") as stream:
+
+        def save(rows):
+            for row in rows:
+                print(json.dumps(row, allow_nan=False), file=stream, flush=True)
+
+        if processes == 1:
+            # In this process: a pool would hold a second copy of the libraries.
+            save(map(work, jobs))
+        else:
+            context = multiprocessing.get_context("spawn")
+            with context.Pool(processes, maxtasksperchild=64) as pool:
+                save(pool.imap_unordered(work, jobs))
 
 
 def wilson(k, n, z=1.959964):
