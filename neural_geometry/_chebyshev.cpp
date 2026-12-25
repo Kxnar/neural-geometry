@@ -98,9 +98,18 @@ template <class T>
 class Buffer {
 public:
     Buffer() = default;
-    explicit Buffer(size_t n) : raw_(new unsigned char[n * sizeof(T) + 63]), size_(n) {
-        const auto address = reinterpret_cast<uintptr_t>(raw_.get());
+    explicit Buffer(size_t n) { reserve(n); }
+    void reserve(size_t n) {
+        if (n <= cap_) {
+            size_ = n;
+            return;
+        }
+        std::unique_ptr<unsigned char[]> next(new unsigned char[n * sizeof(T) + 63]);
+        const auto address = reinterpret_cast<uintptr_t>(next.get());
+        raw_ = std::move(next);
         data_ = reinterpret_cast<T*>((address + 63) & ~static_cast<uintptr_t>(63));
+        cap_ = n;
+        size_ = n;
     }
     T* get() { return data_; }
     const T* get() const { return data_; }
@@ -110,7 +119,10 @@ private:
     std::unique_ptr<unsigned char[]> raw_;
     T* data_ = nullptr;
     size_t size_ = 0;
+    size_t cap_ = 0;
 };
+
+thread_local Buffer<float> tls_dense_scratch;
 
 struct Points {
     const char* data;
@@ -237,7 +249,7 @@ void fold4_sse2(const float* const* c, int n, int tiles, const float* t, size_t 
 
 const Ops kPortableOps = {8, basis_portable<8>, store4_sse2, fold4_sse2, rows1_sse2, dot_portable<8>};
 
-NG_AVX2 void basis_avx2(const float* x, int n, float* t, float* d) {
+NG_AVX2 NG_INLINE void basis_avx2_inline(const float* x, int n, float* t, float* d) {
     for (int p = 0; p < 24; p += 4) {
         const __m256d v = _mm256_cvtps_pd(_mm_load_ps(x + p));
         const __m256d two = _mm256_add_pd(v, v);
@@ -259,19 +271,30 @@ NG_AVX2 void basis_avx2(const float* x, int n, float* t, float* d) {
             b = next;
         }
     }
-    _mm256_zeroupper();
 }
 
 // 4 rows by 24 points: 12 accumulators, 3 basis vectors, 1 broadcast.
-template <bool Fold>
-NG_AVX2 NG_INLINE void rows4_avx2(const float* const* c, int n, const float* t, const float* w, float* r) {
+// Initializes from the highest degree k = n - 1 with mul, then accumulates downward.
+template <int Mode>  // 0 = store to r, 1 = fold with w into acc0, 2 = fold with w into acc0 and dw into acc1
+NG_AVX2 NG_INLINE void rows4_avx2_core(const float* const* c, int n, const float* t,
+                                       const float* w, const float* dw, float* acc0, float* acc1) {
     const float *p = c[0], *q = c[1], *u = c[2], *v = c[3];
-    __m256 a0 = _mm256_setzero_ps(), a1 = a0, a2 = a0, b0 = a0, b1 = a0, b2 = a0;
-    __m256 c0 = a0, c1 = a0, c2 = a0, d0 = a0, d1 = a0, d2 = a0;
-    for (Py_ssize_t k = n - 1; k >= 0; --k) {
-        const __m256 x = _mm256_load_ps(t + 24 * k), y = _mm256_load_ps(t + 24 * k + 8),
-                     z = _mm256_load_ps(t + 24 * k + 16);
-        __m256 s = _mm256_broadcast_ss(p + k);
+    Py_ssize_t k = n - 1;
+    __m256 x = _mm256_load_ps(t + 24 * k), y = _mm256_load_ps(t + 24 * k + 8),
+           z = _mm256_load_ps(t + 24 * k + 16);
+    __m256 s = _mm256_broadcast_ss(p + k);
+    __m256 a0 = _mm256_mul_ps(s, x), a1 = _mm256_mul_ps(s, y), a2 = _mm256_mul_ps(s, z);
+    s = _mm256_broadcast_ss(q + k);
+    __m256 b0 = _mm256_mul_ps(s, x), b1 = _mm256_mul_ps(s, y), b2 = _mm256_mul_ps(s, z);
+    s = _mm256_broadcast_ss(u + k);
+    __m256 c0 = _mm256_mul_ps(s, x), c1 = _mm256_mul_ps(s, y), c2 = _mm256_mul_ps(s, z);
+    s = _mm256_broadcast_ss(v + k);
+    __m256 d0 = _mm256_mul_ps(s, x), d1 = _mm256_mul_ps(s, y), d2 = _mm256_mul_ps(s, z);
+    for (--k; k >= 0; --k) {
+        x = _mm256_load_ps(t + 24 * k);
+        y = _mm256_load_ps(t + 24 * k + 8);
+        z = _mm256_load_ps(t + 24 * k + 16);
+        s = _mm256_broadcast_ss(p + k);
         a0 = _mm256_fmadd_ps(s, x, a0); a1 = _mm256_fmadd_ps(s, y, a1); a2 = _mm256_fmadd_ps(s, z, a2);
         s = _mm256_broadcast_ss(q + k);
         b0 = _mm256_fmadd_ps(s, x, b0); b1 = _mm256_fmadd_ps(s, y, b1); b2 = _mm256_fmadd_ps(s, z, b2);
@@ -280,63 +303,51 @@ NG_AVX2 NG_INLINE void rows4_avx2(const float* const* c, int n, const float* t, 
         s = _mm256_broadcast_ss(v + k);
         d0 = _mm256_fmadd_ps(s, x, d0); d1 = _mm256_fmadd_ps(s, y, d1); d2 = _mm256_fmadd_ps(s, z, d2);
     }
-    if (Fold) {
-        __m256 x = _mm256_fmadd_ps(d0, _mm256_load_ps(w + 72), _mm256_load_ps(r));
-        __m256 y = _mm256_fmadd_ps(d1, _mm256_load_ps(w + 80), _mm256_load_ps(r + 8));
-        __m256 z = _mm256_fmadd_ps(d2, _mm256_load_ps(w + 88), _mm256_load_ps(r + 16));
-        x = _mm256_fmadd_ps(c0, _mm256_load_ps(w + 48), x);
-        y = _mm256_fmadd_ps(c1, _mm256_load_ps(w + 56), y);
-        z = _mm256_fmadd_ps(c2, _mm256_load_ps(w + 64), z);
-        x = _mm256_fmadd_ps(b0, _mm256_load_ps(w + 24), x);
-        y = _mm256_fmadd_ps(b1, _mm256_load_ps(w + 32), y);
-        z = _mm256_fmadd_ps(b2, _mm256_load_ps(w + 40), z);
-        _mm256_store_ps(r, _mm256_fmadd_ps(a0, _mm256_load_ps(w), x));
-        _mm256_store_ps(r + 8, _mm256_fmadd_ps(a1, _mm256_load_ps(w + 8), y));
-        _mm256_store_ps(r + 16, _mm256_fmadd_ps(a2, _mm256_load_ps(w + 16), z));
-        return;
+    if constexpr (Mode == 0) {
+        _mm256_store_ps(acc0, a0); _mm256_store_ps(acc0 + 8, a1); _mm256_store_ps(acc0 + 16, a2);
+        _mm256_store_ps(acc0 + 24, b0); _mm256_store_ps(acc0 + 32, b1); _mm256_store_ps(acc0 + 40, b2);
+        _mm256_store_ps(acc0 + 48, c0); _mm256_store_ps(acc0 + 56, c1); _mm256_store_ps(acc0 + 64, c2);
+        _mm256_store_ps(acc0 + 72, d0); _mm256_store_ps(acc0 + 80, d1); _mm256_store_ps(acc0 + 88, d2);
+    } else {
+        auto fold_into = [&](const float* wt, float* dst) {
+            __m256 f0 = _mm256_fmadd_ps(d0, _mm256_load_ps(wt + 72), _mm256_load_ps(dst));
+            __m256 f1 = _mm256_fmadd_ps(d1, _mm256_load_ps(wt + 80), _mm256_load_ps(dst + 8));
+            __m256 f2 = _mm256_fmadd_ps(d2, _mm256_load_ps(wt + 88), _mm256_load_ps(dst + 16));
+            f0 = _mm256_fmadd_ps(c0, _mm256_load_ps(wt + 48), f0);
+            f1 = _mm256_fmadd_ps(c1, _mm256_load_ps(wt + 56), f1);
+            f2 = _mm256_fmadd_ps(c2, _mm256_load_ps(wt + 64), f2);
+            f0 = _mm256_fmadd_ps(b0, _mm256_load_ps(wt + 24), f0);
+            f1 = _mm256_fmadd_ps(b1, _mm256_load_ps(wt + 32), f1);
+            f2 = _mm256_fmadd_ps(b2, _mm256_load_ps(wt + 40), f2);
+            _mm256_store_ps(dst, _mm256_fmadd_ps(a0, _mm256_load_ps(wt), f0));
+            _mm256_store_ps(dst + 8, _mm256_fmadd_ps(a1, _mm256_load_ps(wt + 8), f1));
+            _mm256_store_ps(dst + 16, _mm256_fmadd_ps(a2, _mm256_load_ps(wt + 16), f2));
+        };
+        fold_into(w, acc0);
+        if constexpr (Mode == 2) fold_into(dw, acc1);
     }
-    _mm256_store_ps(r, a0); _mm256_store_ps(r + 8, a1); _mm256_store_ps(r + 16, a2);
-    _mm256_store_ps(r + 24, b0); _mm256_store_ps(r + 32, b1); _mm256_store_ps(r + 40, b2);
-    _mm256_store_ps(r + 48, c0); _mm256_store_ps(r + 56, c1); _mm256_store_ps(r + 64, c2);
-    _mm256_store_ps(r + 72, d0); _mm256_store_ps(r + 80, d1); _mm256_store_ps(r + 88, d2);
 }
 
-NG_AVX2 void rows1_avx2(const float* c, int n, const float* t, float* r) {
-    __m256 a = _mm256_setzero_ps(), b = a, d = a;
-    for (Py_ssize_t k = n - 1; k >= 0; --k) {
-        const __m256 s = _mm256_broadcast_ss(c + k);
+NG_AVX2 NG_INLINE void rows1_avx2_inline(const float* c, int n, const float* t, float* r) {
+    Py_ssize_t k = n - 1;
+    __m256 s = _mm256_broadcast_ss(c + k);
+    __m256 a = _mm256_mul_ps(s, _mm256_load_ps(t + 24 * k));
+    __m256 b = _mm256_mul_ps(s, _mm256_load_ps(t + 24 * k + 8));
+    __m256 d = _mm256_mul_ps(s, _mm256_load_ps(t + 24 * k + 16));
+    for (--k; k >= 0; --k) {
+        s = _mm256_broadcast_ss(c + k);
         a = _mm256_fmadd_ps(s, _mm256_load_ps(t + 24 * k), a);
         b = _mm256_fmadd_ps(s, _mm256_load_ps(t + 24 * k + 8), b);
         d = _mm256_fmadd_ps(s, _mm256_load_ps(t + 24 * k + 16), d);
     }
     _mm256_store_ps(r, a); _mm256_store_ps(r + 8, b); _mm256_store_ps(r + 16, d);
-    _mm256_zeroupper();
 }
 
-NG_AVX2 void dot_avx2(const float* r, const float* t, int count, float* acc) {
-    __m256 a = _mm256_load_ps(acc), b = _mm256_load_ps(acc + 8), d = _mm256_load_ps(acc + 16);
-    for (Py_ssize_t m = 24 * (static_cast<Py_ssize_t>(count) - 1); m >= 0; m -= 24) {
-        a = _mm256_fmadd_ps(_mm256_load_ps(r + m), _mm256_load_ps(t + m), a);
-        b = _mm256_fmadd_ps(_mm256_load_ps(r + m + 8), _mm256_load_ps(t + m + 8), b);
-        d = _mm256_fmadd_ps(_mm256_load_ps(r + m + 16), _mm256_load_ps(t + m + 16), d);
-    }
-    _mm256_store_ps(acc, a); _mm256_store_ps(acc + 8, b); _mm256_store_ps(acc + 16, d);
-    _mm256_zeroupper();
+NG_AVX2 NG_INLINE void dot1_avx2_inline(const float* r, const float* t, float* acc) {
+    _mm256_store_ps(acc, _mm256_fmadd_ps(_mm256_load_ps(r), _mm256_load_ps(t), _mm256_load_ps(acc)));
+    _mm256_store_ps(acc + 8, _mm256_fmadd_ps(_mm256_load_ps(r + 8), _mm256_load_ps(t + 8), _mm256_load_ps(acc + 8)));
+    _mm256_store_ps(acc + 16, _mm256_fmadd_ps(_mm256_load_ps(r + 16), _mm256_load_ps(t + 16), _mm256_load_ps(acc + 16)));
 }
-
-NG_AVX2 void store4_avx2(const float* const* c, int n, const float* t, float* r) {
-    rows4_avx2<false>(c, n, t, nullptr, r);
-    _mm256_zeroupper();
-}
-
-NG_AVX2 void fold4_avx2(const float* const* c, int n, int tiles, const float* t, size_t t_step,
-                        const float* u, size_t u_step, float* acc) {
-    for (int i = 0; i < tiles; ++i)
-        rows4_avx2<true>(c, n, t + i * t_step, u + i * u_step, acc + 24 * i);
-    _mm256_zeroupper();
-}
-
-const Ops kAvx2Ops = {24, basis_avx2, store4_avx2, fold4_avx2, rows1_avx2, dot_avx2};
 
 NG_AVX2 NG_INLINE float sum8(__m256 v) {
     __m128 s = _mm_add_ps(_mm256_castps256_ps128(v), _mm256_extractf128_ps(v, 1));
@@ -419,28 +430,20 @@ const Ops kPortableOps = {8, basis_portable<8>, rows4_portable, fold4_portable, 
 
 #endif
 
-// ---------------------------------------------------------------------------
-// Dense evaluation of points [start, end). grad is null or has 3 floats per point.
-// ---------------------------------------------------------------------------
-
-void dense_range(const Coeff& c, const Points& pts, float* out, float* grad, Py_ssize_t start,
-                 Py_ssize_t end, bool avx2) {
+#if NG_X64
+// Dedicated AVX2 dense driver: zero indirect calls, single vzeroupper at exit,
+// thread-local scratch reuse, and register-fused value+gradient folding.
+NG_AVX2 void dense_range_avx2(const Coeff& c, const Points& pts, float* out, float* grad,
+                              Py_ssize_t start, Py_ssize_t end) {
     if (start >= end) return;
-#if NG_X64
-    const Ops& ops = avx2 ? kAvx2Ops : kPortableOps;
-#else
-    const Ops& ops = kPortableOps;
-    (void)avx2;
-#endif
-    const int nx = c.n[0], ny = c.n[1], nz = c.n[2], w = ops.width;
-    const size_t cap = static_cast<size_t>(std::max({nx, ny, nz})) + 8;
-#if NG_X64
-    // A tile costs as much as about three single points.
-    if (avx2 && !grad && end - start <= 3) {
-        Buffer<float> scratch(4 * cap);
+    const int nx = c.n[0], ny = c.n[1], nz = c.n[2];
+    constexpr int w = 24;
+    if (!grad && end - start <= 3) {
+        const size_t cap = static_cast<size_t>(std::max({nx, ny, nz})) + 8;
+        tls_dense_scratch.reserve(4 * cap);
         float* t[3];
-        for (int a = 0; a < 3; ++a) t[a] = scratch.get() + a * cap;
-        std::fill_n(scratch.get(), 4 * cap, 0.0f);
+        for (int a = 0; a < 3; ++a) t[a] = tls_dense_scratch.get() + a * cap;
+        std::fill_n(tls_dense_scratch.get(), 4 * cap, 0.0f);
         for (Py_ssize_t i = start; i < end; ++i) {
             for (int a = 0; a < 3; ++a) {
                 const double x = pts.at(i, a);
@@ -453,11 +456,154 @@ void dense_range(const Coeff& c, const Points& pts, float* out, float* grad, Py_
                     v = next;
                 }
             }
-            out[i] = point_avx2(c, t[0], t[1], t[2], scratch.get() + 3 * cap);
+            out[i] = point_avx2(c, t[0], t[1], t[2], tls_dense_scratch.get() + 3 * cap);
         }
         return;
     }
+
+    const size_t tile_bytes = static_cast<size_t>(nz) * w * sizeof(float) * (grad ? 2 : 1);
+    const int tiles = static_cast<int>(std::max<size_t>(1, std::min<size_t>(6, 16384 / tile_bytes)));
+    const int kinds = grad ? 2 : 1, sums = grad ? 3 : 1, outs = grad ? 4 : 1;
+    const size_t line = static_cast<size_t>(w) * tiles;
+    const size_t y_step = static_cast<size_t>(ny) * w, z_step = static_cast<size_t>(nz) * w;
+    size_t need = 0;
+    for (int a = 0; a < 3; ++a) need += c.n[a] * line * kinds;
+    const size_t total = need + line * (4 * sums + outs) + 7 * static_cast<size_t>(w);
+    tls_dense_scratch.reserve(total);
+    float* next = tls_dense_scratch.get();
+    const auto take = [&next](size_t n) { float* p = next; next += n; return p; };
+    float* basis[3][2] = {};
+    for (int a = 0; a < 3; ++a)
+        for (int k = 0; k < kinds; ++k) basis[a][k] = take(c.n[a] * line);
+    float* acc = take(line * 4 * sums);
+    float* result = take(line * outs);
+    float* r = take(4 * static_cast<size_t>(w));
+    float* coords = take(3 * static_cast<size_t>(w));
+
+    const bool fast_contig = (pts.col == static_cast<Py_ssize_t>(sizeof(float))) &&
+                             (pts.row == static_cast<Py_ssize_t>(3 * sizeof(float)));
+
+    for (Py_ssize_t base = start; base < end; base += static_cast<Py_ssize_t>(line)) {
+        const Py_ssize_t count = std::min<Py_ssize_t>(static_cast<Py_ssize_t>(line), end - base);
+        const int used = static_cast<int>((count + w - 1) / w);
+        for (int t = 0; t < used; ++t) {
+            const Py_ssize_t off = static_cast<Py_ssize_t>(t) * w;
+            const int take_n = static_cast<int>(std::min<Py_ssize_t>(w, count - off));
+            float *cx = coords, *cy = coords + w, *cz = coords + 2 * w;
+            if (fast_contig) {
+                const float* pf = reinterpret_cast<const float*>(pts.data + (base + off) * pts.row);
+                for (int p = 0; p < take_n; ++p) {
+                    cx[p] = pf[3 * p]; cy[p] = pf[3 * p + 1]; cz[p] = pf[3 * p + 2];
+                }
+            } else {
+                for (int p = 0; p < take_n; ++p) {
+                    cx[p] = pts.at(base + off + p, 0);
+                    cy[p] = pts.at(base + off + p, 1);
+                    cz[p] = pts.at(base + off + p, 2);
+                }
+            }
+            for (int p = take_n; p < w; ++p) cx[p] = cy[p] = cz[p] = 0.0f;
+            for (int a = 0; a < 3; ++a) {
+                const size_t at = static_cast<size_t>(t) * c.n[a] * w;
+                basis_avx2_inline(coords + a * w, c.n[a], basis[a][0] + at,
+                                  grad ? basis[a][1] + at : nullptr);
+            }
+        }
+        std::fill_n(result, line * outs, 0.0f);
+        const auto tile_basis = [&](int axis, int kind, int t, int k) {
+            return basis[axis][kind] + (static_cast<size_t>(t) * c.n[axis] + k) * w;
+        };
+        const auto tile_acc = [&](int g, int s, int t) {
+            return acc + (static_cast<size_t>(g * sums + s) * tiles + t) * w;
+        };
+        const int whole = ny & ~3;
+        for (int top = nx; top > 0;) {
+            const int group = top % 4 ? top % 4 : 4, i0 = top - group;
+            top = i0;
+            std::fill_n(acc, line * 4 * sums, 0.0f);
+            const auto row = [&](int g, int j) {
+                return c.data + (static_cast<size_t>(i0 + g) * ny + j) * nz;
+            };
+            for (int j = ny - 1; j >= whole; --j) {
+                const float* rows[4];
+                for (int g = 0; g < group; ++g) rows[g] = row(g, j);
+                for (int t = 0; t < used; ++t) {
+                    for (int k = 0; k < kinds; ++k) {
+                        const float* tz = tile_basis(2, k, t, 0);
+                        if (group == 4) rows4_avx2_core<0>(rows, nz, tz, nullptr, nullptr, r, nullptr);
+                        else for (int g = 0; g < group; ++g) rows1_avx2_inline(rows[g], nz, tz, r + g * w);
+                        const float* tyj = tile_basis(1, 0, t, j);
+                        const float* dyj = grad ? tile_basis(1, 1, t, j) : nullptr;
+                        for (int g = 0; g < group; ++g) {
+                            dot1_avx2_inline(r + g * w, tyj, tile_acc(g, 2 * k, t));
+                            if (grad && k == 0)
+                                dot1_avx2_inline(r + g * w, dyj, tile_acc(g, 1, t));
+                        }
+                    }
+                }
+            }
+            for (int g = 0; g < group; ++g) {
+                const float* tz0 = tile_basis(2, 0, 0, 0);
+                const float* dz0 = grad ? tile_basis(2, 1, 0, 0) : nullptr;
+                for (int j = whole - 4; j >= 0; j -= 4) {
+                    const float* rows[4] = {row(g, j), row(g, j + 1), row(g, j + 2), row(g, j + 3)};
+                    const float* ty0 = tile_basis(1, 0, 0, j);
+                    if (!grad) {
+                        float* dst = tile_acc(g, 0, 0);
+                        for (int t = 0; t < used; ++t)
+                            rows4_avx2_core<1>(rows, nz, tz0 + t * z_step, ty0 + t * y_step, nullptr,
+                                               dst + t * w, nullptr);
+                        continue;
+                    }
+                    const float* dy0 = tile_basis(1, 1, 0, j);
+                    float *dst_v = tile_acc(g, 0, 0), *dst_y = tile_acc(g, 1, 0), *dst_z = tile_acc(g, 2, 0);
+                    for (int t = 0; t < used; ++t) {
+                        rows4_avx2_core<1>(rows, nz, dz0 + t * z_step, ty0 + t * y_step, nullptr,
+                                           dst_z + t * w, nullptr);
+                        rows4_avx2_core<2>(rows, nz, tz0 + t * z_step, ty0 + t * y_step, dy0 + t * y_step,
+                                           dst_v + t * w, dst_y + t * w);
+                    }
+                }
+            }
+            for (int g = group - 1; g >= 0; --g) {
+                for (int t = 0; t < used; ++t) {
+                    const float* tx = tile_basis(0, 0, t, i0 + g);
+                    const auto into = [&](int o) { return result + (static_cast<size_t>(o) * tiles + t) * w; };
+                    dot1_avx2_inline(tile_acc(g, 0, t), tx, into(0));
+                    if (grad) {
+                        dot1_avx2_inline(tile_acc(g, 0, t), tile_basis(0, 1, t, i0 + g), into(1));
+                        dot1_avx2_inline(tile_acc(g, 1, t), tx, into(2));
+                        dot1_avx2_inline(tile_acc(g, 2, t), tx, into(3));
+                    }
+                }
+            }
+        }
+        std::memcpy(out + base, result, static_cast<size_t>(count) * sizeof(float));
+        if (grad)
+            for (Py_ssize_t i = 0; i < count; ++i)
+                for (int a = 0; a < 3; ++a) grad[3 * (base + i) + a] = result[(a + 1) * line + i];
+    }
+    _mm256_zeroupper();
+}
 #endif
+
+// ---------------------------------------------------------------------------
+// Dense evaluation of points [start, end). grad is null or has 3 floats per point.
+// ---------------------------------------------------------------------------
+
+void dense_range(const Coeff& c, const Points& pts, float* out, float* grad, Py_ssize_t start,
+                 Py_ssize_t end, bool avx2) {
+    if (start >= end) return;
+#if NG_X64
+    if (avx2) {
+        dense_range_avx2(c, pts, out, grad, start, end);
+        return;
+    }
+#else
+    (void)avx2;
+#endif
+    const Ops& ops = kPortableOps;
+    const int nx = c.n[0], ny = c.n[1], nz = c.n[2], w = ops.width;
     // Several tiles share each pass over the coefficients, as many as keep the
     // z basis within 16 KiB of L1.
     const size_t tile_bytes = static_cast<size_t>(nz) * w * sizeof(float) * (grad ? 2 : 1);
@@ -468,8 +614,8 @@ void dense_range(const Coeff& c, const Points& pts, float* out, float* grad, Py_
     size_t need = 0;
     for (int a = 0; a < 3; ++a) need += c.n[a] * line * kinds;
     const size_t total = need + line * (4 * sums + outs) + 7 * static_cast<size_t>(w);
-    Buffer<float> scratch(total);
-    float* next = scratch.get();
+    tls_dense_scratch.reserve(total);
+    float* next = tls_dense_scratch.get();
     const auto take = [&next](size_t n) { float* p = next; next += n; return p; };
     float* basis[3][2] = {};
     for (int a = 0; a < 3; ++a)
