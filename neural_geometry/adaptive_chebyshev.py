@@ -34,7 +34,7 @@ ROOT_ACTIVITY = 1 << 20
 TOP = 4  # levels skipped by a dense table at query time
 CHUNK = 8192  # points per query block, to stay in cache
 FINE = 8  # a node's step is divided by 2**fine, 0 <= fine < FINE
-FINEST = 2.0**-23  # root steps below float32 label rounding would store noise
+FINEST = 2.0**-27  # root steps below float32 label rounding would store noise
 
 
 @dataclass(frozen=True)
@@ -475,7 +475,7 @@ def initial_costs(degree):
 
 
 def trial(tree, multiplier, bits, crowd):
-    """Best levels and step for one multiplier given symbol costs.
+    """Best levels, step and weighted squared error for one multiplier.
 
     Returns None as soon as more than crowd nodes of one level want to split.
     """
@@ -502,7 +502,7 @@ def trial(tree, multiplier, bits, crowd):
         if passes:
             # The children's labels also show what their parents miss.
             seen = distortion_of(predicted, label, weight).reshape(-1, 8).sum(1)
-            passes[-1][2][passes[-1][-1]] += seen / multiplier
+            passes[-1][2][passes[-1][-1]] = seen
         context, own = contexts_of(values, rescaled(above, inherited, fine), s.degree)
         rate = bits[context, np.clip(values, -LIMIT, LIMIT) + LIMIT].sum(1)
         rate += bits[fine_context(s.degree, inherited), fine + LIMIT]
@@ -520,8 +520,8 @@ def trial(tree, multiplier, bits, crowd):
                 afford = tree.affordable()
                 new = np.flatnonzero(grow & (store["child"][index] < 0))
                 grow[new[np.argsort(-distortion[new], kind="stable")[afford:]]] = False
-        known = np.where(grow, 0, distortion) / multiplier  # grown nodes: see above
-        passes.append([values, fine, known + flag[:, 0], rate, flag[:, 1], grow])
+        known = np.where(grow, 0, distortion)  # grown nodes: see above
+        passes.append([values, fine, known, rate, flag, grow])
         if not grow.any():
             break
         first = tree.children(depth, index[grow])
@@ -529,22 +529,24 @@ def trial(tree, multiplier, bits, crowd):
         predicted = np.einsum("ni,kij->nkj", built[grow], restrict).reshape(-1, built.shape[1])
         above, inherited = np.repeat(own[grow], 8), np.repeat(fine[grow], 8)
     splits, best = [], None
-    for _, _, leaf, rate, flag, grow in reversed(passes):
+    for _, _, known, rate, flag, grow in reversed(passes):
+        leaf = known / multiplier + flag[:, 0]
         total, split = leaf.copy(), np.zeros(len(leaf), bool)
         if best is not None:
-            divided = best.reshape(-1, 8).sum(1) + flag[grow]
+            divided = best.reshape(-1, 8).sum(1) + flag[grow, 1]
             split[grow] = divided < leaf[grow]
             total[split] = divided[split[grow]]
         best = total + rate
         splits.append(split)
-    levels, keep = [], np.ones(1, bool)
-    for (values, fine, _, _, _, grow), split in zip(passes, reversed(splits)):
+    levels, keep, error = [], np.ones(1, bool), 0.0
+    for (values, fine, known, _, _, grow), split in zip(passes, reversed(splits)):
         split = split & keep
         levels.append((values[keep], split[keep], fine[keep]))
+        error += known[keep & ~split].sum()
         if not split.any():
             break
         keep = np.repeat(split[grow], 8)
-    return levels, step
+    return levels, step, error
 
 
 def recost(levels, degree):
@@ -564,16 +566,16 @@ def recost(levels, degree):
     return bit_costs(freq), size + 3 * count.any(1).sum() + HEADER.size + 154
 
 
-def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
-    """Largest encoding found that fits in available bytes, or None.
+def search(tree, available, rounds=16, close=0.997):
+    """Largest encoding found that fits in available bytes and its error, or None.
 
     Size falls roughly as a power of the multiplier, so the search extrapolates
     in log-log until it brackets the budget and then interpolates, halving the
     bracket whenever interpolation keeps hitting the same side.
     """
-    tree = Tree(labels, settings)
+    settings = tree.s
     bits = initial_costs(settings.degree)
-    best, low, high = None, None, None  # low: too large, high: fits
+    best, reached, low, high = None, None, None, None  # low: too large, high: fits
     goal, side = np.log((1 + close) / 2 * available), 0
     log, bottom = np.log(1e-2 / available), 2 * np.log(FINEST / settings.step)
     crowd = max(64, available // 25)  # an encoded node takes about 20 bytes
@@ -583,14 +585,14 @@ def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
             if found is None:
                 size = 4 * available
                 break
-            levels, step = found
+            levels, step, error = found
             bits, size = recost(levels, settings.degree)
         if size < 1.1 * available and (best is None or size > 0.98 * len(best)) or log <= bottom:
             blob = encode(levels, settings.degree, step, settings.growth)
             held = sum(values.size for values, _, _ in levels)
             size = 4 * available if crowded(held, len(blob)) else len(blob)
             if size <= available and (best is None or size > len(best)):
-                best = blob
+                best, reached = blob, error
         fits = size <= available
         if fits and (size >= close * available or log <= bottom):
             break
@@ -611,7 +613,30 @@ def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
             if not repeated and low[1] > high[1]:
                 share = np.clip((goal - high[1]) / (low[1] - high[1]), 0.05, 0.95)
             log = high[0] + share * (low[0] - high[0])
-    return best
+    return None if best is None else (best, reached)
+
+
+KINKED = Settings()
+SMOOTH = Settings(degree=8, samples=10)
+
+
+def compress(labels, available, settings=None):
+    """Encode the field behind labels in at most available bytes, or return None.
+
+    Distances have kinks, where low degrees win. Smooth fields want a higher
+    degree. Unless settings are given, both are tried on a small part of the budget
+    and the one with the smaller error at its labels gets the full budget.
+    """
+    tree = Tree(labels, settings or KINKED)
+    probe = min(available // 8, 8192)
+    if settings is None and probe >= 1000:
+        smooth = Tree(labels, SMOOTH)
+        first, second = (search(t, probe, 8, 0.9) for t in (tree, smooth))
+        if first and second and second[1] < first[1]:
+            tree = smooth
+        del smooth
+    found = search(tree, available)
+    return found and found[0]
 
 
 # Decoded field
