@@ -5,9 +5,26 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-# Maximum number of float32 elements in the (nx, ny, B) contraction intermediate.
+try:
+    from . import _chebyshev as _native
+except ImportError:
+    _native = None
+
+# Maximum number of float32 elements in the (nx, ny, B) NumPy contraction intermediate.
 # 1_000_000 floats ~= 4 MiB scratch per call.
 _MAX_SCRATCH_FLOATS = 1_000_000
+
+
+def extension_available() -> bool:
+    """Return True if the compiled C++ Chebyshev extension is loaded."""
+    return _native is not None
+
+
+def extension_info() -> dict | None:
+    """Return compiler and SIMD capability metadata from the C++ extension, or None."""
+    if _native is None:
+        return None
+    return dict(_native.info())
 
 
 def chebyshev_basis(coords: np.ndarray, n: int) -> np.ndarray:
@@ -112,15 +129,21 @@ class ChebyshevField:
         *,
         chunk_size: int | None = None,
         backend: str = "auto",
+        num_threads: int = 1,
     ):
         arr = np.ascontiguousarray(coeff, dtype=np.float32)
         if arr.ndim != 3 or min(arr.shape) < 1:
             raise ValueError(f"Expected non-empty 3D coefficient tensor, got shape {arr.shape}")
-        if backend not in ("auto", "numpy"):
+        if backend not in ("auto", "cpp", "cpp_scalar", "numpy"):
             raise ValueError(f"Unsupported backend: {backend!r}")
+        if backend in ("cpp", "cpp_scalar") and _native is None:
+            raise RuntimeError("Compiled _chebyshev extension is not available")
+        if num_threads < 1:
+            raise ValueError("num_threads must be >= 1")
         self.coeff = arr
         self._coeff_2d = arr.reshape(arr.shape[0] * arr.shape[1], arr.shape[2])
         self.backend = backend
+        self.num_threads = int(num_threads)
         if chunk_size is None:
             nx, ny, _ = arr.shape
             chunk_size = max(1, min(1024, _MAX_SCRATCH_FLOATS // max(1, nx * ny)))
@@ -132,11 +155,34 @@ class ChebyshevField:
     def shape(self) -> tuple[int, int, int]:
         return self.coeff.shape
 
+    @property
+    def active_backend(self) -> str:
+        if self.backend == "numpy":
+            return "numpy"
+        if self.backend == "cpp_scalar":
+            return "cpp_scalar"
+        if _native is not None:
+            return "cpp_avx2" if _native.info()["avx2_fma"] else "cpp_scalar"
+        return "numpy"
+
     def evaluate_numpy(self, points: np.ndarray) -> np.ndarray:
         """Evaluate on float32 (N, 3) numpy points, returning float32 (N,) array."""
         pts = np.asarray(points, dtype=np.float32)
         if pts.ndim != 2 or pts.shape[1] != 3:
             raise ValueError(f"Expected points of shape (N, 3), got {pts.shape}")
+        n_pts = pts.shape[0]
+        if n_pts == 0:
+            return np.empty((0,), dtype=np.float32)
+        if self.backend != "numpy" and _native is not None:
+            out = np.empty((n_pts,), dtype=np.float32)
+            _native.evaluate(
+                self.coeff,
+                pts,
+                out,
+                force_scalar=(self.backend == "cpp_scalar"),
+                num_threads=self.num_threads,
+            )
+            return out
         return _eval_numpy_contraction(self._coeff_2d, self.coeff.shape, pts, self.chunk_size)
 
     def __call__(self, points: torch.Tensor) -> torch.Tensor:
