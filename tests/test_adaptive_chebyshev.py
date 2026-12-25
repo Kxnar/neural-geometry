@@ -1,5 +1,8 @@
 """The adaptive codec: exact bytes, budgets, determinism and sound bounds."""
 
+import struct
+import zlib
+
 import numpy as np
 import pytest
 import torch
@@ -64,9 +67,64 @@ def test_symbol_counts_fill_the_coder_exactly():
 
 def test_damaged_bytes_are_rejected(plates):
     blob = plates[1]
-    for bad in (b"", blob[:10], blob[:-2], blob + b"\0\0", b"\0" + blob[1:]):
+    cuts = [blob[:n] for n in (*range(0, 300, 7), len(blob) // 2, len(blob) - 1)]
+    for bad in (*cuts, blob + b"\0\0", b"\0" + blob[1:]):
         with pytest.raises(ValueError):
             ac.decode(bad)
+    rng = np.random.default_rng(0)
+    for at in (*range(60), *rng.integers(0, len(blob), 60)):
+        bad = bytearray(blob)
+        bad[at] ^= 1 << rng.integers(8)
+        with pytest.raises(ValueError):
+            ac.decode(bytes(bad))
+
+
+def sealed(blob):
+    """The same bytes with a checksum that matches."""
+    n = ac.HEADER.size
+    crc = zlib.crc32(blob[n + 4 :], zlib.crc32(blob[:n]))
+    return blob[:n] + struct.pack("<I", crc) + blob[n + 4 :]
+
+
+def test_hostile_bytes_cannot_crash_the_decoder():
+    g = tf.thin_case(1001, "rod_straight", 0, 0.08)
+    blob = ac.compress(Source(g), 3000)
+    assert sealed(blob) == blob
+    rng = np.random.default_rng(1)
+    p = torch.rand(20, 3) * 2 - 1
+    refused = 0
+    for trial in range(300):
+        bad = bytearray(blob)
+        # Half of the damage goes to the header and models, where it hurts most.
+        limit = 200 if trial % 2 else len(blob)
+        for at in rng.integers(0, limit, rng.integers(1, 6)):
+            bad[at] = rng.integers(256)
+        try:
+            field = ac.AdaptiveField(sealed(bytes(bad)))
+        except ValueError:
+            refused += 1
+        else:
+            assert torch.isfinite(field(p)).all()
+    assert refused > 250
+
+
+def test_a_few_bytes_cannot_claim_a_huge_tree():
+    size = len(ac.exponents(5))
+    levels, n = [], 1
+    for depth in range(6):
+        zero = np.zeros((n, size), np.int64)
+        levels.append((zero, np.full(n, depth < 5), np.zeros(n, np.int64)))
+        n *= 8
+    blob = ac.encode(levels, 5, 0.1, 1.0)
+    assert len(blob) < 40000  # for 37,449 nodes
+    with pytest.raises(ValueError, match="more nodes"):
+        ac.decode(blob)
+
+
+def test_label_limit_is_kept():
+    labels = Source(benchmark.case(1001, "csg", 0))
+    blob = ac.compress(labels, 16000, ac.Settings(degree=3, samples=5, max_labels=60000))
+    assert blob is not None and 30000 < labels.count <= 60000
 
 
 @pytest.mark.parametrize("budget", [4096, 16384, 65536, 1 << 20])
