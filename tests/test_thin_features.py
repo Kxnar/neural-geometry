@@ -33,10 +33,12 @@ def test_exact_field_is_a_distance_with_the_stated_merge_level(family):
     assert 0.99 < slope <= 1 + 1e-6
     a, b = tf.anchors(g)
     assert np.abs(np.concatenate((a, b))).max() <= 1
-    result = tf.survival(tf.lipschitz_bounds(Source(g)), 32, g, max_cells=150_000)
+    bounds = tf.lipschitz_bounds(Source(g))
+    result = tf.survival(bounds, 32, g, tol=0.0, max_cells=150_000)
     low, high = result["level"]
     assert low <= tf.true_level(g) <= high
     assert result["verdict"] == "survived"
+    assert tf.survival(bounds, 32, g, max_cells=300_000)["verdict"] == "survived"
 
 
 def test_shapes_stay_inside_the_cube():
@@ -115,6 +117,68 @@ def test_verdict_agrees_with_connected_components(width):
     joined = parts[tuple(a)] == parts[tuple(b)]
     assert result["verdict"] == ("lost" if joined else "survived")
     assert joined == (width == 0.04)
+
+
+def test_joined_matches_brute_force_on_random_blocks():
+    """Random blocks of -1 and 1. Contact at edges only may stay undecided."""
+    from scipy.ndimage import label
+
+    rng, seen = np.random.default_rng(4), []
+    m = 8
+    for trial in range(30):
+        negative = rng.random((m, m, m)) < rng.uniform(0.15, 0.45)
+        ends = rng.integers(0, m, (2, 3))
+        negative[tuple(ends[0])] = True
+        negative[tuple(ends[1])] = trial % 10 > 0  # sometimes an end is missing
+        count = np.pad(negative.astype(int), ((1, 0),) * 3).cumsum(0).cumsum(1).cumsum(2)
+
+        def bounds(centers, half):
+            # Blocks that touch the closed cube, counted with the summed volume.
+            low = np.clip(np.ceil((centers - half + 1) * m / 2).astype(int) - 1, 0, m - 1)
+            high = np.clip(np.floor((centers + half + 1) * m / 2).astype(int), 0, m - 1) + 1
+            inside = 0
+            for corner in tf.CORNER:
+                at = np.where(corner > 0, high, low)
+                inside = inside + corner.prod() * count[tuple(at.T)]
+            volume = (high - low).prod(1)
+            return np.where(inside > 0, -1.0, 1.0), np.where(inside < volume, 1.0, -1.0)
+
+        points = [(2 * e[None] + 1) / m - 1 for e in ends]
+        answer, _, _ = tf.joined(bounds, 4, *points, max_cells=30_000, max_depth=4)
+        same = [
+            label(negative, structure)[0][tuple(ends.T)]
+            for structure in (None, np.ones((3, 3, 3)))
+        ]
+        faces, corners = (bool(x[0] == x[1] > 0) for x in same)
+        if faces:
+            assert answer is True
+        elif not corners:
+            assert answer is False
+        else:
+            assert answer is not True
+        seen.append((faces, corners))
+    assert {(True, True), (False, True), (False, False)} == set(seen)
+
+
+@pytest.mark.parametrize("family", tf.DEVELOPMENT_FAMILIES)
+def test_joined_agrees_with_the_bracket(family):
+    for width in (0.03, 0.12):
+        g = tf.thin_case(5, family, 2, width)
+        field = fit("chebyshev", Source(g), 16384, 0)
+        bounds = tf.ChebyshevBounds(field.query.coeff)
+        quick = tf.survival(bounds, 32, g, max_cells=400_000)
+        slow = tf.survival(bounds, 32, g, tol=np.inf, max_cells=400_000)
+        assert quick["cells"] <= 400_000
+        assert "undecided" in (quick["verdict"], slow["verdict"]) or quick["verdict"] == slow["verdict"]
+        assert quick["verdict"] != "undecided"
+
+
+def test_joined_gives_up_at_its_limits():
+    g = tf.thin_case(5, "gap_balls", 0, 0.02)
+    bounds = tf.lipschitz_bounds(Source(g))
+    for limits in ({"max_cells": 6000}, {"max_depth": 1}):
+        answer, used, _ = tf.joined(bounds, 16, *tf.anchors(g), **limits)
+        assert answer is None and used <= limits.get("max_cells", np.inf)
 
 
 def test_a_missing_body_counts_as_lost():

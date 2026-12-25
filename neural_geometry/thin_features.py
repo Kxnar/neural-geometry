@@ -419,6 +419,175 @@ def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
     return Bracket(lower, upper, total, n)
 
 
+def _reach(start, solid, indptr, indices, enough):
+    """Fewest open nodes on a path from start to each node, itself included.
+
+    Solid nodes cost nothing. Solid nodes are never neighbors of each other.
+    Stops once enough(k, dist) says that costs above k do not matter.
+    """
+    far = np.iinfo(np.int32).max
+    dist = np.full(len(solid), far, np.int32)
+    dist[start] = np.where(solid[start], 0, 1)
+
+    def neighbors(nodes):
+        size = indptr[nodes + 1] - indptr[nodes]
+        jump = np.repeat(indptr[nodes] - np.concatenate(([0], size.cumsum()[:-1])), size)
+        near = indices[jump + np.arange(len(jump))]
+        return np.unique(near[dist[near] == far])
+
+    ready = {0: np.unique(start[solid[start]]), 1: np.unique(start[~solid[start]])}
+    k = 0
+    while k in ready:
+        found = neighbors(ready[k]) if len(ready[k]) else ready[k]
+        free = found[solid[found]]
+        dist[free] = k
+        dist[found[~solid[found]]] = k + 1
+        beyond = neighbors(free) if len(free) else free
+        dist[beyond] = k + 1
+        fresh = np.concatenate((found[~solid[found]], beyond))
+        if enough(k, dist):
+            break
+        if len(fresh) or k + 1 in ready:
+            ready[k + 1] = np.concatenate((ready.get(k + 1, fresh[:0]), fresh))
+        k += 1
+    return dist
+
+
+def joined(bounds, base, a, b, max_cells=1_500_000, max_depth=8):
+    """Whether the set field <= 0 joins point sets a and b.
+
+    Returns (answer, cells used, cells per axis at the finest level). The answer is
+    None if the limits are reached first. It needs far fewer cells than merge_level
+    because it settles one level only and refines only where a and b may still meet.
+
+    The cube is divided into closed cells of mixed sizes. A cell is out if its lower
+    bound is positive, solid if its upper bound is negative, and open otherwise.
+    If no chain of open and solid cells links a and b, no path does: where a path
+    crosses an edge or a corner, all cells around that point are open or solid.
+    A chain of solid cells is a path. Which cells are refined affects only the cost.
+    """
+    if base << max_depth > 1 << 19:
+        raise ValueError("cells too small for the key format")
+    offsets = np.stack(np.meshgrid(*[[0, 1]] * 3, indexing="ij"), -1).reshape(-1, 3)
+    axis = np.arange(base, dtype=np.int64)
+    cell = np.stack(np.meshgrid(axis, axis, axis, indexing="ij"), -1).reshape(-1, 3)
+    depth = np.zeros(len(cell), np.int64)
+    state = np.empty(0, np.int8)  # 0 out, 1 open, 2 solid, -1 divided
+    keys = ids = np.empty(0, np.int64)
+    edges = np.empty((3, 0), np.int64)  # fine cell, equal or coarser cell, direction
+    fresh = np.arange(len(cell))
+
+    def pack(d, c):
+        return ((d << 19 | c[:, 0]) << 19 | c[:, 1]) << 19 | c[:, 2]
+
+    def find(d, c):
+        """Undivided cell that contains cell c of depth d, or -1 if that is divided."""
+        out, todo = np.full(len(c), -1), np.arange(len(c))
+        for up in range(max_depth + 1):
+            todo = todo[d[todo] >= up]
+            if not len(todo):
+                break
+            hit = _lookup(keys, pack(d[todo] - up, c[todo] >> up))
+            out[todo[hit >= 0]] = ids[hit[hit >= 0]]
+            todo = todo[hit < 0]
+        return out
+
+    def link(node, side):
+        c, along = cell[node].copy(), side >> 1
+        c[np.arange(len(c)), along] += 2 * (side & 1) - 1
+        at = c[np.arange(len(c)), along]
+        inside = (at >= 0) & (at < base << depth[node])
+        node, side = node[inside], side[inside]
+        other = find(depth[node], c[inside])
+        keep = (other >= 0) & (state[other] > 0)
+        return np.stack((node[keep], other[keep], side[keep]))
+
+    corner = lambda p: np.clip(
+        ((p + 1) / 2 * (base << max_depth)).astype(np.int64), 0, (base << max_depth) - 1
+    )
+    used = 0
+    while True:
+        value = np.zeros(len(fresh), np.int8)
+        for d in np.unique(depth[fresh]):
+            some = np.flatnonzero(depth[fresh] == d)
+            half = 1 / (base << int(d))
+            low, high = bounds((2 * cell[fresh[some]] + 1) * half - 1, half)
+            value[some] = np.where(low > SLACK, 0, np.where(high < -SLACK, 2, 1))
+        used += len(fresh)
+        state = np.concatenate((state, value))
+        new = pack(depth[fresh], cell[fresh])
+        whole = state[ids] >= 0
+        keys, ids = np.concatenate((keys[whole], new)), np.concatenate((ids[whole], fresh))
+        order = np.argsort(keys, kind="stable")
+        keys, ids = keys[order], ids[order]
+        # A cell links to neighbors of its own size or larger. If such a neighbor was
+        # divided, look again; its parts look for their own neighbors.
+        ends = state[edges[:2]]
+        again = edges[:, (ends[0] > 0) & (ends[1] < 0)]
+        kept = fresh[value > 0]
+        edges = np.concatenate(
+            (
+                edges[:, (ends > 0).all(0)],
+                link(again[0], again[2]),
+                link(np.repeat(kept, 6), np.tile(np.arange(6), len(kept))),
+            ),
+            1,
+        )
+        top = np.full(1, max_depth)
+        sets = [find(np.repeat(top, len(p)), corner(p)) for p in (a, b)]
+        sets = [np.unique(s[state[s] > 0]) for s in sets]
+        finest = base << int(depth[ids].max())
+        if not all(len(s) for s in sets):
+            return False, used, finest
+        # Contract solid cells that touch, then search from both ends.
+        both = (state[edges[:2]] == 2).all(0)
+        shape = (len(state),) * 2
+        count, label = connected_components(
+            coo_matrix((np.ones(both.sum(), np.int8), edges[:2, both]), shape=shape), directed=False
+        )
+        solid = np.zeros(count, bool)
+        solid[label[state == 2]] = True
+        starts = [np.unique(label[s]) for s in sets]
+        if solid[np.intersect1d(*starts)].any():
+            return True, used, finest
+        s, t = label[edges[:2, ~both]]
+        graph = coo_matrix(
+            (np.ones(2 * len(s), np.int8), (np.concatenate((s, t)), np.concatenate((t, s)))),
+            shape=(count, count),
+        ).tocsr()
+        margin = lambda k: k + max(1, k // 2)
+        best = math.inf
+
+        def near_b(k, dist):
+            nonlocal best
+            best = min(best, int(dist[starts[1]].min()))
+            return k >= margin(best) if best < np.iinfo(np.int32).max else False
+
+        from_a = _reach(starts[0], solid, graph.indptr, graph.indices, near_b)
+        best = int(from_a[starts[1]].min())
+        if best == np.iinfo(np.int32).max:
+            return False, used, finest
+        from_b = _reach(starts[1], solid, graph.indptr, graph.indices, lambda k, _: k >= margin(best))
+        node = np.flatnonzero(state == 1)
+        cost = from_a[label[node]].astype(np.int64) + from_b[label[node]] - 1
+        chosen = cost <= margin(best)
+        node, cost = node[chosen], cost[chosen]
+        # Coarse cells first: a cheap chain is often cheap only because it is coarse.
+        chosen = depth[node] == depth[node].min()
+        node, cost = node[chosen], cost[chosen]
+        if depth[node[0]] == max_depth:
+            return None, used, finest
+        room = (max_cells - used) // 8
+        if len(node) > room:
+            node = node[np.argsort(cost, kind="stable")[:room]]
+        if not len(node):
+            return None, used, finest
+        state[node] = -1
+        fresh = np.arange(8 * len(node)) + len(state)
+        cell = np.concatenate((cell, (2 * cell[node][:, None] + offsets).reshape(-1, 3)))
+        depth = np.concatenate((depth, np.repeat(depth[node] + 1, 8)))
+
+
 def lipschitz_bounds(query, constant=1.0, chunk=65536):
     """Cell bounds for a field with a known Lipschitz constant."""
 
@@ -628,28 +797,33 @@ def negated(bounds):
     return flipped
 
 
-def survival(bounds, base, g, tol=0.0, **limits):
+def survival(bounds, base, g, tol=None, **limits):
     """Certified verdict for one reconstruction of a thin case.
 
     lost means that the parts are joined (gap, wall), that they came apart (rod)
-    or that one of them is missing at its anchor point.
+    or that one of them is missing at its anchor point. With tol, the merge level
+    is bracketed as well, which takes many more cells.
     """
     a, b = anchors(g)
     if g["kind"] == "wall":
         bounds = negated(bounds)
-    bracket = merge_level(bounds, base, a, b, tol, **limits)
-    wanted = -1 if g["kind"] == "rod" else 1
-    verdict = {wanted: "survived", -wanted: "lost", 0: "undecided"}[bracket.sign]
+    scale = true_level(g)
+    out = {"true_level": scale}
+    if tol is None:
+        answer, out["cells"], out["resolution"] = joined(bounds, base, a, b, **limits)
+    else:
+        bracket = merge_level(bounds, base, a, b, tol, **limits)
+        answer = {-1: True, 0: None, 1: False}[bracket.sign]
+        out.update(
+            level=[bracket.lower, bracket.upper],
+            relative_level=sorted((bracket.lower / scale, bracket.upper / scale)),
+            cells=bracket.cells,
+            resolution=bracket.resolution,
+        )
+    verdict = "undecided"
+    if answer is not None:
+        verdict = "survived" if answer == (g["kind"] == "rod") else "lost"
     # Parts that vanished cannot be separated: both must still be there.
     if np.max(bounds(np.concatenate((a, b)), 0.0)[1]) >= -SLACK:
         verdict = "lost"
-    scale = true_level(g)
-    ratio = sorted((bracket.lower / scale, bracket.upper / scale))
-    return {
-        "verdict": verdict,
-        "level": [bracket.lower, bracket.upper],
-        "true_level": scale,
-        "relative_level": ratio,
-        "cells": bracket.cells,
-        "resolution": bracket.resolution,
-    }
+    return {"verdict": verdict, **out}
