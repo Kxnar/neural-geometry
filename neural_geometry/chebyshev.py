@@ -16,6 +16,7 @@ try:
     from . import _chebyshev as _native
 except ImportError:
     _native = None
+_HAS_AVX2 = _native is not None and _native.info()["avx2_fma"]
 
 # Maximum number of float32 elements in the (nx, ny, B) NumPy contraction intermediate.
 # 1_000_000 floats ~= 4 MiB scratch per call.
@@ -199,7 +200,7 @@ class ChebyshevField:
     def active_backend(self):
         if self.backend == "numpy" or _native is None:
             return "numpy"
-        if self.backend == "cpp_scalar" or not _native.info()["avx2_fma"]:
+        if self.backend == "cpp_scalar" or not _HAS_AVX2:
             return "cpp_scalar"
         return "cpp_avx2"
 

@@ -810,39 +810,40 @@ struct Group {
 };
 
 struct LocalOps {
-    void (*locate)(const Axis& axis, const float* x, int32_t* index);
-    void (*basis)(Group& g, int lanes, bool gradient);
+    // Both work on the first `count` points, rounded up to a multiple of 16.
+    void (*locate)(const Axis& axis, const float* x, int32_t* index, int count);
+    void (*basis)(Group& g, int count, int lanes, bool gradient);
     // Evaluate the listed points, which share `top` and `lanes`.
     void (*narrow[15])(Group& g, const uint8_t* list, int count);
     void (*narrow_gradient[15])(Group& g, const uint8_t* list, int count);
     void (*wide)(Group& g, const uint8_t* list, int count, bool gradient);
 };
 
-void locate_portable(const Axis& axis, const float* x, int32_t* index) {
+void locate_portable(const Axis& axis, const float* x, int32_t* index, int count) {
     const float* edges = axis.edges.get();
-    std::fill_n(index, kGroup, 0);
+    std::fill_n(index, count, 0);
     for (int m = 0; m + 1 < axis.blocks; ++m)
-        for (int p = 0; p < kGroup; ++p) index[p] += x[p] >= edges[m];
+        for (int p = 0; p < count; ++p) index[p] += x[p] >= edges[m];
 }
 
-void basis_local_portable(Group& g, int lanes, bool gradient) {
+void basis_local_portable(Group& g, int count, int lanes, bool gradient) {
     alignas(64) float z[2][16][kGroup];
     for (int a = 0; a < 3; ++a) {
         float (*t)[kGroup] = a < 2 ? g.t[a] : z[0];
         float (*d)[kGroup] = a < 2 ? g.d[a] : z[1];
         float u[kGroup];
-        for (int p = 0; p < kGroup; ++p) {
+        for (int p = 0; p < count; ++p) {
             u[p] = (g.x[a][p] - g.mid[a][p]) * g.scale[a][p];
             t[0][p] = 1.0f; t[1][p] = u[p]; d[0][p] = 0.0f; d[1][p] = 1.0f;
         }
         for (int k = 2; k < lanes; ++k) {
-            for (int p = 0; p < kGroup; ++p) t[k][p] = 2.0f * u[p] * t[k - 1][p] - t[k - 2][p];
+            for (int p = 0; p < count; ++p) t[k][p] = 2.0f * u[p] * t[k - 1][p] - t[k - 2][p];
             if (gradient)
-                for (int p = 0; p < kGroup; ++p)
+                for (int p = 0; p < count; ++p)
                     d[k][p] = 2.0f * (t[k - 1][p] + u[p] * d[k - 1][p]) - d[k - 2][p];
         }
     }
-    for (int p = 0; p < kGroup; ++p)
+    for (int p = 0; p < count; ++p)
         for (int k = 0; k < lanes; ++k) {
             g.tz[p][k] = z[0][k][p];
             if (gradient) g.dz[p][k] = z[1][k][p];
@@ -893,9 +894,9 @@ const LocalOps kPortableLocal = {locate_portable, basis_local_portable, NG_ALL15
 
 #if NG_X64
 
-NG_AVX2 void locate_avx2(const Axis& axis, const float* x, int32_t* index) {
+NG_AVX2 void locate_avx2(const Axis& axis, const float* x, int32_t* index, int count) {
     const float* edges = axis.edges.get();
-    for (int p = 0; p < kGroup; p += 16) {
+    for (int p = 0; p < count; p += 16) {
         const __m256 a = _mm256_load_ps(x + p), b = _mm256_load_ps(x + p + 8);
         __m256i i = _mm256_setzero_si256(), j = i;
         for (int m = 0; m + 1 < axis.blocks; ++m) {
@@ -927,9 +928,9 @@ NG_AVX2 NG_INLINE void transpose8(__m256* r) {
     }
 }
 
-NG_AVX2 void basis_local_avx2(Group& g, int lanes, bool gradient) {
+NG_AVX2 void basis_local_avx2(Group& g, int count, int lanes, bool gradient) {
     const __m256 one = _mm256_set1_ps(1.0f), zero = _mm256_setzero_ps();
-    for (int p = 0; p < kGroup; p += 8) {
+    for (int p = 0; p < count; p += 8) {
         for (int a = 0; a < 3; ++a) {
             const __m256 u = _mm256_mul_ps(_mm256_sub_ps(_mm256_load_ps(g.x[a] + p), _mm256_load_ps(g.mid[a] + p)),
                                            _mm256_load_ps(g.scale[a] + p));
@@ -1123,6 +1124,25 @@ const LocalOps kAvx2Local = {locate_avx2, basis_local_avx2, NG_EACH15(narrow_avx
                              NG_EACH15(narrow_gradient_avx2), wide_avx2};
 #endif
 
+// Load points into g.x and find their blocks. source[p] is the index of point p;
+// outside[p] marks points beyond the cube and NaN, which the dense kernel takes.
+void place(Group& g, const Table& table, const LocalOps& ops, const Points& pts, const Py_ssize_t* source,
+           int count, bool* outside) {
+    const int padded = (count + 15) & ~15;
+    for (int p = 0; p < count; ++p) {
+        const float x = pts.at(source[p], 0), y = pts.at(source[p], 1), z = pts.at(source[p], 2);
+        const bool inside = std::fabs(x) <= 1.0f && std::fabs(y) <= 1.0f && std::fabs(z) <= 1.0f;
+        outside[p] = !inside;
+        g.x[0][p] = inside ? x : 0.0f;
+        g.x[1][p] = inside ? y : 0.0f;
+        g.x[2][p] = inside ? z : 0.0f;
+    }
+    for (int a = 0; a < 3; ++a) {
+        for (int p = count; p < padded; ++p) g.x[a][p] = 0.0f;
+        ops.locate(table.axis[a], g.x[a], g.index[a], padded);
+    }
+}
+
 // Evaluate points [start, end) with the table.
 void table_range(const Coeff& c, const Table& table, const Points& pts, float* out, float* grad,
                  Py_ssize_t start, Py_ssize_t end, bool avx2) {
@@ -1131,58 +1151,75 @@ void table_range(const Coeff& c, const Table& table, const Points& pts, float* o
 #else
     const LocalOps& ops = kPortableLocal;
 #endif
-    Buffer<Group> scratch(1);
-    Group& g = *scratch.get();
+    Group g;
+    bool outside[kGroup];
+    Py_ssize_t source[kGroup];
+    const size_t ky = table.axis[1].blocks, kz = table.axis[2].blocks, blocks = table.blocks.size();
+    const auto block_of = [&](int p) { return (g.index[0][p] * ky + g.index[1][p]) * kz + g.index[2][p]; };
     std::vector<Py_ssize_t> left;  // points for the dense kernel
-    for (Py_ssize_t base = start; base < end; base += kGroup) {
-        const int count = static_cast<int>(std::min<Py_ssize_t>(kGroup, end - base));
-        const bool packed = pts.col == sizeof(float) && pts.row == 3 * sizeof(float);
-        alignas(64) float raw[kGroup][3] = {};
-        if (packed) std::memcpy(raw, pts.data + base * pts.row, static_cast<size_t>(count) * sizeof raw[0]);
-        else for (int p = 0; p < count; ++p) for (int a = 0; a < 3; ++a) raw[p][a] = pts.at(base + p, a);
-        bool outside[kGroup];
-        for (int p = 0; p < kGroup; ++p) {
-            const float x = raw[p][0], y = raw[p][1], z = raw[p][2];
-            // False for NaN as well, which then takes the dense path.
-            const bool inside = std::fabs(x) <= 1.0f && std::fabs(y) <= 1.0f && std::fabs(z) <= 1.0f;
-            outside[p] = !inside;
-            for (int a = 0; a < 3; ++a) g.x[a][p] = inside ? raw[p][a] : 0.0f;
-        }
-        for (int a = 0; a < 3; ++a) {
-            const Axis& axis = table.axis[a];
-            ops.locate(axis, g.x[a], g.index[a]);
-            const float *mid = axis.mid.get(), *scale = axis.scale.get();
-            for (int p = 0; p < kGroup; ++p) {
-                g.mid[a][p] = mid[g.index[a][p]];
-                g.scale[a][p] = scale[g.index[a][p]];
+
+    // Visit large batches block by block, so that a block is fetched from memory
+    // once per chunk instead of once per point.
+    constexpr Py_ssize_t kChunk = 1 << 17;
+    const bool sorted = end - start >= static_cast<Py_ssize_t>(blocks / 2);
+    std::vector<uint32_t> key, order, first;
+    if (sorted) {
+        const size_t most = static_cast<size_t>(std::min(kChunk, end - start));
+        key.resize(most);
+        order.resize(most);
+    }
+    for (Py_ssize_t chunk = start; chunk < end; chunk += kChunk) {
+        const Py_ssize_t size = std::min(kChunk, end - chunk);
+        if (sorted) {
+            first.assign(blocks + 1, 0);
+            for (Py_ssize_t base = 0; base < size; base += kGroup) {
+                const int count = static_cast<int>(std::min<Py_ssize_t>(kGroup, size - base));
+                for (int p = 0; p < count; ++p) source[p] = chunk + base + p;
+                place(g, table, ops, pts, source, count, outside);
+                for (int p = 0; p < count; ++p) ++first[(key[base + p] = static_cast<uint32_t>(block_of(p))) + 1];
             }
+            for (size_t b = 0; b < blocks; ++b) first[b + 1] += first[b];
+            for (Py_ssize_t i = 0; i < size; ++i) order[first[key[i]]++] = static_cast<uint32_t>(i);
         }
-        ops.basis(g, table.lanes, grad != nullptr);
-        // Bucket the points by block shape, so that each kernel runs over a list.
-        uint8_t bucket[kGroup], list[kGroup];
-        int sizes[17] = {};
-        const size_t ky = table.axis[1].blocks, kz = table.axis[2].blocks;
-        for (int p = 0; p < count; ++p) {
-            const Block& block = table.blocks[(g.index[0][p] * ky + g.index[1][p]) * kz + g.index[2][p]];
-            g.data[p] = block.data;
-            g.top[p] = block.top;
-            bucket[p] = static_cast<uint8_t>(outside[p] || !block.data ? 16 : block.lanes == 16 ? 15 : block.top);
-            ++sizes[bucket[p]];
+        for (Py_ssize_t base = 0; base < size; base += kGroup) {
+            const int count = static_cast<int>(std::min<Py_ssize_t>(kGroup, size - base));
+            for (int p = 0; p < count; ++p) source[p] = chunk + (sorted ? order[base + p] : base + p);
+            place(g, table, ops, pts, source, count, outside);
+            // Bucket the points by block shape: each kernel then runs over a list.
+            uint8_t bucket[kGroup], list[kGroup];
+            int sizes[17] = {}, at[17] = {};
+            for (int p = 0; p < count; ++p) {
+                const Block& block = table.blocks[block_of(p)];
+                g.data[p] = block.data;
+                g.top[p] = block.top;
+                bucket[p] = static_cast<uint8_t>(outside[p] || !block.data ? 16 : block.lanes == 16 ? 15 : block.top);
+                ++sizes[bucket[p]];
+            }
+            for (int b = 1; b < 17; ++b) at[b] = at[b - 1] + sizes[b - 1];
+            const int first_dense = at[16];
+            for (int p = 0; p < count; ++p) list[at[bucket[p]]++] = static_cast<uint8_t>(p);
+            const int padded = (count + 15) & ~15;
+            for (int a = 0; a < 3; ++a) {
+                const float *mid = table.axis[a].mid.get(), *scale = table.axis[a].scale.get();
+                for (int p = 0; p < padded; ++p) {
+                    g.mid[a][p] = mid[g.index[a][p]];
+                    g.scale[a][p] = scale[g.index[a][p]];
+                }
+            }
+            ops.basis(g, padded, table.lanes, grad != nullptr);
+            for (int b = 0, from = 0; b < 16; from += sizes[b++]) {
+                if (!sizes[b]) continue;
+                if (b == 15) ops.wide(g, list + from, sizes[b], grad != nullptr);
+                else (grad ? ops.narrow_gradient : ops.narrow)[b](g, list + from, sizes[b]);
+            }
+            for (int m = 0; m < first_dense; ++m) {
+                const int p = list[m];
+                out[source[p]] = g.value[p];
+                if (grad)
+                    for (int a = 0; a < 3; ++a) grad[3 * source[p] + a] = g.gradient[p][a] * g.scale[a][p];
+            }
+            for (int m = first_dense; m < count; ++m) left.push_back(source[list[m]]);
         }
-        int at[17] = {};
-        for (int b = 1; b < 17; ++b) at[b] = at[b - 1] + sizes[b - 1];
-        const int first_dense = at[16];
-        for (int p = 0; p < count; ++p) list[at[bucket[p]]++] = static_cast<uint8_t>(p);
-        for (int b = 0, from = 0; b < 16; from += sizes[b++]) {
-            if (!sizes[b]) continue;
-            if (b == 15) ops.wide(g, list + from, sizes[b], grad != nullptr);
-            else (grad ? ops.narrow_gradient : ops.narrow)[b](g, list + from, sizes[b]);
-        }
-        for (int m = first_dense; m < count; ++m) left.push_back(base + list[m]);
-        std::memcpy(out + base, g.value, static_cast<size_t>(count) * sizeof(float));
-        if (grad)
-            for (int p = 0; p < count; ++p)
-                for (int a = 0; a < 3; ++a) grad[3 * (base + p) + a] = g.gradient[p][a] * g.scale[a][p];
     }
     if (left.empty()) return;
     const Py_ssize_t count = static_cast<Py_ssize_t>(left.size());
