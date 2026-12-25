@@ -21,6 +21,11 @@ from functools import lru_cache
 import numpy as np
 import torch
 
+try:
+    from . import _adaptive as _native
+except ImportError:
+    _native = None
+
 MAGIC = 0xAC
 PRECISION = 14
 MASS = 1 << PRECISION
@@ -166,7 +171,7 @@ class Decoder:
         if len(data) < 4 * lanes or (len(data) - 4 * lanes) % 2:
             raise ValueError("truncated symbol stream")
         self.state = np.frombuffer(data, "<u4", lanes).astype(np.uint64)
-        self.words = np.frombuffer(data, "<u2", offset=4 * lanes).astype(np.uint64)
+        self.words = np.frombuffer(data, "<u2", offset=4 * lanes)
         self.lanes, self.at = lanes, 0
         self.escapes, self.escape_at = escapes, 0
         used = len(freq)
@@ -180,6 +185,12 @@ class Decoder:
     def __call__(self, context):
         """Decode one value per context entry."""
         out = np.empty(len(context), np.int64)
+        if _native is not None:
+            tables = (self.symbol, self.freq, self.start)
+            self.at = _native.symbols(self.state, self.words, self.at, context, *tables, out)
+            if self.at < 0:
+                raise ValueError("truncated symbol stream")
+            return self._values(out)
         for at in range(0, len(context), self.lanes):
             c = context[at : at + self.lanes]
             x = self.state[: len(c)]
@@ -188,13 +199,17 @@ class Decoder:
             x = self.freq[c, s] * (x >> np.uint64(PRECISION)) + slot - self.start[c, s]
             low = np.flatnonzero(x < 1 << 16)
             if len(low):
-                fresh = self.words[self.at : self.at + len(low)]
+                fresh = self.words[self.at : self.at + len(low)].astype(np.uint64)
                 if len(fresh) < len(low):
                     raise ValueError("truncated symbol stream")
                 x[low] = x[low] << np.uint64(16) | fresh
                 self.at += len(low)
             self.state[: len(c)] = x
             out[at : at + self.lanes] = s
+        return self._values(out)
+
+    def _values(self, out):
+        """Symbols to signed values, reading escapes in order."""
         out -= LIMIT
         for i in np.flatnonzero(np.abs(out) == LIMIT):
             out[i] += np.sign(out[i]) * self._varint()
@@ -676,6 +691,16 @@ class AdaptiveField:
         axis = np.arange(2**TOP)
         fine = cube(axis) << (MAX_DEPTH - TOP)
         self.top = self._descend(np.zeros(len(fine), np.int64), fine, 0, TOP).astype(np.int32)
+        self.rows, self.simd = None, True
+        if _native is not None:
+            # Per node: center, inverse half side, coefficients in nested order.
+            _native.check(self.link, self.top)
+            width = 4 + len(self.columns)
+            self.rows = np.zeros((len(self.link), -(-width // 8) * 8), np.float32)
+            scale = 2.0 ** self.depth[:, None]
+            self.rows[:, :3] = (2 * self.cell + 1) / scale - 1
+            self.rows[:, 3:4] = scale
+            self.rows[:, 4:width] = self.coeff[:, self.order]
 
     @property
     def coeff(self):
@@ -688,8 +713,9 @@ class AdaptiveField:
 
     @property
     def resident_bytes(self):
-        arrays = (self.columns, self.link, self.depth, self.cell, self.top)
-        return sum(a.nbytes for a in arrays)
+        """Everything this object holds, both layouts of the coefficients included."""
+        arrays = (self.columns, self.link, self.depth, self.cell, self.top, self.rows)
+        return sum(a.nbytes for a in arrays if a is not None)
 
     def _descend(self, index, fine, start, stop):
         """Follow the bits of integer coordinates from level start to stop or a leaf."""
@@ -727,6 +753,11 @@ class AdaptiveField:
 
     def __call__(self, x):
         out = np.empty(len(x), np.float32)
+        if self.rows is not None and x.dtype == torch.float32:
+            points = np.ascontiguousarray(x.numpy())
+            tree = (self.rows, self.link, self.top, self.degree, TOP, MAX_DEPTH)
+            _native.evaluate(*tree, points, out, self.simd)
+            return torch.from_numpy(out)[:, None]
         points = x.numpy().astype(np.float64)
         for at in range(0, len(x), CHUNK):
             unit = (points[at : at + CHUNK] + 1) / 2

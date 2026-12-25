@@ -50,7 +50,9 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: pip install -e ".[dev]"
       - name: The compiled kernel must be present
-        run: python -c "from neural_geometry.chebyshev import extension_info as e; print(e()); assert e()"
+        run: |
+          python -c "from neural_geometry.chebyshev import extension_info as e; print(e()); assert e()"
+          python -c "from neural_geometry import _adaptive"
       - name: Test
         run: |
           files=($(ls tests/test_*.py | awk "NR % 2 == ${{ matrix.shard }}"))
@@ -69,7 +71,7 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: CC=/bin/false CXX=/bin/false pip install -e ".[dev]"
       - run: python -c "from neural_geometry.chebyshev import extension_available as e; assert not e()"
-      - run: python -m pytest -q tests/test_chebyshev.py tests/test_compare.py
+      - run: python -m pytest -q tests/test_chebyshev.py tests/test_compare.py tests/test_adaptive_kernel.py
 
   sanitize:
     name: Kernel under ${{ matrix.cxx }} sanitizers
@@ -96,9 +98,12 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: pip install -e ".[dev]"
       - name: The kernel must be built and instrumented
-        run: nm -D neural_geometry/_chebyshev*.so | grep -q __asan_report
+        run: |
+          for kernel in _chebyshev _adaptive; do
+            nm -D neural_geometry/$kernel*.so | grep -q __asan_report
+          done
       - name: Kernel tests
         # Python and torch leak by design at exit, so only errors are reported.
         run: |
           export ASAN_OPTIONS=detect_leaks=0
-          LD_PRELOAD=$($CC -print-file-name=${{ matrix.runtime }}) python -m pytest -q tests/test_chebyshev.py
+          LD_PRELOAD=$($CC -print-file-name=${{ matrix.runtime }}) python -m pytest -q tests/test_chebyshev.py tests/test_adaptive_kernel.py
