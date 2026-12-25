@@ -69,17 +69,16 @@ def test_no_forbidden_artifacts_or_oversized_files_tracked():
     assert oversized == [], f"Tracked files exceeding 5 MiB outside {ALLOWED_LARGE_PREFIX}: {oversized}"
 
 
-def test_readme_relative_links_exist():
-    text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", text)
+def test_relative_links_exist():
     missing = []
-    for link in links:
-        if link.startswith(("http://", "https://", "#", "mailto:")):
-            continue
-        target = REPO_ROOT / link.split("#")[0]
-        if not target.exists():
-            missing.append(link)
-    assert missing == [], f"Broken relative links in README.md: {missing}"
+    for page in (REPO_ROOT / "README.md", *sorted((REPO_ROOT / "docs").glob("*.md"))):
+        text = re.sub(r"```.*?```", "", page.read_text(encoding="utf-8"), flags=re.S)
+        for link in re.findall(r"\[[^\]]*\]\(([^)]+)\)", text):
+            if link.startswith(("http://", "https://", "#", "mailto:")):
+                continue
+            if not (page.parent / link.split("#")[0]).exists():
+                missing.append(f"{page.name}: {link}")
+    assert missing == [], f"Broken relative links: {missing}"
 
 
 def test_gitignore_covers_critical_patterns():
