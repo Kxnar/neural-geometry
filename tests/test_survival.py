@@ -42,7 +42,9 @@ def test_run_resume_and_report(tmp_path):
         if r["budget_bytes"] == 64:
             assert r["status"] == "infeasible" and r["verdict"] == "lost"
         elif r["method"] == "siren":
-            assert r["verdict"] == "undecided" and not r["certified"]
+            assert r["certified"] and r["verdict"] in ("survived", "lost", "undecided")
+            if r["verdict"] == "undecided":
+                assert "sampled_level" in r
         else:
             assert r["verdict"] == ("survived" if r["width"] == 0.3 else "lost")
     groups = json.loads((study / "summary.json").read_text())["groups"]
@@ -53,10 +55,38 @@ def test_nearest_bounds_are_exact():
     g = tf.thin_case(1000, "wall_sphere", 0, 0.1)
     field = sv.fit("nearest", sv.Source(g), 4096, 0)
     bounds, base = sv.BOUNDS["nearest"](field)
-    axis = (2 * np.arange(base) + 1) / base - 1
-    centers = np.stack(np.meshgrid(axis, axis, axis, indexing="ij"), -1).reshape(-1, 3)
-    low, high = bounds(centers, 1 / base)
-    assert np.max(high - low) <= 2.1e-5
+    # Cells strictly inside one voxel are exact constants (zero width).
+    n = field.metadata["resolution"]
+    voxel_centers = np.linspace(-1, 1, n)
+    centers = np.stack(
+        np.meshgrid(voxel_centers, voxel_centers, voxel_centers, indexing="ij"), -1
+    ).reshape(-1, 3)
+    low, high = bounds(centers, 0.25 / base)
+    assert np.max(high - low) == 0.0
+    # Cells touching a voxel boundary include both adjacent voxels so float32
+    # points 1 ulp from the border remain contained.
+    c = np.array([[0.0625, 0.0625, 0.0625]])
+    lo_b, hi_b = bounds(c, 1 / base)
+    x_in = np.nextafter(np.float32(0.125), np.float32(0.0))
+    val = field.query(
+        sv.torch.tensor([[x_in, np.float32(0.0625), np.float32(0.0625)]])
+    ).item()
+    assert lo_b[0] - tf.SLACK <= val <= hi_b[0] + tf.SLACK
+
+
+def test_all_nine_methods_registered_in_bounds():
+    expected = {
+        "nearest",
+        "trilinear",
+        "octree",
+        "chebyshev",
+        "rbf",
+        "mesh",
+        "siren",
+        "fourier",
+        "hash_grid",
+    }
+    assert expected <= set(sv.BOUNDS)
 
 
 def test_half_width_recovers_a_known_curve():

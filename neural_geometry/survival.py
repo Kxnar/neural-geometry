@@ -21,6 +21,7 @@ import torch
 from scipy.optimize import minimize
 from scipy.stats import spearmanr
 
+from . import bounds as bnd
 from . import thin_features as tf
 from .baselines import TIERS, Infeasible, fit
 from .benchmark import fingerprint
@@ -47,13 +48,55 @@ def _chebyshev(field):
     return tf.ChebyshevBounds(coeff), 32
 
 
+def _nearest(field):
+    return bnd.NearestBounds(field.query.args[0]), 2 * (field.metadata["resolution"] - 1)
+
+
+def _trilinear(field):
+    return bnd.TrilinearBounds(field.query.args[0]), field.metadata["resolution"] - 1
+
+
+def _octree(field):
+    values, links = field.query.args[0], field.query.args[1]
+    ob = bnd.OctreeBounds(values.numpy(), links.numpy())
+    base = max(4, min(32, 2 ** ob.max_depth))
+    return ob, base
+
+
+def _mesh(field):
+    return bnd.MeshBounds(field.query), 16
+
+
+def _rbf(field):
+    centers, weights = field.query.args[0], field.query.args[1]
+    return bnd.RBFBounds(centers.numpy(), weights.numpy()), 16
+
+
+def _siren(field):
+    return bnd.SirenBounds(field.query), 32
+
+
+def _fourier(field):
+    return bnd.FourierBounds(field.query), 32
+
+
+def _hash_grid(field):
+    base = int(field.query.resolutions.max().item())
+    return bnd.HashGridBounds(field.query), base
+
+
 # method -> (cell bounds, cells per axis of the first level). Later levels halve the
 # cells, so a first level aligned with the method's own grid keeps each in one patch.
 BOUNDS = {
     "chebyshev": _chebyshev,
-    "nearest": lambda f: (tf.multilinear_bounds(f.query), 2 * (f.metadata["resolution"] - 1)),
-    "trilinear": lambda f: (tf.multilinear_bounds(f.query), f.metadata["resolution"] - 1),
-    "octree": lambda f: (tf.multilinear_bounds(f.query), 32),
+    "nearest": _nearest,
+    "trilinear": _trilinear,
+    "octree": _octree,
+    "mesh": _mesh,
+    "rbf": _rbf,
+    "siren": _siren,
+    "fourier": _fourier,
+    "hash_grid": _hash_grid,
 }
 
 
@@ -169,6 +212,8 @@ def attempt(job):
             if method in BOUNDS:
                 bounds, base = BOUNDS[method](field)
                 row.update(tf.survival(bounds, base, g, max_cells=config["max_cells"]))
+                if row["verdict"] == "undecided":
+                    row["sampled_level"] = sampled_level(field.query, g) / tf.true_level(g)
             else:
                 row["verdict"] = "undecided"
                 row["sampled_level"] = sampled_level(field.query, g) / tf.true_level(g)

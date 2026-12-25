@@ -450,8 +450,11 @@ def multilinear_bounds(query, chunk=65536):
             v = query(torch.from_numpy(p.astype(np.float32))).numpy().reshape(-1, 8)
             low.append(v.min(1))
             high.append(v.max(1))
-        # The field varies by at most 1e-5 of the corner spread over the trim.
-        return np.concatenate(low) - 1e-5, np.concatenate(high) + 1e-5
+        lo, hi = np.concatenate(low), np.concatenate(high)
+        # Scaling [-(1-e), 1-e]^3 to [-1, 1]^3 changes a multilinear value by at most
+        # ((1/(1-e))^3 - 1) * (hi - lo) < 4e-5 * (hi - lo) for e = 1e-5.
+        margin = 4e-5 * np.maximum(1.0, hi - lo)
+        return lo - margin, hi + margin
 
     return bounds
 
