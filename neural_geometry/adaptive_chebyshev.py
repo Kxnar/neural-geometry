@@ -1,0 +1,798 @@
+"""Adaptive piecewise Chebyshev fields, quantised and entropy coded.
+
+The cube [-1,1]^3 is split by an octree. Every node carries a polynomial of
+bounded total degree in local coordinates, stored as the quantised difference
+to its parent's polynomial. The field on a leaf is the leaf's polynomial, so it
+may jump by about the fitting error across leaf faces.
+
+Splits, step sizes and byte count follow from one Lagrange multiplier: a node is
+split when that lowers (weighted squared error) + multiplier * (bits). The
+multiplier is searched until the encoded field just fits its budget.
+
+The byte format uses integer arithmetic only up to the final scaling, so symbol
+decoding cannot depend on floating-point rounding.
+"""
+
+import struct
+import zlib
+from dataclasses import dataclass
+from functools import lru_cache
+
+import numpy as np
+import torch
+
+MAGIC = 0xAC
+PRECISION = 14
+MASS = 1 << PRECISION
+LIMIT = 31  # magnitudes from here on are escaped to a byte stream
+ACTIVITY = np.array([1, 2, 3, 5, 8, 13, 21, 34, 60, 120, 400])
+CLASSES = len(ACTIVITY) + 1
+MAX_DEPTH = 10
+MAX_DEGREE = 12
+DENSITY = 16  # most coefficients per byte that a blob may claim to hold
+ROOT_ACTIVITY = 1 << 20
+TOP = 4  # levels skipped by a dense table at query time
+CHUNK = 8192  # points per query block, to stay in cache
+FINE = 8  # a node's step is divided by 2**fine, 0 <= fine < FINE
+FINEST = 2.0**-23  # root steps below float32 label rounding would store noise
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Encoder choices. Only degree, step and growth are visible to the decoder."""
+
+    degree: int = 5
+    samples: int = 7  # Gauss points per axis and node, at least degree + 2
+    growth: float = 1.5  # step grows by 2**growth per level
+    step: float = 8.0  # root step relative to sqrt(multiplier)
+    rounding: float = 0.4  # added before truncation; 0.5 rounds to nearest
+    weight: float = 0.2  # distance below which errors weigh more
+    floor: float = 0.01  # distance at which the extra weight saturates
+    border: float = 0.1  # share of the error weight on corners, edges and faces
+    min_depth: int = 2  # always look this deep: coarse samples can alias
+    max_depth: int = 8
+    max_labels: int = 0  # stop splitting when this many are spent; 0 for no limit
+    patience: float = 200.0  # bits an error must be worth before a split is tried
+
+
+# Polynomial spaces
+
+
+def basis(x, degree):
+    """T_0..T_degree at x, along a new last axis."""
+    t = [np.ones_like(x), x]
+    for _ in range(degree - 1):
+        t.append(2 * x * t[-1] - t[-2])
+    return np.stack(t[: degree + 1], -1)
+
+
+@lru_cache
+def exponents(degree):
+    """Index triples of total degree at most degree, lowest total degree first."""
+    axis = range(degree + 1)
+    triples = [(i, j, k) for i in axis for j in axis for k in axis if i + j + k <= degree]
+    return np.array(sorted(triples, key=lambda t: (sum(t), t)))
+
+
+def design(points, degree):
+    e = exponents(degree)
+    b = basis(points, degree)
+    return b[..., 0, e[:, 0]] * b[..., 1, e[:, 1]] * b[..., 2, e[:, 2]]
+
+
+OCTANTS = np.stack(np.meshgrid(*[[0, 1]] * 3, indexing="ij"), -1).reshape(-1, 3)
+
+
+def cube(axis):
+    return np.stack(np.meshgrid(axis, axis, axis, indexing="ij"), -1).reshape(-1, 3)
+
+
+@lru_cache
+def restriction(degree):
+    """R[k]: parent coefficients @ R[k] = the same polynomial on octant k."""
+    nodes = cube(np.cos(np.pi * (np.arange(degree + 1) + 0.5) / (degree + 1)))
+    inverse = np.linalg.pinv(design(nodes, degree))
+    return np.stack(
+        [(inverse @ design((nodes + 2 * o - 1) / 2, degree)).T for o in OCTANTS]
+    )
+
+
+# Entropy coding
+
+
+def frequencies(model):
+    """Integer symbol counts for (zero, one, tail) bytes; symbols are value + LIMIT."""
+    zero, one, tail = (int(v) for v in model)
+    f = np.ones(2 * LIMIT + 1, np.int64)
+    rest = MASS - len(f)
+    first = rest * zero >> 8
+    rest -= first
+    for m in range(1, LIMIT + 1):
+        share = rest * (one if m == 1 else tail) >> 9
+        f[LIMIT + m] += share
+        f[LIMIT - m] += share
+        rest -= 2 * share
+    f[LIMIT] += first + rest
+    return f
+
+
+def fit_model(count):
+    """Bytes describing the histogram of value + LIMIT."""
+    n = count.sum()
+    size = count[LIMIT:] + count[LIMIT::-1]
+    size[0] = count[LIMIT]
+    nonzero, more = n - size[0], n - size[0] - size[1]
+    excess = (size[2:] * np.arange(LIMIT - 1)).sum()
+    model = (
+        256 * (size[0] + 0.05) / (n + 0.1),
+        256 * (size[1] + 0.1) / (nonzero + 0.2),
+        256 * (more + 0.1) / (more + excess + 0.2),
+    )
+    return np.clip(np.rint(model), 0, 255).astype(np.uint8)
+
+
+def varint_bytes(v):
+    out = bytearray()
+    while v > 127:
+        out.append(v & 127 | 128)
+        v >>= 7
+    out.append(v)
+    return bytes(out)
+
+
+def rans_encode(batches, freq, lanes):
+    """batches: (context, symbol) array pairs in decoding order."""
+    start = np.concatenate((np.zeros((len(freq), 1), np.int64), freq.cumsum(1)[:, :-1]), 1)
+    state = np.full(lanes, 1 << 16, np.uint64)
+    words = []
+    for context, symbol in reversed(batches):
+        f = freq[context, symbol].astype(np.uint64)
+        c = start[context, symbol].astype(np.uint64)
+        for at in range((len(f) - 1) // lanes * lanes, -1, -lanes):
+            fs, cs = f[at : at + lanes], c[at : at + lanes]
+            x = state[: len(fs)]
+            full = x >= fs << np.uint64(32 - PRECISION)
+            if full.any():
+                words.append((x[full] & np.uint64(0xFFFF)).astype("<u2"))
+                x = np.where(full, x >> np.uint64(16), x)
+            q, r = np.divmod(x, fs)
+            state[: len(fs)] = (q << np.uint64(PRECISION)) + r + cs
+    body = np.concatenate(words[::-1]) if words else np.empty(0, "<u2")
+    return state.astype("<u4").tobytes() + body.tobytes()
+
+
+class Decoder:
+    def __init__(self, freq, lanes, data, escapes):
+        if len(data) < 4 * lanes or (len(data) - 4 * lanes) % 2:
+            raise ValueError("truncated symbol stream")
+        self.state = np.frombuffer(data, "<u4", lanes).astype(np.uint64)
+        self.words = np.frombuffer(data, "<u2", offset=4 * lanes).astype(np.uint64)
+        self.lanes, self.at = lanes, 0
+        self.escapes, self.escape_at = escapes, 0
+        used = len(freq)
+        start = freq.cumsum(1) - freq
+        symbols = np.tile(np.arange(freq.shape[1]), used)
+        slot = np.repeat(symbols, freq.ravel()).reshape(used, MASS)
+        self.symbol = slot.astype(np.uint8)
+        self.freq = freq.astype(np.uint64)
+        self.start = start.astype(np.uint64)
+
+    def __call__(self, context):
+        """Decode one value per context entry."""
+        out = np.empty(len(context), np.int64)
+        for at in range(0, len(context), self.lanes):
+            c = context[at : at + self.lanes]
+            x = self.state[: len(c)]
+            slot = x & np.uint64(MASS - 1)
+            s = self.symbol[c, slot]
+            x = self.freq[c, s] * (x >> np.uint64(PRECISION)) + slot - self.start[c, s]
+            low = np.flatnonzero(x < 1 << 16)
+            if len(low):
+                fresh = self.words[self.at : self.at + len(low)]
+                if len(fresh) < len(low):
+                    raise ValueError("truncated symbol stream")
+                x[low] = x[low] << np.uint64(16) | fresh
+                self.at += len(low)
+            self.state[: len(c)] = x
+            out[at : at + self.lanes] = s
+        out -= LIMIT
+        for i in np.flatnonzero(np.abs(out) == LIMIT):
+            out[i] += np.sign(out[i]) * self._varint()
+        return out
+
+    def _varint(self):
+        value = shift = 0
+        while True:
+            if self.escape_at >= len(self.escapes) or shift > 35:
+                raise ValueError("bad escape")
+            byte = self.escapes[self.escape_at]
+            self.escape_at += 1
+            value |= (byte & 127) << shift  # below 2**42 in all
+            shift += 7
+            if byte < 128:
+                return value
+
+    def finish(self):
+        if (
+            self.at != len(self.words)
+            or self.escape_at != len(self.escapes)
+            or (self.state != 1 << 16).any()
+        ):
+            raise ValueError("symbol stream does not end where it should")
+
+
+# Contexts: activity classes of what the decoder already knows
+
+
+def activity(total):
+    return np.searchsorted(ACTIVITY, total, side="right")
+
+
+def split_context(own):
+    return activity(own)
+
+
+def shell_context(degree, parent, own):
+    """Context of the coefficients of one total degree. Zero is for split flags."""
+    return CLASSES * (1 + degree) + activity(parent if degree == 0 else (parent + 3 * own) // 2)
+
+
+def shells(degree):
+    total = exponents(degree).sum(1)
+    return [np.flatnonzero(total == d) for d in range(degree + 1)]
+
+
+def fine_context(degree, inherited):
+    return CLASSES * (degree + 2) + inherited
+
+
+def contexts(degree):
+    return CLASSES * (degree + 2) + FINE
+
+
+def rescaled(own, inherited, fine):
+    """Parent activity in units of the child's step."""
+    return np.minimum(own << fine >> inherited, ROOT_ACTIVITY)
+
+
+def contexts_of(values, parent, degree):
+    """Context of every coefficient, computed the way the decoder sees them."""
+    out = np.empty(values.shape, np.int64)
+    own = np.zeros(len(values), np.int64)
+    size = np.abs(values)
+    for d, shell in enumerate(shells(degree)):
+        out[:, shell] = shell_context(d, parent, own)[:, None]
+        own += size[:, shell].sum(1)
+    return out, own
+
+
+HEADER = struct.Struct("<BBBBffII")  # followed by the CRC-32 of all else
+
+
+def encode(levels, degree, step, growth, models=None):
+    """levels: per depth (values, split, fine) in breadth-first order. Returns the blob."""
+    batches, escapes = [], bytearray()
+    above, inherited = np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64)
+
+    def push(context, value):
+        symbol = np.clip(value, -LIMIT, LIMIT)
+        for i in np.flatnonzero(np.abs(symbol) == LIMIT):
+            escapes.extend(varint_bytes(int(abs(value[i])) - LIMIT))
+        batches.append((context, symbol + LIMIT))
+
+    for depth, (values, split, fine) in enumerate(levels):
+        push(fine_context(degree, inherited), fine)
+        context, own = contexts_of(values, rescaled(above, inherited, fine), degree)
+        for shell in shells(degree):
+            push(context[:, shell].ravel(), values[:, shell].ravel())
+        if depth < MAX_DEPTH:
+            push(split_context(own), split.astype(np.int64))
+        above, inherited = np.repeat(own[split], 8), np.repeat(fine[split], 8)
+    total = contexts(degree)
+    count = np.zeros((total, 2 * LIMIT + 1), np.int64)
+    for context, symbol in batches:
+        np.add.at(count, (context, symbol), 1)
+    used = count.any(1)
+    models = np.stack([fit_model(c) for c in count[used]])
+    freq = np.ones((total, 2 * LIMIT + 1), np.int64)
+    freq[used] = [frequencies(m) for m in models]
+    lanes = int(np.clip(sum(len(c) for c, _ in batches) // 2000, 2, 64))
+    data = rans_encode(batches, freq, lanes)
+    header = HEADER.pack(MAGIC, degree, lanes, 0, step, growth, len(escapes), len(data))
+    body = np.packbits(used).tobytes() + models.tobytes() + bytes(escapes) + data
+    return header + struct.pack("<I", zlib.crc32(header + body)) + body
+
+
+def crowded(coefficients, length):
+    """Whether a blob of this length holds implausibly many coefficients.
+
+    Skewed models make symbols nearly free, so without a limit a few hostile
+    bytes could describe 8**MAX_DEPTH nodes. Real fields stay far below it; the
+    root and its children are always allowed.
+    """
+    return coefficients > DENSITY * length + 9 * 455
+
+
+def decode(blob):
+    """Inverse of encode: levels, degree, step, growth.
+
+    Anything but the output of encode raises ValueError, with memory and time
+    bounded by the length of the blob.
+    """
+    if len(blob) < HEADER.size + 4:
+        raise ValueError("truncated header")
+    magic, degree, lanes, spare, step, growth, escapes, size = HEADER.unpack_from(blob)
+    if magic != MAGIC or spare or not 1 <= degree <= MAX_DEGREE or not lanes:
+        raise ValueError("not an adaptive Chebyshev field")
+    if not (0 < step < 1e6 and 0 <= growth <= 8):
+        raise ValueError("bad step")
+    start = HEADER.size + 4
+    if struct.pack("<I", zlib.crc32(blob[start:], zlib.crc32(blob[: HEADER.size]))) != (
+        blob[HEADER.size : start]
+    ):
+        raise ValueError("wrong checksum")
+    total = contexts(degree)
+    at = start
+    if len(blob) < at + (total + 7) // 8:
+        raise ValueError("truncated models")
+    mask = np.frombuffer(blob, np.uint8, (total + 7) // 8, at)
+    used = np.unpackbits(mask)[:total].astype(bool)
+    at += len(mask)
+    if len(blob) != at + 3 * int(used.sum()) + escapes + size or not used.any():
+        raise ValueError("wrong length")
+    models = np.frombuffer(blob, np.uint8, 3 * used.sum(), at).reshape(-1, 3)
+    at += models.size
+    row = np.where(used, used.cumsum() - 1, -1)
+    freq = np.stack([frequencies(m) for m in models])
+    read = Decoder(freq, lanes, blob[at + escapes :], blob[at : at + escapes])
+
+    def pull(context):
+        rows = row[context]
+        if (rows < 0).any():
+            raise ValueError("symbol without a model")
+        return read(rows)
+
+    held = 0
+    levels, above, inherited = [], np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64)
+    for depth in range(MAX_DEPTH + 1):
+        n = len(above)
+        held += n * len(exponents(degree))
+        if crowded(held, len(blob)):
+            raise ValueError("more nodes than the blob can hold")
+        fine = pull(fine_context(degree, inherited))
+        if n and (fine.min() < 0 or fine.max() >= FINE):
+            raise ValueError("bad step")
+        parent = rescaled(above, inherited, fine)
+        values = np.empty((n, len(exponents(degree))), np.int64)
+        own = np.zeros(n, np.int64)
+        for d, shell in enumerate(shells(degree)):
+            context = np.repeat(shell_context(d, parent, own), len(shell))
+            values[:, shell] = pull(context).reshape(n, -1)
+            own += np.abs(values[:, shell]).sum(1)
+        split = np.zeros(n, bool)
+        if depth < MAX_DEPTH:
+            flags = pull(split_context(own))
+            split = flags == 1
+            if (split != flags).any():
+                raise ValueError("bad split flag")
+        levels.append((values, split, fine))
+        if not split.any():
+            break
+        above, inherited = np.repeat(own[split], 8), np.repeat(fine[split], 8)
+    read.finish()
+    return levels, degree, step, growth
+
+
+# Encoder
+
+
+class Tree:
+    """Candidate octree with cached labels; grows on demand and is shared by all trials."""
+
+    def __init__(self, labels, settings):
+        if settings.degree > MAX_DEGREE or settings.max_depth > MAX_DEPTH:
+            raise ValueError("beyond the byte format")
+        if settings.samples < settings.degree + 2:
+            raise ValueError("need more samples than an interpolant, or errors are invisible")
+        self.labels, self.s = labels, settings
+        x, w = np.polynomial.legendre.leggauss(settings.samples)
+        mass = (w[:, None, None] * w[:, None] * w).ravel() / 8
+        # The fit uses Gauss points. Gauss points miss a feature that clips a
+        # corner of the cell, so errors are also checked on its border.
+        rim = cube(np.array([-1.0, 0, 1]))
+        rim = rim[np.abs(rim).max(1) == 1]
+        self.points = np.concatenate((cube(x), rim))
+        self.design = design(self.points, settings.degree)
+        root = np.sqrt(mass)[:, None]
+        project = (np.linalg.pinv(root * self.design[: len(mass)]) * root.T).T
+        self.project = np.concatenate((project, np.zeros((len(rim), project.shape[1]))))
+        share = np.full(len(rim), settings.border / len(rim))
+        self.mass = np.concatenate((mass * (1 - settings.border), share))
+        self.levels = []
+        self._add(np.zeros((1, 3), np.int64))
+
+    def _add(self, cells):
+        """Label new cells of one level; returns the index of the first."""
+        depth = len(self.levels) if len(cells) == 1 and not self.levels else None
+        level = 0 if depth == 0 else self._target
+        half = 0.5**level
+        if level == len(self.levels):
+            self.levels.append(
+                {
+                    "cells": np.empty((0, 3), np.int64),
+                    "label": np.empty((0, len(self.points)), np.float32),
+                    "exact": np.empty((0, self.design.shape[1])),
+                    "weight": np.empty((0, len(self.points)), np.float32),
+                    "child": np.empty(0, np.int64),
+                    "fine": np.empty(0, np.int64),
+                }
+            )
+        store = self.levels[level]
+        p = ((2 * cells + 1) * half - 1)[:, None] + half * self.points
+        value = self.labels(torch.from_numpy(p.reshape(-1, 3).astype(np.float32)))
+        value = value.numpy().reshape(len(cells), -1)
+        s = self.s
+        weight = 1 + (s.weight / (np.abs(value) + s.floor)) ** 2
+        fine = np.rint(0.5 * np.log2(weight @ self.mass)).astype(np.int64)
+        new = {
+            "cells": cells,
+            "label": value,
+            "exact": value.astype(float) @ self.project,
+            "weight": (weight * self.mass).astype(np.float32),
+            "child": np.full(len(cells), -1),
+            "fine": np.clip(fine, 0, FINE - 1),
+        }
+        first = len(store["cells"])
+        for k, v in new.items():
+            store[k] = np.concatenate((store[k], v))
+        return first
+
+    def affordable(self):
+        """Number of further splits that the label limit allows."""
+        spent = sum(len(store["cells"]) for store in self.levels) * len(self.points)
+        return max(0, self.s.max_labels - spent) // (8 * len(self.points))
+
+    def children(self, level, index):
+        """Index of the first child in the next level, labelling where needed."""
+        store = self.levels[level]
+        missing = index[store["child"][index] < 0]
+        if len(missing):
+            self._target = level + 1
+            cells = (2 * store["cells"][missing][:, None] + OCTANTS).reshape(-1, 3)
+            store["child"][missing] = self._add(cells) + 8 * np.arange(len(missing))
+        return store["child"][index]
+
+
+def bit_costs(freq):
+    bits = PRECISION - np.log2(freq)
+    bits[:, [0, -1]] += 10  # typical escape
+    return bits
+
+
+def initial_costs(degree):
+    model = [150, 128, 128]
+    return bit_costs(np.tile(frequencies(model), (contexts(degree), 1)))
+
+
+def trial(tree, multiplier, bits, crowd):
+    """Best levels and step for one multiplier given symbol costs.
+
+    Returns None as soon as more than crowd nodes of one level want to split.
+    """
+    s = tree.s
+    step = s.step * multiplier**0.5
+    restrict = restriction(s.degree)
+    index, predicted = np.zeros(1, np.int64), np.zeros((1, tree.design.shape[1]))
+    above, inherited = np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64)
+    passes = []
+
+    def distortion_of(built, label, weight):
+        error = label - (built @ tree.design.T).astype(np.float32)
+        return 0.125**depth * np.einsum("ij,ij,ij->i", error, error, weight)
+
+    for depth in range(s.max_depth + 1):
+        store = tree.levels[depth]
+        fine = store["fine"][index]
+        scale = (step * 2 ** (s.growth * depth) * 0.5**fine)[:, None]
+        offset = (store["exact"][index] - predicted) / scale
+        values = (np.sign(offset) * np.floor(np.abs(offset) + s.rounding)).astype(np.int64)
+        built = predicted + values * scale
+        label, weight = store["label"][index], store["weight"][index]
+        distortion = distortion_of(built, label, weight)
+        if passes:
+            # The children's labels also show what their parents miss.
+            seen = distortion_of(predicted, label, weight).reshape(-1, 8).sum(1)
+            passes[-1][2][passes[-1][-1]] += seen / multiplier
+        context, own = contexts_of(values, rescaled(above, inherited, fine), s.degree)
+        rate = bits[context, np.clip(values, -LIMIT, LIMIT) + LIMIT].sum(1)
+        rate += bits[fine_context(s.degree, inherited), fine + LIMIT]
+        flag = bits[split_context(own)][:, [LIMIT, LIMIT + 1]]
+        if depth == s.max_depth:
+            grow = np.zeros(len(index), bool)
+        else:
+            # Eight children cost at least a few bits, so small errors stay.
+            grow = distortion > multiplier * s.patience
+            if depth < s.min_depth:
+                grow[:] = True
+            if grow.sum() > crowd:
+                return None
+            if s.max_labels:
+                afford = tree.affordable()
+                new = np.flatnonzero(grow & (store["child"][index] < 0))
+                grow[new[np.argsort(-distortion[new], kind="stable")[afford:]]] = False
+        known = np.where(grow, 0, distortion) / multiplier  # grown nodes: see above
+        passes.append([values, fine, known + flag[:, 0], rate, flag[:, 1], grow])
+        if not grow.any():
+            break
+        first = tree.children(depth, index[grow])
+        index = (first[:, None] + np.arange(8)).ravel()
+        predicted = np.einsum("ni,kij->nkj", built[grow], restrict).reshape(-1, built.shape[1])
+        above, inherited = np.repeat(own[grow], 8), np.repeat(fine[grow], 8)
+    splits, best = [], None
+    for _, _, leaf, rate, flag, grow in reversed(passes):
+        total, split = leaf.copy(), np.zeros(len(leaf), bool)
+        if best is not None:
+            divided = best.reshape(-1, 8).sum(1) + flag[grow]
+            split[grow] = divided < leaf[grow]
+            total[split] = divided[split[grow]]
+        best = total + rate
+        splits.append(split)
+    levels, keep = [], np.ones(1, bool)
+    for (values, fine, _, _, _, grow), split in zip(passes, reversed(splits)):
+        split = split & keep
+        levels.append((values[keep], split[keep], fine[keep]))
+        if not split.any():
+            break
+        keep = np.repeat(split[grow], 8)
+    return levels, step
+
+
+def recost(levels, degree):
+    """Symbol costs and coded size implied by the statistics of a trial."""
+    count = np.zeros((contexts(degree), 2 * LIMIT + 1), np.int64)
+    above, inherited, escape = np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64), 0
+    for values, split, fine in levels:
+        context, own = contexts_of(values, rescaled(above, inherited, fine), degree)
+        np.add.at(count, (fine_context(degree, inherited), fine + LIMIT), 1)
+        clipped = np.clip(values, -LIMIT, LIMIT) + LIMIT
+        np.add.at(count, (context, clipped), 1)
+        np.add.at(count, (split_context(own), LIMIT + split), 1)
+        escape += 1.3 * (np.abs(values) >= LIMIT).sum()
+        above, inherited = np.repeat(own[split], 8), np.repeat(fine[split], 8)
+    freq = np.stack([frequencies(fit_model(c)) for c in count])
+    size = (count * (PRECISION - np.log2(freq))).sum() / 8 + escape
+    return bit_costs(freq), size + 3 * count.any(1).sum() + HEADER.size + 154
+
+
+def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
+    """Largest encoding found that fits in available bytes, or None.
+
+    Size falls roughly as a power of the multiplier, so the search extrapolates
+    in log-log until it brackets the budget and then interpolates, halving the
+    bracket whenever interpolation keeps hitting the same side.
+    """
+    tree = Tree(labels, settings)
+    bits = initial_costs(settings.degree)
+    best, low, high = None, None, None  # low: too large, high: fits
+    goal, side = np.log((1 + close) / 2 * available), 0
+    log, bottom = np.log(1e-2 / available), 2 * np.log(FINEST / settings.step)
+    crowd = max(64, available // 25)  # an encoded node takes about 20 bytes
+    for _ in range(rounds):
+        for _ in range(2):
+            found = trial(tree, np.exp(log), bits, crowd)
+            if found is None:
+                size = 4 * available
+                break
+            levels, step = found
+            bits, size = recost(levels, settings.degree)
+        if size < 1.1 * available and (best is None or size > 0.98 * len(best)) or log <= bottom:
+            blob = encode(levels, settings.degree, step, settings.growth)
+            held = sum(values.size for values, _, _ in levels)
+            size = 4 * available if crowded(held, len(blob)) else len(blob)
+            if size <= available and (best is None or size > len(best)):
+                best = blob
+        fits = size <= available
+        if fits and (size >= close * available or log <= bottom):
+            break
+        here = (log, np.log(size))
+        repeated, side = side == fits, fits
+        if fits:
+            high = here
+        else:
+            low = here
+        if low is None or high is None:
+            # Approach from the coarse side: trials far below the budget are cheap,
+            # trials far above it label many cells that are never used.
+            log = max(bottom, log + np.clip(2 * (here[1] - goal), -4, 6))
+        elif abs(low[0] - high[0]) < 1e-4:
+            break
+        else:
+            share = 0.5
+            if not repeated and low[1] > high[1]:
+                share = np.clip((goal - high[1]) / (low[1] - high[1]), 0.05, 0.95)
+            log = high[0] + share * (low[0] - high[0])
+    return best
+
+
+# Decoded field
+
+
+class AdaptiveField:
+    """Field decoded from bytes. Leaves are half open, closed at the cube's far side."""
+
+    def __init__(self, blob):
+        levels, self.degree, step, growth = decode(blob)
+        restrict = restriction(self.degree)
+        built = np.zeros((1, len(exponents(self.degree))))
+        coeff, link, depth, corner = [], [], [], []
+        cells, end = np.zeros((1, 3), np.int64), 1
+        for d, (values, split, fine) in enumerate(levels):
+            built = built + values * (step * 2.0 ** (growth * d) * 0.5**fine)[:, None]
+            with np.errstate(over="ignore"):
+                coeff.append(built.astype(np.float32))
+            child = np.full(len(split), -1)
+            child[split] = end + 8 * np.arange(split.sum())
+            link.append(child)
+            depth.append(np.full(len(split), d))
+            corner.append(cells)
+            end += 8 * split.sum()
+            built = np.einsum("ni,kij->nkj", built[split], restrict)
+            built = built.reshape(-1, coeff[0].shape[1])
+            cells = (2 * cells[split][:, None] + OCTANTS).reshape(-1, 3)
+        # One contiguous row per coefficient, because queries read them in turn.
+        self.columns = np.concatenate(coeff).T.copy()
+        if not np.isfinite(self.columns).all():
+            raise ValueError("coefficients out of range")
+        self.link = np.concatenate(link).astype(np.int32)
+        self.depth = np.concatenate(depth).astype(np.uint8)
+        self.cell = np.concatenate(corner).astype(np.int16)
+        self.order = np.lexsort(exponents(self.degree).T[::-1])
+        self.top = np.zeros(1, np.int32)  # node of every cell TOP levels down
+        axis = np.arange(2**TOP)
+        fine = cube(axis) << (MAX_DEPTH - TOP)
+        self.top = self._descend(np.zeros(len(fine), np.int64), fine, 0, TOP).astype(np.int32)
+
+    @property
+    def coeff(self):
+        """Coefficients by node, a view."""
+        return self.columns.T
+
+    @property
+    def leaves(self):
+        return int((self.link < 0).sum())
+
+    @property
+    def resident_bytes(self):
+        arrays = (self.columns, self.link, self.depth, self.cell, self.top)
+        return sum(a.nbytes for a in arrays)
+
+    def _descend(self, index, fine, start, stop):
+        """Follow the bits of integer coordinates from level start to stop or a leaf."""
+        active = np.flatnonzero(self.link[index] >= 0)
+        for level in range(start, stop):
+            if not len(active):
+                break
+            node, bit = index[active], fine[active] >> (MAX_DEPTH - 1 - level) & 1
+            node = self.link[node] + (bit[:, 0] * 4 + bit[:, 1] * 2 + bit[:, 2])
+            index[active] = node
+            active = active[self.link[node] >= 0]
+        return index
+
+    def locate(self, unit):
+        """Leaf index for points given in [0,1]^3."""
+        fine = np.clip((unit * 2**MAX_DEPTH).astype(np.int32), 0, 2**MAX_DEPTH - 1)
+        block = fine >> (MAX_DEPTH - TOP)
+        first = ((block[:, 0] << TOP) + block[:, 1] << TOP) + block[:, 2]
+        return self._descend(self.top[first].astype(np.int64), fine, TOP, MAX_DEPTH)
+
+    def _evaluate(self, leaf, local):
+        """Nested sums over the total-degree space, one coefficient column at a time."""
+        x, y, z = basis(local.T, self.degree).transpose(0, 2, 1)
+        column = iter([self.columns[k] for k in self.order])
+        out = 0
+        for i in range(self.degree + 1):
+            plane = 0
+            for j in range(self.degree + 1 - i):
+                row = next(column).take(leaf)
+                for k in range(1, self.degree + 1 - i - j):
+                    row += next(column).take(leaf) * z[k]
+                plane = plane + row * y[j]
+            out = out + plane * x[i]
+        return out
+
+    def __call__(self, x):
+        out = np.empty(len(x), np.float32)
+        points = x.numpy().astype(np.float64)
+        for at in range(0, len(x), CHUNK):
+            unit = (points[at : at + CHUNK] + 1) / 2
+            leaf = self.locate(unit)
+            scale = 2.0 ** self.depth[leaf][:, None]
+            local = 2 * (unit * scale - self.cell[leaf]) - 1
+            out[at : at + CHUNK] = self._evaluate(leaf, local.astype(np.float32))
+        return torch.from_numpy(out)[:, None]
+
+
+class AdaptiveBounds:
+    """Bounds of an AdaptiveField on closed cubes, for thin_features.merge_level.
+
+    Every leaf whose closed box touches the cube contributes the range of its
+    polynomial over the intersection. This covers cubes that contain several
+    leaves, and points on leaf faces, whichever side owns them. On a sub-box the
+    polynomial is re-expanded in Chebyshev polynomials of the sub-box; these are
+    at most 1 in size, so c0 +- sum |c_i| encloses it.
+    """
+
+    def __init__(self, field):
+        self.field = field
+        # Generous bound on float32 evaluation: input rounding, recurrences, sum.
+        self.margin = 2.0**-17 * np.abs(field.coeff).sum(1, dtype=float)
+
+    def _touching(self, low, high):
+        """Pairs (cube, leaf) whose closed boxes intersect."""
+        f = self.field
+        cube, node = np.arange(len(low)), np.zeros(len(low), np.int64)
+        cubes, leaves = [], []
+        while len(cube):
+            done = f.link[node] < 0
+            cubes.append(cube[done])
+            leaves.append(node[done])
+            cube, node = cube[~done], node[~done]
+            middle = (2 * f.cell[node] + 1) * 0.5 ** f.depth[node][:, None] - 1
+            side = np.stack((low[cube] <= middle, high[cube] >= middle), -1)
+            hit = side[:, 0, OCTANTS[:, 0]] & side[:, 1, OCTANTS[:, 1]]
+            pair, child = np.nonzero(hit & side[:, 2, OCTANTS[:, 2]])
+            cube, node = cube[pair], f.link[node[pair]] + child
+        return np.concatenate(cubes), np.concatenate(leaves)
+
+    def _rescale(self, middle, reach):
+        """M[k, l]: T_k(middle + reach t) = sum of M[k, l] T_l(t), for arrays."""
+        n = self.field.degree + 1
+        m = np.zeros((n, n + 1, len(middle)))
+        m[0, 0], m[1, 0], m[1, 1] = 1, middle, reach
+        for k in range(2, n):
+            # 2 t T_l = T_(l+1) + T_|l-1|
+            m[k] = 2 * middle * m[k - 1] - m[k - 2]
+            m[k, 1:] += reach * m[k - 1, :-1]
+            m[k, :-1] += reach * m[k - 1, 1:]
+            m[k, 1] += reach * m[k - 1, 0]
+        return m[:, :n]
+
+    def _range(self, leaf, low, high):
+        """Range of leaf polynomials over the parts of the boxes inside the leaves."""
+        scale = 2.0 ** self.field.depth[leaf][:, None]
+        corner = 2 * self.field.cell[leaf] + 1
+        low = np.clip((low + 1) * scale - corner, -1, 1)
+        high = np.clip((high + 1) * scale - corner, -1, 1)
+        n = self.field.degree + 1
+        c = np.zeros((n, n, n, len(leaf)))
+        for (i, j, k), column in zip(exponents(n - 1), self.field.columns):
+            c[i, j, k] = column[leaf]
+        # Every pass rewrites one axis and moves it to the front. Rescaling never
+        # raises a degree, so the total degree bound holds throughout.
+        for axis in (2, 1, 0):
+            change = self._rescale(
+                (low[:, axis] + high[:, axis]) / 2, (high[:, axis] - low[:, axis]) / 2
+            )
+            moved = np.zeros_like(c)
+            for i in range(n):
+                for j in range(n - i):
+                    m = n - i - j
+                    moved[:m, i, j] = np.einsum("kn,kln->ln", c[i, j, :m], change[:m, :m])
+            c = moved
+        reach = np.abs(c).sum((0, 1, 2)) - np.abs(c[0, 0, 0]) + self.margin[leaf]
+        return c[0, 0, 0] - reach, c[0, 0, 0] + reach
+
+    def __call__(self, centers, half):
+        lows, highs = [], []
+        tiny = 1e-12
+        for c in np.array_split(centers, max(1, len(centers) // 8192)):
+            cube, leaf = self._touching(c - half - tiny, c + half + tiny)
+            low, high = np.full(len(c), np.inf), np.full(len(c), -np.inf)
+            for at in range(0, len(cube), 2048):
+                k, j = cube[at : at + 2048], leaf[at : at + 2048]
+                below, above = self._range(j, c[k] - half - tiny, c[k] + half + tiny)
+                np.minimum.at(low, k, below)
+                np.maximum.at(high, k, above)
+            lows.append(low)
+            highs.append(high)
+        return np.concatenate(lows), np.concatenate(highs)

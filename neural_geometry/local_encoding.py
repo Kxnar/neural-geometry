@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import itertools
 import json
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 import torch
 from torch import nn
@@ -121,7 +121,7 @@ class LocalEncodedField(nn.Module):
                              weight_init="xavier_uniform", bias_init=0))
 
     @classmethod
-    def from_metadata(cls, metadata: Mapping) -> "LocalEncodedField":
+    def from_metadata(cls, metadata: Mapping) -> LocalEncodedField:
         if metadata.get("schema") != "neural-geometry-local-field-v1":
             raise ValueError("unknown local-field metadata schema")
         model = cls(**metadata["config"])

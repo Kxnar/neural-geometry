@@ -2,6 +2,7 @@ import json
 
 import numpy as np
 import pytest
+import torch
 
 from neural_geometry import survival as sv
 from neural_geometry import thin_features as tf
@@ -173,3 +174,28 @@ def test_report_near_rms_max_error_and_figure(tmp_path):
     sv.main(["report", str(study)])
     assert (study / "summary.json").exists()
     assert (study / "survival.png").exists() and (study / "survival.png").stat().st_size > 1000
+
+
+@pytest.mark.parametrize("family", tf.DEVELOPMENT_FAMILIES)
+def test_sampled_level_matches_the_graph_search(family):
+    g = tf.thin_case(1001, family, 1, 0.08)
+
+    def query(p):
+        ripple = torch.sin(40 * p[:, :1]) * torch.cos(31 * p[:, 1:2])
+        return tf.thin_sdf(p.double(), g).float() + 0.01 * ripple
+
+    def values(centers, _):
+        v = query(torch.from_numpy(centers.astype(np.float32))).numpy()[:, 0]
+        return v, v
+
+    bounds = tf.negated(values) if g["kind"] == "wall" else values
+    expected = tf.merge_level(bounds, 24, *tf.anchors(g), max_depth=0).lower
+    assert sv.sampled_level(query, g, 24) == expected
+
+
+def test_sampled_verdict_notices_a_missing_part():
+    g = tf.thin_case(1001, "gap_balls", 1, 0.08)
+    assert sv.sampled_verdict(lambda p: tf.thin_sdf(p.double(), g).float(), g, 48)["estimate"] == "survived"
+    # Everything outside: nothing joins the balls, but there are no balls either.
+    empty = sv.sampled_verdict(lambda p: torch.full((len(p), 1), 0.1), g, 48)
+    assert empty["estimate"] == "lost" and empty["sampled_level"] > 0
