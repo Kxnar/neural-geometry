@@ -1,5 +1,7 @@
 """Soundness of the certified merge levels: bounds must hold, verdicts must agree."""
 
+import math
+
 import numpy as np
 import pytest
 import torch
@@ -77,7 +79,7 @@ def test_cell_bounds_contain_dense_samples(method):
     field = fit(method, Source(g), 16384, 0)
     base = 32
     if method == "chebyshev":
-        bounds = tf.ChebyshevBounds(field.query.args[0], blocks=8)
+        bounds = tf.ChebyshevBounds(field.query.coeff, blocks=8)
     else:
         bounds = tf.multilinear_bounds(field.query)
         base = field.metadata.get("resolution", 33) - 1
@@ -104,7 +106,7 @@ def test_verdict_agrees_with_connected_components(width):
     g = tf.thin_case(5, "gap_balls", 0, width)
     field = fit("chebyshev", Source(g), 16384, 0)
     result = tf.survival(
-        tf.ChebyshevBounds(field.query.args[0], blocks=8), 32, g, max_cells=300_000
+        tf.ChebyshevBounds(field.query.coeff, blocks=8), 32, g, max_cells=300_000
     )
     axis = torch.linspace(-1, 1, 65)
     volume = field.query(torch.cartesian_prod(axis, axis, axis)).reshape(65, 65, 65)
@@ -119,3 +121,76 @@ def test_a_missing_body_counts_as_lost():
     g = tf.thin_case(5, "gap_balls", 0, 0.1)
     far = tf.lipschitz_bounds(lambda p: torch.full((len(p), 1), 0.5), 0.0)
     assert tf.survival(far, 8, g)["verdict"] == "lost"
+
+
+def test_chebyshev_bounds_account_for_table_truncation_and_float64_rounding():
+    from neural_geometry.chebyshev import evaluate_reference_f64, extension_available
+
+    rng = np.random.default_rng(7)
+    g = tf.thin_case(1000, "gap_plates", 0, 0.05)
+    field = fit("chebyshev", Source(g), 65536, 0)
+    coeff32 = field.query.coeff
+
+    # 1. Float64 coefficients quantized to float32: omitting coeff error would fail.
+    scaled64 = coeff32.astype(np.float64) * 1e5 + 0.005
+    cb64 = tf.ChebyshevBounds(scaled64, blocks=8, use_table=False)
+    assert cb64.coeff_value_error > 1e-3
+    pts = rng.uniform(-0.9, 0.9, (200, 3))
+    true_vals = evaluate_reference_f64(scaled64, pts)
+    raw_vals, _ = cb64._field.value_and_gradient_numpy(pts.astype(np.float32))
+    assert np.abs(true_vals - raw_vals).max() > tf.SLACK
+    lo64, hi64 = cb64(pts, 0.0)
+    assert (true_vals >= lo64).all() and (true_vals <= hi64).all()
+
+    # 2. Multi-block cell (half > 1/blocks) must stay sound.
+    cb_multi = tf.ChebyshevBounds(coeff32, blocks=16)
+    big_centers = cells(rng, 40, 1 / 8)
+    lo_m, hi_m = cb_multi(big_centers, 1 / 8)
+    offs = rng.uniform(-1, 1, (40, 80, 3))
+    offs[:, :8] = tf.CORNER
+    sample_pts = (big_centers[:, None] + offs * (1 / 8)).reshape(-1, 3)
+    sample_vals = evaluate_reference_f64(coeff32, sample_pts).reshape(40, 80)
+    assert (sample_vals.min(1) >= lo_m - tf.SLACK).all()
+    assert (sample_vals.max(1) <= hi_m + tf.SLACK).all()
+
+    # 3. Table value_bound and gradient_bound terms: loose tolerances expose missing terms.
+    if extension_available():
+        cb_val = tf.ChebyshevBounds(
+            coeff32, blocks=8, use_table=True, value_tol=5e-3, gradient_tol=1.0
+        )
+        assert cb_val.value_bound > 1e-4
+        test_pts = rng.uniform(-0.95, 0.95, (2000, 3))
+        ref_vals = evaluate_reference_f64(coeff32, test_pts)
+        tab_vals, _ = cb_val._field.value_and_gradient_numpy(
+            test_pts.astype(np.float32)
+        )
+        # Without value_bound, raw table values deviate from exact f64 by more than SLACK.
+        assert np.abs(ref_vals - tab_vals).max() > tf.SLACK
+        lo_v, hi_v = cb_val(test_pts, 0.0)
+        assert (ref_vals >= lo_v).all() and (ref_vals <= hi_v).all()
+
+        # Missing gradient_bound test: a high-degree mode truncated at small half
+        # where half^2 * hessian << half * gradient_error.
+        high_freq = np.zeros((25, 25, 25), dtype=np.float32)
+        high_freq[24, 0, 0] = 1e-3
+        cb_grad = tf.ChebyshevBounds(
+            high_freq, blocks=16, use_table=True, value_tol=5e-3, gradient_tol=5.0
+        )
+        assert cb_grad.gradient_bound > 0.05
+        half = 1 / 4096
+        # Zero of T_24(x) near x=1 where T_24(x)=0 (no value error) and |T_24'(x)| is large.
+        x0 = math.cos(math.pi / 48)
+        edge_centers = np.array([[x0, 0.0, 0.0], [-x0, 0.0, 0.0]])
+        lo_g, hi_g = cb_grad(edge_centers, half)
+        corners = (edge_centers[:, None] + half * tf.CORNER).reshape(-1, 3)
+        cvals = evaluate_reference_f64(high_freq, corners).reshape(2, 8)
+        assert (cvals.min(1) >= lo_g).all() and (cvals.max(1) <= hi_g).all()
+        # Dropping table truncation bounds exposes the missing terms at the corners.
+        cb_grad.gradient_bound = 0.0
+        _, hi_no_grad = cb_grad(edge_centers, half)
+        assert (hi_g - hi_no_grad >= 3 * half * 0.05).all()
+        cb_grad.value_bound = 0.0
+        lo_bad, hi_bad = cb_grad(edge_centers, half)
+        assert (cvals.max(1) > hi_bad + tf.SLACK).any() or (
+            cvals.min(1) < lo_bad - tf.SLACK
+        ).any()
