@@ -49,12 +49,19 @@ def geometry_metrics(model, args, device, write_artifacts=True):
     axis = torch.linspace(-1, 1, args.resolution, device=device)
     points = xy_plane(axis)
     shape = (args.resolution, args.resolution)
+    # Tensor-product fields evaluate a whole lattice far faster than its points.
+    evaluate_grid = getattr(model, "evaluate_grid", None)
     predictions, truths = [], []
     for z in axis:
         points[:, 2] = z
-        predictions.append(predict(model, points).reshape(shape).cpu().numpy())
+        if evaluate_grid is None:
+            predictions.append(predict(model, points).reshape(shape).cpu().numpy())
         truths.append(sdf(points, args.shape, args.feature).reshape(shape).cpu().numpy())
-    volume, truth = np.stack(predictions, axis=2), np.stack(truths, axis=2)
+    truth = np.stack(truths, axis=2)
+    if evaluate_grid is None:
+        volume = np.stack(predictions, axis=2)
+    else:
+        volume = evaluate_grid(*[axis.cpu().numpy()] * 3)
     vertices, faces = mesh_from_volume(volume)
     _, true_faces = mesh_from_volume(truth)
     target = analytic_surface_samples(args.surface_samples, args.shape, args.feature, args.eval_seed)
