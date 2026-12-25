@@ -27,14 +27,15 @@ LIMIT = 31  # magnitudes from here on are escaped to a byte stream
 ACTIVITY = np.array([1, 2, 3, 5, 8, 13, 21, 34, 60, 120, 400])
 CLASSES = len(ACTIVITY) + 1
 MAX_DEPTH = 10
+FINEST = 2.0**-23  # root steps below float32 label rounding would store noise
 
 
 @dataclass(frozen=True)
 class Settings:
     """Encoder choices. Only degree, step and growth are visible to the decoder."""
 
-    degree: int = 3
-    samples: int = 6  # Gauss points per axis and node
+    degree: int = 5
+    samples: int = 7  # Gauss points per axis and node
     growth: float = 1.0  # step grows by 2**growth per level
     step: float = 3.0  # root step relative to sqrt(multiplier)
     rounding: float = 0.4  # added before truncation; 0.5 rounds to nearest
@@ -469,35 +470,45 @@ def recost(levels, degree):
     return bit_costs(freq), size + 3 * count.any(1).sum() + HEADER.size + 150
 
 
-def compress(labels, available, settings=Settings(), rounds=12):
-    """Largest encoding found that fits in available bytes, or None."""
+def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
+    """Largest encoding found that fits in available bytes, or None.
+
+    Size falls roughly as a power of the multiplier, so the search extrapolates
+    in log-log until it brackets the budget and then interpolates, halving the
+    bracket whenever interpolation keeps hitting the same side.
+    """
     tree = Tree(labels, settings)
     bits = initial_costs(settings.degree)
     best, low, high = None, None, None  # low: too large, high: fits
-    log = np.log(2e-4 / available)
+    goal, side = np.log((1 + close) / 2 * available), 0
+    log, bottom = np.log(2e-4 / available), 2 * np.log(FINEST / settings.step)
     for _ in range(rounds):
         for _ in range(2):
             levels, step = trial(tree, np.exp(log), bits)
             bits, size = recost(levels, settings.degree)
-        if size > 0.97 * available and size < 1.03 * available or low and high:
+        if size < 1.1 * available and (best is None or size > 0.98 * len(best)) or log <= bottom:
             blob = encode(levels, settings.degree, step, settings.growth)
             size = len(blob)
             if size <= available and (best is None or size > len(best)):
                 best = blob
-        if size <= available:
-            high = (log, size)
-            if size > 0.997 * available and best is not None:
-                break
+        fits = size <= available
+        if fits and (size >= close * available or log <= bottom):
+            break
+        here = (log, np.log(size))
+        repeated, side = side == fits, fits
+        if fits:
+            high = here
         else:
-            low = (log, size)
-        if low and high:
-            slope = np.log(low[1] / high[1]) / (low[0] - high[0])
-            goal = np.log(0.9985 * available / high[1]) / slope
-            log = high[0] + np.clip(goal, 0.9 * (low[0] - high[0]), 0.1 * (low[0] - high[0]))
+            low = here
+        if low is None or high is None:
+            log = max(bottom, log + np.clip(2.5 * (here[1] - goal), -6, 6))
+        elif abs(low[0] - high[0]) < 1e-4:
+            break
         else:
-            log += 1.3 * np.log(size / (0.9985 * available))
-    if best is None and size <= available:
-        best = encode(levels, settings.degree, step, settings.growth)
+            share = 0.5
+            if not repeated and low[1] > high[1]:
+                share = np.clip((goal - high[1]) / (low[1] - high[1]), 0.05, 0.95)
+            log = high[0] + share * (low[0] - high[0])
     return best
 
 
