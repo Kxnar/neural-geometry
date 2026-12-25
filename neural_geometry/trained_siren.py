@@ -18,7 +18,7 @@ from . import thin_features as tf
 from .baselines import Fitted
 from .compact_field import canonical
 from .models import Field
-from .survival import NEAR, sampled_level
+from .survival import NEAR, sampled_verdict
 
 OMEGA = 30.0
 VARIANTS = {
@@ -112,13 +112,11 @@ def measure(field, g, points=65536):
     truth = tf.thin_sdf(p.double(), g)
     error = field.query(p).double() - truth
     near = truth.abs() < NEAR
-    level = sampled_level(field.query, g, 160) / tf.true_level(g)
     return {
         "rms": error.square().mean().sqrt().item(),
         "near_rms": error[near].square().mean().sqrt().item() if near.any() else None,
         "max_error": error.abs().max().item(),
-        "sampled_level": level,
-        "estimate": "survived" if level > 0 else "lost",
+        **sampled_verdict(field.query, g, 160),
     }
 
 

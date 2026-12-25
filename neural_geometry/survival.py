@@ -18,6 +18,7 @@ from time import perf_counter_ns, sleep
 
 import numpy as np
 import torch
+from scipy import ndimage
 from scipy.optimize import minimize
 from scipy.stats import spearmanr
 
@@ -56,16 +57,51 @@ BOUNDS = {
 
 
 def sampled_level(query, g, cells=96):
-    """Merge level of cell-center samples. An estimate without any guarantee."""
+    """Merge level of cell-center samples. An estimate without any guarantee.
 
-    def values(centers, _):
-        parts = np.array_split(centers.astype(np.float32), len(centers) // 65536 + 1)
-        v = np.concatenate([query(torch.from_numpy(p)).numpy()[:, 0] for p in parts])
-        return v, v
+    The same number as tf.merge_level on point samples, found by bisecting the
+    sorted samples and labelling the grid, which is much faster on a full grid.
+    """
+    axis = (2 * torch.arange(cells, dtype=torch.float64) + 1) / cells - 1
+    y, z = torch.meshgrid(axis, axis, indexing="ij")
+    sheet = torch.stack((torch.zeros_like(y), y, z), -1).reshape(-1, 3)
+    shift = torch.tensor([1.0, 0, 0], dtype=torch.float64)
+    rows = max(1, 262_144 // cells**2)
+    parts = [
+        query(torch.cat([sheet + x * shift for x in part]).float())[:, 0]
+        for part in axis.split(rows)
+    ]
+    value = torch.cat(parts).numpy().astype(float).reshape((cells,) * 3)
+    if g["kind"] == "wall":
+        value = -value
+    ends = [
+        tuple(np.clip(((p + 1) * cells / 2).astype(int), 0, cells - 1).T) for p in tf.anchors(g)
+    ]
+    levels = np.sort(value, axis=None)
+    # Both ends must be in the set, and at the largest sample everything is joined.
+    low = np.searchsorted(levels, max(value[e].min() for e in ends))
+    high = len(levels) - 1
+    while low < high:
+        middle = (low + high) // 2
+        label, _ = ndimage.label(value <= levels[middle])
+        a, b = (set(label[e]) - {0} for e in ends)
+        if a & b:
+            high = middle
+        else:
+            low = middle + 1
+    return float(levels[low]) - tf.SLACK
 
-    a, b = tf.anchors(g)
-    bounds = tf.negated(values) if g["kind"] == "wall" else values
-    return tf.merge_level(bounds, cells, a, b, max_depth=0).lower
+
+def sampled_verdict(query, g, cells=96):
+    """What samples suggest: relative level and survived or lost, without proof."""
+    ends = torch.from_numpy(np.concatenate(tf.anchors(g))).float()
+    side = -1 if g["kind"] == "wall" else 1
+    present = (side * query(ends) < 0).all().item()
+    level = sampled_level(query, g, cells) / tf.true_level(g)
+    return {
+        "sampled_level": level,
+        "estimate": "survived" if level > 0 and present else "lost",
+    }
 
 
 def cases(config):
@@ -169,7 +205,7 @@ def attempt(job):
                 row.update(tf.survival(bounds, base, g, max_cells=config["max_cells"]))
             else:
                 row["verdict"] = "undecided"
-                row["sampled_level"] = sampled_level(field.query, g) / tf.true_level(g)
+                row.update(sampled_verdict(field.query, g))
             row["certify_ns"] = perf_counter_ns() - start
         row["status"] = "ok"
     except Infeasible as exc:
