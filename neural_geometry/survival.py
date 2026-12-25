@@ -42,9 +42,7 @@ class Source:
 
 
 def _chebyshev(field):
-    query = field.query
-    coeff = query.coeff if hasattr(query, "coeff") else query.args[0]
-    return tf.ChebyshevBounds(coeff), 32
+    return tf.ChebyshevBounds(field.query.coeff), 32
 
 
 # method -> (cell bounds, cells per axis of the first level). Later levels halve the

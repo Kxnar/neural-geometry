@@ -77,7 +77,7 @@ def test_cell_bounds_contain_dense_samples(method):
     field = fit(method, Source(g), 16384, 0)
     base = 32
     if method == "chebyshev":
-        bounds = tf.ChebyshevBounds(field.query.args[0], blocks=8)
+        bounds = tf.ChebyshevBounds(field.query.coeff, blocks=8)
     else:
         bounds = tf.multilinear_bounds(field.query)
         base = field.metadata.get("resolution", 33) - 1
@@ -104,7 +104,7 @@ def test_verdict_agrees_with_connected_components(width):
     g = tf.thin_case(5, "gap_balls", 0, width)
     field = fit("chebyshev", Source(g), 16384, 0)
     result = tf.survival(
-        tf.ChebyshevBounds(field.query.args[0], blocks=8), 32, g, max_cells=300_000
+        tf.ChebyshevBounds(field.query.coeff, blocks=8), 32, g, max_cells=300_000
     )
     axis = torch.linspace(-1, 1, 65)
     volume = field.query(torch.cartesian_prod(axis, axis, axis)).reshape(65, 65, 65)
