@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
+  MPLBACKEND: Agg
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.8
+      - run: ruff check .
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.13"]
+        shard: [0, 1]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - name: The compiled kernel must be present
+        run: python -c "from neural_geometry.chebyshev import extension_info as e; print(e()); assert e()"
+      - name: Test
+        run: |
+          files=($(ls tests/test_*.py | awk "NR % 2 == ${{ matrix.shard }}"))
+          python -m pytest -q --durations=10 "${files[@]}"
+
+  fallback:
+    name: No compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: CC=/bin/false CXX=/bin/false pip install -e ".[dev]"
+      - run: python -c "from neural_geometry.chebyshev import extension_available as e; assert not e()"
+      - run: python -m pytest -q tests/test_chebyshev.py tests/test_compare.py
+
+  sanitize:
+    name: Kernel under ${{ matrix.cxx }} sanitizers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cc: gcc, cxx: g++, runtime: libasan.so, shared: "" }
+          - { cc: clang, cxx: clang++, runtime: libclang_rt.asan-x86_64.so, shared: -shared-libasan }
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      CFLAGS: -g -fsanitize=address,undefined -fno-sanitize-recover=undefined ${{ matrix.shared }}
+      CXXFLAGS: -g -fsanitize=address,undefined -fno-sanitize-recover=undefined ${{ matrix.shared }}
+      LDFLAGS: -g -fsanitize=address,undefined -fno-sanitize-recover=undefined ${{ matrix.shared }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - name: The kernel must be built and instrumented
+        run: nm -D neural_geometry/_chebyshev*.so | grep -q __asan_report
+      - name: Kernel tests
+        # Python and torch leak by design at exit, so only errors are reported.
+        run: |
+          export ASAN_OPTIONS=detect_leaks=0
+          LD_PRELOAD=$($CC -print-file-name=${{ matrix.runtime }}) python -m pytest -q tests/test_chebyshev.py

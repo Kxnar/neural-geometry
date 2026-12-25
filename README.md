@@ -80,7 +80,9 @@ Then open `http://127.0.0.1:8765/dist/`. The viewer compares saved reference and
 pip install -e ".[dev]"
 ```
 
-Requires Python ≥ 3.10. For matched GPU timings against the recorded Windows CUDA 12.6 environment (`torch==2.7.1+cu126`, Python 3.11), install the pinned lockfile:
+Requires Python ≥ 3.10. Installation also compiles an optional C++ kernel for Chebyshev queries ([`_chebyshev.cpp`](neural_geometry/_chebyshev.cpp)). Without a C++ compiler the build prints a warning and the package uses NumPy instead. In a source checkout, `python setup.py build_ext --inplace` rebuilds the kernel.
+
+For matched GPU timings against the recorded Windows CUDA 12.6 environment (`torch==2.7.1+cu126`, Python 3.11), install the pinned lockfile:
 
 ```bash
 pip install -r requirements-windows-cu126.txt
@@ -118,6 +120,14 @@ python -m scripts.benchmark_v4 --device auto
 
 Pass `--checkpoint runs/torus-siren/checkpoint.pt` to benchmark a trained model instead of a deterministic synthetic initialization.
 
+### Benchmark Chebyshev queries
+
+Time `chebval3d`, the NumPy contraction and the compiled kernels on one CPU thread, with errors against `float64`:
+
+```bash
+python -m scripts.benchmark_chebyshev --grids 129
+```
+
 ### Run the test suite
 
 ```bash
@@ -140,6 +150,8 @@ pytest
 │   ├── metrics.py               # Marching cubes, component count, and sampled Chamfer
 │   ├── run.py                   # Single-field training & export CLI
 │   ├── evaluation.py            # Checkpoint re-evaluation CLI
+│   ├── chebyshev.py             # Chebyshev point, gradient and lattice queries
+│   ├── _chebyshev.cpp           # Optional compiled kernels for chebyshev.py
 │   ├── compare.py               # Matched field comparisons and timing
 │   ├── convergence.py           # One-factor sweeps and rate estimates
 │   ├── benchmark.py             # Geometry splits and procedural experiments
@@ -150,6 +162,7 @@ pytest
 ├── scripts/
 │   ├── export_compact.py        # Export a SIREN checkpoint to V4 .bin/.json and audit parity
 │   ├── benchmark_v4.py          # Benchmark V4 against the four native controls
+│   ├── benchmark_chebyshev.py   # Benchmark the Chebyshev evaluators
 │   └── serve_demo.py            # Local HTTP server for the saved-mesh offline viewer
 ├── tests/                       # Unit and integration tests for compact fields, pipeline, encoding & CLIs
 ├── results/
@@ -157,6 +170,7 @@ pytest
 │   ├── v4/                      # Current V4 review, metrics, HTML supplements & offline mesh demo
 │   └── history/                 # Retained outcome reports and figures from prior research stages
 ├── pyproject.toml
+├── setup.py                     # Builds the optional compiled kernel
 └── requirements-windows-cu126.txt
 ```
 

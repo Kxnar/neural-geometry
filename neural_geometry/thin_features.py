@@ -28,6 +28,8 @@ import torch
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
+from .chebyshev import ChebyshevField
+
 SLACK = 2e-6
 DEVELOPMENT_FAMILIES = ("gap_balls", "gap_plates", "wall_sphere", "rod_straight")
 HELDOUT_FAMILIES = ("gap_links", "wall_capsule", "rod_arc")
@@ -165,42 +167,93 @@ class Bracket:
         return 1 if self.lower > 0 else -1 if self.upper < 0 else 0
 
 
-def _minimax(weight, edges, a, b):
+def _minimax(weight, edges, a, b, low_hint=-math.inf, high_hint=math.inf):
     """Smallest possible largest node weight on a path from node a to node b.
 
-    Bisect on the level. If a and b are not yet connected, contract what is and
-    keep the heavier edges. Otherwise drop the heavier edges. Either way about
-    half of the edges go, so the total work is linear in their number.
+    Bisect on the level with O(E) median partitioning. If a and b are not yet
+    connected, contract what is and keep the heavier edges. Otherwise drop the
+    heavier edges. Either way at least half of the edges go, so the total work
+    is linear in their number without sorting all edges up front.
     """
-    level = np.maximum(weight[edges[0]], weight[edges[1]])
-    values, rank = np.unique(level, return_inverse=True)
-    rank = rank.reshape(-1)
     source, target = edges
-    low, high, n = 0, len(values), len(weight)
-    while low < high:
-        middle = (low + high) // 2
-        light = rank <= middle
+    if not len(source):
+        return float(low_hint) if a == b else math.inf
+    source = np.asarray(source, dtype=np.int32)
+    target = np.asarray(target, dtype=np.int32)
+    level = np.maximum(weight[source], weight[target])
+    n = len(weight)
+    best = math.inf
+
+    if high_hint < math.inf:
+        keep = level < high_hint
+        if not keep.all():
+            source, target, level = source[keep], target[keep], level[keep]
+            best = float(high_hint)
+
+    if low_hint > -math.inf and len(level):
+        light = level <= low_hint
+        if light.any():
+            count, label = connected_components(
+                coo_matrix(
+                    (np.ones(int(light.sum()), np.float64), (source[light], target[light])),
+                    shape=(n, n),
+                ).tocsr(),
+                directed=False,
+            )
+            if label[a] == label[b]:
+                return float(low_hint)
+            n = count
+            source, target = label[source], label[target]
+            a, b = int(label[a]), int(label[b])
+            keep = (~light) & (source != target)
+            source, target, level = source[keep], target[keep], level[keep]
+
+    while len(level):
+        mid = len(level) // 2
+        pivot = float(np.partition(level, mid)[mid])
+        light = level <= pivot
         count, label = connected_components(
             coo_matrix(
-                (np.ones(light.sum(), np.int8), (source[light], target[light])),
+                (np.ones(int(light.sum()), np.float64), (source[light], target[light])),
                 shape=(n, n),
-            ),
+            ).tocsr(),
             directed=False,
         )
         if label[a] == label[b]:
-            high, keep = middle, light
+            best = pivot
+            keep = level < pivot
         else:
-            low, n = middle + 1, count
-            source, target, a, b = label[source], label[target], label[a], label[b]
-            keep = ~light & (source != target)
-        source, target, rank = source[keep], target[keep], rank[keep]
-    return float(values[low]) if low < len(values) else math.inf
+            n = count
+            source, target = label[source], label[target]
+            a, b = int(label[a]), int(label[b])
+            keep = (~light) & (source != target)
+        source, target, level = source[keep], target[keep], level[keep]
+    return best
 
 
 def _lookup(keys, wanted):
     where = np.searchsorted(keys, wanted)
     where[where == len(keys)] = 0
     return np.where(keys[where] == wanted, where, -1) if len(keys) else where * 0 - 1
+
+
+def _locate_settled(coords, n, settled):
+    """Component index for each coordinate in settled levels, or -1."""
+    out = np.full(len(coords), -1, dtype=np.int32)
+    if not settled or not len(coords):
+        return out
+    miss = np.arange(len(coords), dtype=np.intp)
+    for size, old, component in settled:
+        sub = coords[miss] // (n // size)
+        keys = (sub[:, 0] * size + sub[:, 1]) * size + sub[:, 2]
+        hit = _lookup(old, keys)
+        found = hit >= 0
+        if found.any():
+            out[miss[found]] = component[hit[found]]
+            miss = miss[~found]
+            if not len(miss):
+                break
+    return out
 
 
 def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
@@ -217,54 +270,127 @@ def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
     groups = 0
     total = 0
     n = base
-    pack = lambda c, m: (c[:, 0] * m + c[:, 1]) * m + c[:, 2]
+    offsets = np.stack(np.meshgrid(*[[0, 1]] * 3, indexing="ij"), -1).reshape(-1, 3)
+    dense = True
     for _ in range(max_depth + 1):
         half = 1 / n
-        keys = pack(cells, n)
-        order = np.argsort(keys)
-        cells, keys = cells[order], keys[order]
+        if dense:
+            keys = np.arange(len(cells), dtype=np.int64)
+        else:
+            keys = (cells[:, 0] * n + cells[:, 1]) * n + cells[:, 2]
+            order = np.argsort(keys)
+            cells, keys = cells[order], keys[order]
         low, high = bounds((2 * cells + 1) * half - 1, half)
         low, high = np.asarray(low, float) - SLACK, np.asarray(high, float) + SLACK
         total += len(cells)
         count = len(cells)
 
-        def locate(coords):
-            """Node of each cell coordinate: active, merged earlier, or -1."""
-            node = _lookup(keys, pack(coords, n))
-            for size, old, component in settled:
-                hit = _lookup(old, pack(coords // (n // size), size))
-                node = np.where(
-                    (node < 0) & (hit >= 0), count + component[np.maximum(hit, 0)], node
-                )
-            return node
-
         source, target = [], []
-        for d in range(3):
-            for step in (-1, 1):
-                moved = cells.copy()
-                moved[:, d] += step
-                valid = np.flatnonzero((moved[:, d] >= 0) & (moved[:, d] < n))
-                node = locate(moved[valid])
-                keep = (node >= 0) & ((step == 1) | (node >= count))
-                source.append(valid[keep])
-                target.append(node[keep])
+        strides = (n * n, n, 1)
+        if dense:
+            for d in range(3):
+                valid = np.flatnonzero(cells[:, d] < n - 1).astype(np.int32)
+                source.append(valid)
+                target.append(valid + strides[d])
+        else:
+            for d in range(3):
+                if d == 2:
+                    adj = np.zeros(count, dtype=bool)
+                    adj[:-1] = (cells[:-1, 2] < n - 1) & (keys[1:] == keys[:-1] + 1)
+                    hit_src = np.flatnonzero(adj).astype(np.int32)
+                    hit_dst = hit_src + 1
+                    source.append(hit_src)
+                    target.append(hit_dst)
+                    if settled:
+                        miss_plus = np.flatnonzero((cells[:, 2] < n - 1) & (~adj))
+                        if len(miss_plus):
+                            coords = cells[miss_plus].copy()
+                            coords[:, 2] += 1
+                            snode = _locate_settled(coords, n, settled)
+                            keep = snode >= 0
+                            if keep.any():
+                                source.append(miss_plus[keep].astype(np.int32))
+                                target.append((count + snode[keep]).astype(np.int32))
+                        has_minus = np.zeros(count, dtype=bool)
+                        has_minus[1:] = adj[:-1]
+                        need_minus = np.flatnonzero((~has_minus) & (cells[:, 2] > 0))
+                        if len(need_minus):
+                            coords = cells[need_minus].copy()
+                            coords[:, 2] -= 1
+                            snode = _locate_settled(coords, n, settled)
+                            keep = snode >= 0
+                            if keep.any():
+                                source.append(need_minus[keep].astype(np.int32))
+                                target.append((count + snode[keep]).astype(np.int32))
+                else:
+                    valid = np.flatnonzero(cells[:, d] < n - 1)
+                    node = _lookup(keys, keys[valid] + strides[d])
+                    hit = node >= 0
+                    hit_src = valid[hit].astype(np.int32)
+                    hit_dst = node[hit].astype(np.int32)
+                    source.append(hit_src)
+                    target.append(hit_dst)
+                    if settled:
+                        miss_plus = valid[~hit]
+                        if len(miss_plus):
+                            coords = cells[miss_plus].copy()
+                            coords[:, d] += 1
+                            snode = _locate_settled(coords, n, settled)
+                            keep = snode >= 0
+                            if keep.any():
+                                source.append(miss_plus[keep].astype(np.int32))
+                                target.append((count + snode[keep]).astype(np.int32))
+                        has_minus = np.zeros(count, dtype=bool)
+                        has_minus[hit_dst] = True
+                        need_minus = np.flatnonzero((~has_minus) & (cells[:, d] > 0))
+                        if len(need_minus):
+                            coords = cells[need_minus].copy()
+                            coords[:, d] -= 1
+                            snode = _locate_settled(coords, n, settled)
+                            keep = snode >= 0
+                            if keep.any():
+                                source.append(need_minus[keep].astype(np.int32))
+                                target.append((count + snode[keep]).astype(np.int32))
+
         ends = []
         for k, points in enumerate((a, b)):
             coords = np.clip(((points + 1) * n / 2).astype(np.int64), 0, n - 1)
-            node = np.unique(locate(coords))
-            node = node[node >= 0]
+            akeys = (coords[:, 0] * n + coords[:, 1]) * n + coords[:, 2]
+            node = akeys if dense else _lookup(keys, akeys)
+            if settled and (node < 0).any():
+                miss = node < 0
+                snode = _locate_settled(coords[miss], n, settled)
+                node = np.where(miss, -1, node)
+                idx = np.flatnonzero(miss)
+                found = snode >= 0
+                node[idx[found]] = count + snode[found]
+            node = np.unique(node[node >= 0]).astype(np.int32)
             if not len(node):
                 raise ValueError("cell bounds contradict each other at an anchor")
             ends.append(count + groups + k)
             source.append(node)
-            target.append(np.full(len(node), ends[-1]))
-        edges = np.stack((np.concatenate(source), np.concatenate(target)))
+            target.append(np.full(len(node), ends[-1], dtype=np.int32))
+
+        edges = (np.concatenate(source), np.concatenate(target))
         nodes = count + groups + 2
-        edges = np.unique(edges[0] * nodes + edges[1])
-        edges = np.stack((edges // nodes, edges % nodes))
         free = np.full(groups + 2, -np.inf)
-        lower = max(lower, _minimax(np.concatenate((low, free)), edges, *ends))
-        upper = min(upper, max(lower, _minimax(np.concatenate((high, free)), edges, *ends)))
+        lower = max(
+            lower,
+            _minimax(np.concatenate((low, free)), edges, *ends, low_hint=lower, high_hint=upper),
+        )
+        upper = min(
+            upper,
+            max(
+                lower,
+                _minimax(
+                    np.concatenate((high, free)),
+                    edges,
+                    *ends,
+                    low_hint=lower,
+                    high_hint=upper,
+                ),
+            ),
+        )
         decided = lower > 0 or upper < 0
         if decided and upper - lower <= tol:
             break
@@ -275,18 +401,21 @@ def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
         if merged.any():
             solid = np.concatenate((merged, np.ones(groups, bool), np.zeros(2, bool)))
             inner = solid[edges[0]] & solid[edges[1]]
-            graph = coo_matrix((np.ones(inner.sum()), edges[:, inner]), shape=(nodes,) * 2)
+            graph = coo_matrix(
+                (np.ones(int(inner.sum()), np.int8), (edges[0][inner], edges[1][inner])),
+                shape=(nodes,) * 2,
+            )
             _, component = connected_components(graph, directed=False)
             used = np.unique(component[solid])
-            relabel = np.searchsorted(used, component)
+            relabel = np.searchsorted(used, component).astype(np.int32)
             settled = [
                 (size, old, relabel[count + ids]) for size, old, ids in settled
             ]
             settled.append((n, keys[merged], relabel[:count][merged]))
             groups = len(used)
-        offsets = np.stack(np.meshgrid(*[[0, 1]] * 3, indexing="ij"), -1).reshape(-1, 3)
         cells = (2 * cells[active][:, None] + offsets).reshape(-1, 3)
         n *= 2
+        dense = False
     return Bracket(lower, upper, total, n)
 
 
@@ -348,11 +477,49 @@ class ChebyshevBounds:
     Each second derivative is re-expanded in Chebyshev polynomials on every block
     of a coarse grid. Since |T_k| <= 1 there, the sum of absolute coefficients
     bounds it on the block.
+
+    Point values and gradients are evaluated with the float32 ChebyshevField
+    (and its compiled block table when available). Table truncation bounds
+    (value_bound, 3 * half * gradient_bound), float64-to-float32 coefficient
+    quantization bounds, center rounding and stated float32 arithmetic rounding
+    allowances are added to every cell bound.
     """
 
-    def __init__(self, coeff, blocks=16):
+    # Stated float32 evaluation rounding allowances relative to max(1, |value|)
+    # and max(1, |grad|_1), matching the ChebyshevField contract with margin.
+    VALUE_ROUNDING = 2e-6
+    GRADIENT_ROUNDING = 1.5e-5
+
+    def __init__(
+        self,
+        coeff,
+        blocks=16,
+        *,
+        use_table=True,
+        value_tol=5e-7,
+        gradient_tol=1e-4,
+    ):
         self.coeff = np.asarray(coeff, np.float64)
         self.blocks = blocks
+        self._field = ChebyshevField(self.coeff)
+        delta = self.coeff - self._field.coeff.astype(np.float64)
+        self.coeff_value_error = float(np.abs(delta).sum())
+        nx, ny, nz = self.coeff.shape
+        deg2 = (
+            np.arange(nx, dtype=np.float64)[:, None, None] ** 2
+            + np.arange(ny, dtype=np.float64)[None, :, None] ** 2
+            + np.arange(nz, dtype=np.float64)[None, None, :] ** 2
+        )
+        self.coeff_gradient_l1_error = float((np.abs(delta) * deg2).sum())
+
+        self.value_bound = 0.0
+        self.gradient_bound = 0.0
+        if use_table and self._field.build_table(
+            gradient=True, value_tol=value_tol, gradient_tol=gradient_tol
+        ):
+            self.value_bound = float(self._field.table_info["value_bound"])
+            self.gradient_bound = float(self._field.table_info["gradient_bound"])
+
         n = len(self.coeff)
         nodes = np.cos(np.pi * (np.arange(n) + 0.5) / n)
         fit = np.cos(np.pi * np.outer(np.arange(n), np.arange(n) + 0.5) / n) * 2 / n
@@ -361,7 +528,17 @@ class ChebyshevBounds:
         local = (starts[:, None] + nodes / blocks).ravel()
         change = np.einsum(
             "ij,kbj->bik", fit, _chebyshev_basis(local, n).reshape(n, blocks, n)
-        ).reshape(blocks * n, n)
+        )
+        # Keep exact leading local modes m and bound modes >= m by triangle inequality.
+        tail_max = [
+            float(np.abs(change[:, k:, :]).sum(1).max()) if k < n else 0.0
+            for k in range(n + 1)
+        ]
+        m = max(1, min(n, next(k for k, v in enumerate(tail_max) if v <= 1e-4)))
+        head = np.ascontiguousarray(change[:, :m, :].reshape(blocks * m, n))
+        tail_l1 = np.abs(change[:, m:, :]).sum(1) if m < n else None
+        all_l1 = np.abs(change).sum(1) if m < n else None
+
         derive = np.polynomial.chebyshev.chebder(np.eye(n))
         derive = np.vstack((derive, np.zeros((n - len(derive), n))))
         self.hessian = np.zeros((blocks,) * 3)
@@ -370,49 +547,77 @@ class ChebyshevBounds:
                 c = self.coeff
                 for axis in (i, j):
                     c = np.moveaxis(np.tensordot(derive, c, (1, axis)), 0, axis)
-                total = self._block_sums(c, change, n)
+                total = self._block_sums(c, head, m, tail_l1, all_l1)
                 self.hessian += total * (1 if i == j else 2)
 
-    def _block_sums(self, c, change, n):
+    def _block_sums(self, c, head, m, tail_l1, all_l1):
         b = self.blocks
-        c = np.tensordot(c, change, (2, 1))  # x, y, block*z
-        c = np.tensordot(c, change, (1, 1))  # x, block*z, block*y
+        t = np.tensordot(c, head, (2, 1))  # x, y, block*m
+        t = np.tensordot(t, head, (1, 1))  # x, block*m, block*m
         out = np.empty((b, b, b))
         for k in range(b):
-            slab = np.abs(np.tensordot(change[k * n : (k + 1) * n], c, (1, 0))).sum(0)
-            out[k] = slab.reshape(b, n, b, n).sum((1, 3)).T
+            slab = np.abs(np.tensordot(head[k * m : (k + 1) * m], t, (1, 0))).sum(0)
+            out[k] = slab.reshape(b, m, b, m).sum((1, 3)).T
+        if tail_l1 is not None:
+            ac = np.abs(c)
+            out += (
+                np.einsum("bi,cj,dk,ijk->bcd", tail_l1, all_l1, all_l1, ac, optimize=True)
+                + np.einsum("bi,cj,dk,ijk->bcd", all_l1, tail_l1, all_l1, ac, optimize=True)
+                + np.einsum("bi,cj,dk,ijk->bcd", all_l1, all_l1, tail_l1, ac, optimize=True)
+            )
         return out
 
     def values(self, points):
-        n = len(self.coeff)
-        x, y, z = points.T
-        t = [_chebyshev_basis(v, n) for v in (x, y, z)]
-        d = [_chebyshev_basis(v, n, 1) for v in (x, y, z)]
-        flat = self.coeff.reshape(n * n, n)
-        inner = (flat @ t[2]).reshape(n, n, -1)
-        slope = (flat @ d[2]).reshape(n, n, -1)
-        row = np.einsum("ijk,jk->ik", inner, t[1])
-        return (
-            np.einsum("ik,ik->k", row, t[0]),
-            np.stack(
-                (
-                    np.einsum("ik,ik->k", row, d[0]),
-                    np.einsum("ik,ik->k", np.einsum("ijk,jk->ik", inner, d[1]), t[0]),
-                    np.einsum("ik,ik->k", np.einsum("ijk,jk->ik", slope, t[1]), t[0]),
-                )
-            ),
+        val, slope = self._field.value_and_gradient_numpy(points)
+        return val.astype(np.float64), slope.T.astype(np.float64)
+
+    def _block_curve(self, c, half):
+        b = self.blocks
+        scale = b * 0.5
+        if half <= 0.0:
+            block = np.clip(((c + 1.0) * scale).astype(np.intp), 0, b - 1)
+            return self.hessian[block[:, 0], block[:, 1], block[:, 2]]
+        lo = np.clip(
+            np.floor((c - half + 1.0) * scale + 1e-12).astype(np.intp), 0, b - 1
         )
+        hi = np.clip(
+            np.ceil((c + half + 1.0) * scale - 1e-12).astype(np.intp) - 1, 0, b - 1
+        )
+        curve = self.hessian[lo[:, 0], lo[:, 1], lo[:, 2]]
+        multi = np.flatnonzero((hi > lo).any(axis=1))
+        if len(multi):
+            curve = curve.copy()
+            for idx in multi:
+                lx, ly, lz = lo[idx]
+                hx, hy, hz = max(lx, hi[idx, 0]), max(ly, hi[idx, 1]), max(lz, hi[idx, 2])
+                curve[idx] = self.hessian[lx : hx + 1, ly : hy + 1, lz : hz + 1].max()
+        return curve
 
     def __call__(self, centers, half):
-        low, high = [], []
-        for c in np.array_split(centers, max(1, len(centers) // 4096)):
-            value, slope = self.values(c)
-            block = np.clip(((c + 1) * self.blocks / 2).astype(int), 0, self.blocks - 1)
-            curve = self.hessian[tuple(block.T)]
-            reach = half * np.abs(slope).sum(0) + half**2 / 2 * curve
-            low.append(value - reach)
-            high.append(value + reach)
-        return np.concatenate(low), np.concatenate(high)
+        pts = np.asarray(centers, dtype=np.float64)
+        if not len(pts):
+            empty = np.empty(0, dtype=np.float64)
+            return empty, empty.copy()
+        pts_f32 = pts.astype(np.float32)
+        value_f32, slope_f32 = self._field.value_and_gradient_numpy(pts_f32)
+        value = value_f32.astype(np.float64)
+        grad_l1 = np.abs(slope_f32).sum(axis=1, dtype=np.float64)
+        # Rigorous float64->float32 center rounding bound: <= 0.5 * eps_f32 * max(1, |c|).
+        max_coord = max(1.0, float(np.abs(pts_f32).max()))
+        s_eff = half + 6e-8 * max_coord
+        curve = self._block_curve(pts, half)
+        val_err = (
+            self.coeff_value_error
+            + self.value_bound
+            + self.VALUE_ROUNDING * np.maximum(1.0, np.abs(value))
+        )
+        grad_err = (
+            self.coeff_gradient_l1_error
+            + 3.0 * self.gradient_bound
+            + self.GRADIENT_ROUNDING * np.maximum(1.0, grad_l1)
+        )
+        reach = val_err + s_eff * (grad_l1 + grad_err) + 0.5 * s_eff**2 * curve
+        return value - reach, value + reach
 
 
 def negated(bounds):

@@ -302,7 +302,7 @@ def survival(args):
                         if method == "adaptive":
                             bounds = AdaptiveBounds(model.query)
                         else:
-                            bounds = thin_features.ChebyshevBounds(model.query.args[0])
+                            bounds = thin_features.ChebyshevBounds(model.query.coeff)
                         start = perf_counter()
                         # Stop at a certain sign: the exact level is not needed.
                         found = thin_features.survival(

@@ -196,5 +196,5 @@ def test_gap_lost_by_the_global_polynomial_is_certified(plates):
     found = tf.survival(ac.AdaptiveBounds(field), 32, plates[0], max_cells=300_000)
     assert found["verdict"] == "survived"
     other = fit("chebyshev", Source(plates[0]), 16384, 0)
-    bounds = tf.ChebyshevBounds(other.query.args[0], blocks=8)
+    bounds = tf.ChebyshevBounds(other.query.coeff, blocks=8)
     assert tf.survival(bounds, 32, plates[0], max_cells=300_000)["verdict"] == "lost"
