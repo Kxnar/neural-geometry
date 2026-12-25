@@ -120,8 +120,9 @@ def survival(args):
                         else:
                             bounds = thin_features.ChebyshevBounds(model.query.args[0])
                         start = perf_counter()
+                        # Stop at a certain sign: the exact level is not needed.
                         found = thin_features.survival(
-                            bounds, 32, g, max_cells=args.max_cells
+                            bounds, 32, g, np.inf, max_cells=args.max_cells
                         )
                         return dict(found, seconds=perf_counter() - start)
 

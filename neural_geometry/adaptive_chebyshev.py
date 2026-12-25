@@ -28,6 +28,8 @@ ACTIVITY = np.array([1, 2, 3, 5, 8, 13, 21, 34, 60, 120, 400])
 CLASSES = len(ACTIVITY) + 1
 MAX_DEPTH = 10
 ROOT_ACTIVITY = 1 << 20
+TOP = 4  # levels skipped by a dense table at query time
+CHUNK = 8192  # points per query block, to stay in cache
 FINE = 8  # a node's step is divided by 2**fine, 0 <= fine < FINE
 FINEST = 2.0**-23  # root steps below float32 label rounding would store noise
 
@@ -591,9 +593,21 @@ class AdaptiveField:
             built = np.einsum("ni,kij->nkj", built[split], restrict)
             built = built.reshape(-1, coeff[0].shape[1])
             cells = (2 * cells[split][:, None] + OCTANTS).reshape(-1, 3)
-        self.coeff, self.link = np.concatenate(coeff), np.concatenate(link).astype(np.int32)
+        # One contiguous row per coefficient, because queries read them in turn.
+        self.columns = np.concatenate(coeff).T.copy()
+        self.link = np.concatenate(link).astype(np.int32)
         self.depth = np.concatenate(depth).astype(np.uint8)
         self.cell = np.concatenate(corner).astype(np.int16)
+        self.order = np.lexsort(exponents(self.degree).T[::-1])
+        self.top = np.zeros(1, np.int32)  # node of every cell TOP levels down
+        axis = np.arange(2**TOP)
+        fine = cube(axis) << (MAX_DEPTH - TOP)
+        self.top = self._descend(np.zeros(len(fine), np.int64), fine, 0, TOP).astype(np.int32)
+
+    @property
+    def coeff(self):
+        """Coefficients by node, a view."""
+        return self.columns.T
 
     @property
     def leaves(self):
@@ -601,35 +615,52 @@ class AdaptiveField:
 
     @property
     def resident_bytes(self):
-        return sum(a.nbytes for a in (self.coeff, self.link, self.depth, self.cell))
+        arrays = (self.columns, self.link, self.depth, self.cell, self.top)
+        return sum(a.nbytes for a in arrays)
+
+    def _descend(self, index, fine, start, stop):
+        """Follow the bits of integer coordinates from level start to stop or a leaf."""
+        active = np.flatnonzero(self.link[index] >= 0)
+        for level in range(start, stop):
+            if not len(active):
+                break
+            node, bit = index[active], fine[active] >> (MAX_DEPTH - 1 - level) & 1
+            node = self.link[node] + (bit[:, 0] * 4 + bit[:, 1] * 2 + bit[:, 2])
+            index[active] = node
+            active = active[self.link[node] >= 0]
+        return index
 
     def locate(self, unit):
         """Leaf index for points given in [0,1]^3."""
-        index = np.zeros(len(unit), np.int64)
-        fine = np.minimum((unit * 2**MAX_DEPTH).astype(np.int64), 2**MAX_DEPTH - 1)
-        fine = np.maximum(fine, 0)
-        active = np.arange(len(unit))
-        for level in range(MAX_DEPTH - 1, -2, -1):
-            link = self.link[index[active]]
-            inner = link >= 0
-            active, link = active[inner], link[inner]
-            if not len(active):
-                break
-            bit = fine[active] >> level & 1
-            index[active] = link + (bit[:, 0] * 4 + bit[:, 1] * 2 + bit[:, 2])
-        return index
+        fine = np.clip((unit * 2**MAX_DEPTH).astype(np.int32), 0, 2**MAX_DEPTH - 1)
+        block = fine >> (MAX_DEPTH - TOP)
+        first = ((block[:, 0] << TOP) + block[:, 1] << TOP) + block[:, 2]
+        return self._descend(self.top[first].astype(np.int64), fine, TOP, MAX_DEPTH)
+
+    def _evaluate(self, leaf, local):
+        """Nested sums over the total-degree space, one coefficient column at a time."""
+        x, y, z = basis(local.T, self.degree).transpose(0, 2, 1)
+        column = iter([self.columns[k] for k in self.order])
+        out = 0
+        for i in range(self.degree + 1):
+            plane = 0
+            for j in range(self.degree + 1 - i):
+                row = next(column).take(leaf)
+                for k in range(1, self.degree + 1 - i - j):
+                    row += next(column).take(leaf) * z[k]
+                plane = plane + row * y[j]
+            out = out + plane * x[i]
+        return out
 
     def __call__(self, x):
         out = np.empty(len(x), np.float32)
         points = x.numpy().astype(np.float64)
-        for at in range(0, len(x), 16384):
-            unit = (points[at : at + 16384] + 1) / 2
+        for at in range(0, len(x), CHUNK):
+            unit = (points[at : at + CHUNK] + 1) / 2
             leaf = self.locate(unit)
             scale = 2.0 ** self.depth[leaf][:, None]
             local = 2 * (unit * scale - self.cell[leaf]) - 1
-            out[at : at + 16384] = np.einsum(
-                "ij,ij->i", design(local.astype(np.float32), self.degree), self.coeff[leaf]
-            )
+            out[at : at + CHUNK] = self._evaluate(leaf, local.astype(np.float32))
         return torch.from_numpy(out)[:, None]
 
 
