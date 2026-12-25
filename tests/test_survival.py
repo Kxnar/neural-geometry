@@ -8,11 +8,21 @@ from neural_geometry import thin_features as tf
 
 
 def config(**changes):
-    base = dict(
-        families=["gap_balls"], methods=["trilinear", "siren"], widths=[0.04, 0.3],
-        budgets=[4096], seeds=[0], seed=1000, spread=False, threshold=0.05, shapes=1,
-        points=512, steps=2, batch=16, max_cells=60_000,
-    )
+    base = {
+        "families": ["gap_balls"],
+        "methods": ["trilinear", "siren"],
+        "widths": [0.04, 0.3],
+        "budgets": [4096],
+        "seeds": [0],
+        "seed": 1000,
+        "spread": False,
+        "threshold": 0.05,
+        "shapes": 1,
+        "points": 512,
+        "steps": 2,
+        "batch": 16,
+        "max_cells": 60_000,
+    }
     return {**base, **changes}
 
 
@@ -98,3 +108,68 @@ def test_half_width_recovers_a_known_curve():
     assert sv.half_width([0.01, 0.1, 0.01, 0.1], [1, 0, 1, 0]) is None
     assert sv.wilson(0, 10)[0] == pytest.approx(0, abs=1e-12)
     assert sv.wilson(10, 10)[1] == pytest.approx(1)
+
+
+def test_report_near_rms_max_error_and_figure(tmp_path):
+    plan = sv.register(
+        config(
+            methods=["nearest", "trilinear", "chebyshev"],
+            widths=[0.02, 0.08, 0.16],
+            shapes=2,
+        )
+    )
+    rows = []
+    for idx, g in enumerate(plan["cases"]):
+        for m, rms, near, mx, surv_w in (
+            ("nearest", 0.04, 0.06, 0.25, 0.16),
+            ("trilinear", 0.02, 0.03, 0.12, 0.08),
+            ("chebyshev", 0.005, 0.008, 0.04, 0.02),
+        ):
+            rows.append(
+                {
+                    "geometry_id": g["geometry_id"],
+                    "family": g["family"],
+                    "kind": g["kind"],
+                    "width": g["width"],
+                    "manifest": plan["sha256"],
+                    "method": m,
+                    "budget_bytes": 4096,
+                    "seed": 0,
+                    "status": "ok",
+                    "certified": True,
+                    "verdict": "survived" if g["width"] >= surv_w else "lost",
+                    "rms": rms + 1e-4 * idx,
+                    "near_rms": near + 1e-4 * idx,
+                    "max_error": mx + 1e-3 * idx,
+                }
+            )
+    summary = sv.report(plan, rows, draws=50)
+    assert summary["rms_survival_spearman"] == pytest.approx(-1.0)
+    assert summary["near_rms_survival_spearman"] == pytest.approx(-1.0)
+    assert summary["max_error_survival_spearman"] == pytest.approx(-1.0)
+    by_m = {g["method"]: g for g in summary["groups"]}
+    assert by_m["nearest"]["mean_near_rms"] == pytest.approx(0.06, abs=1e-2)
+    assert by_m["nearest"]["worst_max_error"] >= 0.25
+    assert by_m["nearest"]["passed_rms_lost_share"] == pytest.approx(2 / 3)
+    assert by_m["chebyshev"]["passed_rms_lost_share"] == 0.0
+
+    # Test fixed-width figure and log-uniform (no by_width) figure.
+    fig1 = sv.plot_report(summary, tmp_path / "fixed.png")
+    assert fig1.exists() and fig1.stat().st_size > 1000
+    summary_draws = dict(
+        summary,
+        groups=[dict(g, by_width=None) for g in summary["groups"]],
+    )
+    fig2 = sv.plot_report(summary_draws, tmp_path / "draws.png")
+    assert fig2.exists() and fig2.stat().st_size > 1000
+
+    # CLI report subcommand writes both summary.json and survival.png.
+    study = tmp_path / "cli_rep"
+    study.mkdir()
+    (study / "manifest.json").write_text(json.dumps(plan), encoding="utf8")
+    (study / "attempts.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in rows), encoding="utf8"
+    )
+    sv.main(["report", str(study)])
+    assert (study / "summary.json").exists()
+    assert (study / "survival.png").exists() and (study / "survival.png").stat().st_size > 1000

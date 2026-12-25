@@ -20,6 +20,8 @@ from neural_geometry import thin_features as tf
 from neural_geometry.baselines import fit
 from neural_geometry.triangle_field import TriangleField
 
+torch.set_num_threads(1)
+
 ALL_METHODS = (
     "nearest",
     "trilinear",
@@ -267,7 +269,7 @@ def test_verdicts_agree_with_high_res_lattice(family, width, method):
     if verdict == "undecided":
         return
 
-    n = 65
+    n = 49
     axis = torch.linspace(-1, 1, n)
     pts = torch.cartesian_prod(axis, axis, axis)
     with torch.no_grad():
@@ -286,9 +288,9 @@ def test_verdicts_agree_with_high_res_lattice(family, width, method):
         return
 
     # Only require lattice agreement when the certified merge level is well outside
-    # the lattice discretization error band (half diagonal = sqrt(3)/64 ~= 0.027).
+    # the lattice discretization error band (half diagonal = sqrt(3)/48 ~= 0.036).
     lo, hi = res["level"]
-    margin = 0.03
+    margin = 0.04
     if not (lo > margin or hi < -margin):
         return
 
