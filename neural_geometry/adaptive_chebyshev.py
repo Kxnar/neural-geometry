@@ -27,6 +27,8 @@ LIMIT = 31  # magnitudes from here on are escaped to a byte stream
 ACTIVITY = np.array([1, 2, 3, 5, 8, 13, 21, 34, 60, 120, 400])
 CLASSES = len(ACTIVITY) + 1
 MAX_DEPTH = 10
+ROOT_ACTIVITY = 1 << 20
+FINE = 8  # a node's step is divided by 2**fine, 0 <= fine < FINE
 FINEST = 2.0**-23  # root steps below float32 label rounding would store noise
 
 
@@ -36,12 +38,13 @@ class Settings:
 
     degree: int = 5
     samples: int = 7  # Gauss points per axis and node
-    growth: float = 1.0  # step grows by 2**growth per level
+    growth: float = 1.5  # step grows by 2**growth per level
     step: float = 3.0  # root step relative to sqrt(multiplier)
     rounding: float = 0.4  # added before truncation; 0.5 rounds to nearest
-    weight: float = 0.05  # distance below which errors weigh more
+    weight: float = 0.2  # distance below which errors weigh more
     floor: float = 0.01  # distance at which the extra weight saturates
     max_depth: int = 8
+    patience: float = 200.0  # bits an error must be worth before a split is tried
 
 
 # Polynomial spaces
@@ -231,8 +234,17 @@ def shells(degree):
     return [np.flatnonzero(total == d) for d in range(degree + 1)]
 
 
+def fine_context(degree, inherited):
+    return CLASSES * (degree + 2) + inherited
+
+
 def contexts(degree):
-    return CLASSES * (degree + 2)
+    return CLASSES * (degree + 2) + FINE
+
+
+def rescaled(own, inherited, fine):
+    """Parent activity in units of the child's step."""
+    return np.minimum(own << fine >> inherited, ROOT_ACTIVITY)
 
 
 def contexts_of(values, parent, degree):
@@ -246,14 +258,13 @@ def contexts_of(values, parent, degree):
     return out, own
 
 
-ROOT_ACTIVITY = 1 << 20
 HEADER = struct.Struct("<BBBBffII")
 
 
 def encode(levels, degree, step, growth, models=None):
-    """levels: per depth (values, split) in breadth-first order. Returns the blob."""
+    """levels: per depth (values, split, fine) in breadth-first order. Returns the blob."""
     batches, escapes = [], bytearray()
-    parent = np.array([ROOT_ACTIVITY])
+    above, inherited = np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64)
 
     def push(context, value):
         symbol = np.clip(value, -LIMIT, LIMIT)
@@ -261,13 +272,14 @@ def encode(levels, degree, step, growth, models=None):
             escapes.extend(varint_bytes(int(abs(value[i])) - LIMIT))
         batches.append((context, symbol + LIMIT))
 
-    for depth, (values, split) in enumerate(levels):
-        context, own = contexts_of(values, parent, degree)
+    for depth, (values, split, fine) in enumerate(levels):
+        push(fine_context(degree, inherited), fine)
+        context, own = contexts_of(values, rescaled(above, inherited, fine), degree)
         for shell in shells(degree):
             push(context[:, shell].ravel(), values[:, shell].ravel())
         if depth < MAX_DEPTH:
             push(split_context(own), split.astype(np.int64))
-        parent = np.repeat(own[split], 8)
+        above, inherited = np.repeat(own[split], 8), np.repeat(fine[split], 8)
     total = contexts(degree)
     count = np.zeros((total, 2 * LIMIT + 1), np.int64)
     for context, symbol in batches:
@@ -310,9 +322,13 @@ def decode(blob):
             raise ValueError("symbol without a model")
         return read(rows)
 
-    levels, parent = [], np.array([ROOT_ACTIVITY])
+    levels, above, inherited = [], np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64)
     for depth in range(MAX_DEPTH + 1):
-        n = len(parent)
+        n = len(above)
+        fine = pull(fine_context(degree, inherited))
+        if n and (fine.min() < 0 or fine.max() >= FINE):
+            raise ValueError("bad step")
+        parent = rescaled(above, inherited, fine)
         values = np.empty((n, len(exponents(degree))), np.int64)
         own = np.zeros(n, np.int64)
         for d, shell in enumerate(shells(degree)):
@@ -322,10 +338,10 @@ def decode(blob):
         split = np.zeros(n, bool)
         if depth < MAX_DEPTH:
             split = pull(split_context(own)) == 1
-        levels.append((values, split))
+        levels.append((values, split, fine))
         if not split.any():
             break
-        parent = np.repeat(own[split], 8)
+        above, inherited = np.repeat(own[split], 8), np.repeat(fine[split], 8)
     read.finish()
     return levels, degree, step, growth
 
@@ -360,6 +376,7 @@ class Tree:
                     exact=np.empty((0, self.design.shape[1])),
                     weight=np.empty((0, len(self.points)), np.float32),
                     child=np.empty(0, np.int64),
+                    fine=np.empty(0, np.int64),
                 )
             )
         store = self.levels[level]
@@ -368,12 +385,14 @@ class Tree:
         value = value.numpy().reshape(len(cells), -1)
         s = self.s
         weight = 1 + (s.weight / (np.abs(value) + s.floor)) ** 2
+        fine = np.rint(0.5 * np.log2(weight @ self.mass)).astype(np.int64)
         new = dict(
             cells=cells,
             label=value,
             exact=value.astype(float) @ self.project,
             weight=(weight * self.mass).astype(np.float32),
             child=np.full(len(cells), -1),
+            fine=np.clip(fine, 0, FINE - 1),
         )
         first = len(store["cells"])
         for k, v in new.items():
@@ -402,17 +421,21 @@ def initial_costs(degree):
     return bit_costs(np.tile(frequencies(model), (contexts(degree), 1)))
 
 
-def trial(tree, multiplier, bits):
-    """Best levels for one multiplier given symbol costs, with their estimated bits."""
+def trial(tree, multiplier, bits, crowd):
+    """Best levels and step for one multiplier given symbol costs.
+
+    Returns None as soon as more than crowd nodes of one level want to split.
+    """
     s = tree.s
     step = s.step * multiplier**0.5
     restrict = restriction(s.degree)
     index, predicted = np.zeros(1, np.int64), np.zeros((1, tree.design.shape[1]))
-    parent = np.array([ROOT_ACTIVITY])
+    above, inherited = np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64)
     passes = []
     for depth in range(s.max_depth + 1):
         store = tree.levels[depth]
-        scale = step * 2 ** (s.growth * depth)
+        fine = store["fine"][index]
+        scale = (step * 2 ** (s.growth * depth) * 0.5**fine)[:, None]
         offset = (store["exact"][index] - predicted) / scale
         values = (np.sign(offset) * np.floor(np.abs(offset) + s.rounding)).astype(np.int64)
         built = predicted + values * scale
@@ -420,23 +443,26 @@ def trial(tree, multiplier, bits):
         distortion = 0.125**depth * np.einsum(
             "ij,ij,ij->i", error, error, store["weight"][index], optimize=False
         )
-        context, own = contexts_of(values, parent, s.degree)
+        context, own = contexts_of(values, rescaled(above, inherited, fine), s.degree)
         rate = bits[context, np.clip(values, -LIMIT, LIMIT) + LIMIT].sum(1)
+        rate += bits[fine_context(s.degree, inherited), fine + LIMIT]
         flag = bits[split_context(own)][:, [LIMIT, LIMIT + 1]]
         if depth == s.max_depth:
             grow = np.zeros(len(index), bool)
         else:
             # Eight children cost at least a few bits, so small errors stay.
-            grow = distortion > multiplier * 12
-        passes.append([values, own, distortion / multiplier + flag[:, 0], rate, flag[:, 1], grow])
+            grow = distortion > multiplier * s.patience
+            if grow.sum() > crowd:
+                return None
+        passes.append([values, fine, distortion / multiplier + flag[:, 0], rate, flag[:, 1], grow])
         if not grow.any():
             break
         first = tree.children(depth, index[grow])
         index = (first[:, None] + np.arange(8)).ravel()
         predicted = np.einsum("ni,kij->nkj", built[grow], restrict).reshape(-1, built.shape[1])
-        parent = np.repeat(own[grow], 8)
+        above, inherited = np.repeat(own[grow], 8), np.repeat(fine[grow], 8)
     splits, best = [], None
-    for values, own, leaf, rate, flag, grow in reversed(passes):
+    for _, _, leaf, rate, flag, grow in reversed(passes):
         total, split = leaf.copy(), np.zeros(len(leaf), bool)
         if best is not None:
             divided = best.reshape(-1, 8).sum(1) + flag[grow]
@@ -445,9 +471,9 @@ def trial(tree, multiplier, bits):
         best = total + rate
         splits.append(split)
     levels, keep = [], np.ones(1, bool)
-    for (values, own, leaf, rate, flag, grow), split in zip(passes, reversed(splits)):
+    for (values, fine, _, _, _, grow), split in zip(passes, reversed(splits)):
         split = split & keep
-        levels.append((values[keep], split[keep]))
+        levels.append((values[keep], split[keep], fine[keep]))
         if not split.any():
             break
         keep = np.repeat(split[grow], 8)
@@ -457,14 +483,15 @@ def trial(tree, multiplier, bits):
 def recost(levels, degree):
     """Symbol costs and coded size implied by the statistics of a trial."""
     count = np.zeros((contexts(degree), 2 * LIMIT + 1), np.int64)
-    parent, escape = np.array([ROOT_ACTIVITY]), 0
-    for values, split in levels:
-        context, own = contexts_of(values, parent, degree)
+    above, inherited, escape = np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64), 0
+    for values, split, fine in levels:
+        context, own = contexts_of(values, rescaled(above, inherited, fine), degree)
+        np.add.at(count, (fine_context(degree, inherited), fine + LIMIT), 1)
         clipped = np.clip(values, -LIMIT, LIMIT) + LIMIT
         np.add.at(count, (context, clipped), 1)
         np.add.at(count, (split_context(own), LIMIT + split), 1)
         escape += 1.3 * (np.abs(values) >= LIMIT).sum()
-        parent = np.repeat(own[split], 8)
+        above, inherited = np.repeat(own[split], 8), np.repeat(fine[split], 8)
     freq = np.stack([frequencies(fit_model(c)) for c in count])
     size = (count * (PRECISION - np.log2(freq))).sum() / 8 + escape
     return bit_costs(freq), size + 3 * count.any(1).sum() + HEADER.size + 150
@@ -481,10 +508,15 @@ def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
     bits = initial_costs(settings.degree)
     best, low, high = None, None, None  # low: too large, high: fits
     goal, side = np.log((1 + close) / 2 * available), 0
-    log, bottom = np.log(2e-4 / available), 2 * np.log(FINEST / settings.step)
+    log, bottom = np.log(1e-2 / available), 2 * np.log(FINEST / settings.step)
+    crowd = max(64, available // 100)  # an encoded node takes 20 to 30 bytes
     for _ in range(rounds):
         for _ in range(2):
-            levels, step = trial(tree, np.exp(log), bits)
+            found = trial(tree, np.exp(log), bits, crowd)
+            if found is None:
+                size = 4 * available
+                break
+            levels, step = found
             bits, size = recost(levels, settings.degree)
         if size < 1.1 * available and (best is None or size > 0.98 * len(best)) or log <= bottom:
             blob = encode(levels, settings.degree, step, settings.growth)
@@ -501,7 +533,9 @@ def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
         else:
             low = here
         if low is None or high is None:
-            log = max(bottom, log + np.clip(2.5 * (here[1] - goal), -6, 6))
+            # Approach from the coarse side: trials far below the budget are cheap,
+            # trials far above it label many cells that are never used.
+            log = max(bottom, log + np.clip(2 * (here[1] - goal), -4, 6))
         elif abs(low[0] - high[0]) < 1e-4:
             break
         else:
@@ -524,8 +558,8 @@ class AdaptiveField:
         built = np.zeros((1, len(exponents(self.degree))))
         coeff, link, depth, corner = [], [], [], []
         cells, end = np.zeros((1, 3), np.int64), 1
-        for d, (values, split) in enumerate(levels):
-            built = built + values * (step * 2.0 ** (growth * d))
+        for d, (values, split, fine) in enumerate(levels):
+            built = built + values * (step * 2.0 ** (growth * d) * 0.5**fine)[:, None]
             coeff.append(built.astype(np.float32))
             child = np.full(len(split), -1)
             child[split] = end + 8 * np.arange(split.sum())
