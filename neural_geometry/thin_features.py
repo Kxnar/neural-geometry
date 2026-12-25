@@ -253,6 +253,8 @@ def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
             coords = np.clip(((points + 1) * n / 2).astype(np.int64), 0, n - 1)
             node = np.unique(locate(coords))
             node = node[node >= 0]
+            if not len(node):
+                raise ValueError("cell bounds contradict each other at an anchor")
             ends.append(count + groups + k)
             source.append(node)
             target.append(np.full(len(node), ends[-1]))
@@ -422,13 +424,20 @@ def negated(bounds):
 
 
 def survival(bounds, base, g, tol=0.0, **limits):
-    """Certified verdict for one reconstruction of a thin case."""
+    """Certified verdict for one reconstruction of a thin case.
+
+    lost means that the parts are joined (gap, wall), that they came apart (rod)
+    or that one of them is missing at its anchor point.
+    """
     a, b = anchors(g)
     if g["kind"] == "wall":
         bounds = negated(bounds)
     bracket = merge_level(bounds, base, a, b, tol, **limits)
     wanted = -1 if g["kind"] == "rod" else 1
     verdict = {wanted: "survived", -wanted: "lost", 0: "undecided"}[bracket.sign]
+    # Parts that vanished cannot be separated: both must still be there.
+    if np.max(bounds(np.concatenate((a, b)), 0.0)[1]) >= -SLACK:
+        verdict = "lost"
     scale = true_level(g)
     ratio = sorted((bracket.lower / scale, bracket.upper / scale))
     return {
