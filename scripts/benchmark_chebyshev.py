@@ -1,7 +1,9 @@
 """Time the Chebyshev evaluators against each other on one CPU thread.
 
 All variants run in one process and take turns, so drift in clock speed or load hits
-them alike. Machine-wide serialisation of timing runs is the caller's business.
+them alike. Taking turns also means that each variant finds the caches filled by the
+others; --warm repeats a call untimed just before timing it, which is what a loop over
+many batches sees. Machine-wide serialisation of timing runs is the caller's business.
 """
 
 import os
@@ -41,12 +43,14 @@ def summary(raw):
     }
 
 
-def interleave(variants, repeats):
+def interleave(variants, repeats, warm=False):
     raw = {name: [] for name in variants}
     for call in variants.values():
         call()
     for _ in range(repeats):
         for name, call in variants.items():
+            if warm:
+                call()
             start = perf_counter_ns()
             call()
             raw[name].append(perf_counter_ns() - start)
@@ -96,7 +100,7 @@ def bench_points(family, sizes, args, slow=True):
                 calls[f"{name}+gradient" if name != "table_gradient" else "table+gradient"] = (
                     lambda field=made[name]: field.value_and_gradient(points)
                 )
-        for name, row in interleave(calls, args.repeats).items():
+        for name, row in interleave(calls, args.repeats, args.warm).items():
             row.update(family=family, points=size, variant=name)
             row["ns_per_point"] = row["median_ms"] * 1e6 / size
             row["max_error_vs_float64"] = errors.get(name)
@@ -158,6 +162,7 @@ def main():
     parser.add_argument("--grids", type=int, nargs="*", default=[], help="lattice sizes, for example 129 257")
     parser.add_argument("--budget", type=int, default=65536)
     parser.add_argument("--repeats", type=int, default=25)
+    parser.add_argument("--warm", action="store_true", help="precede each timed call by an untimed one")
     parser.add_argument("--reference-max", type=int, default=1024, help="largest batch for chebval3d")
     parser.add_argument("--seed", type=int, default=777)
     parser.add_argument("--index", type=int, default=0)
