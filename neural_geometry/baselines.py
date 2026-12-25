@@ -9,6 +9,7 @@ import torch
 from scipy.fft import dctn
 from scipy.ndimage import map_coordinates
 
+from .adaptive_chebyshev import AdaptiveField, compress
 from .chebyshev import ChebyshevField
 from .geometry import sdf
 from .local_encoding import LocalEncodedField, canonical_metadata, inference_storage
@@ -24,6 +25,7 @@ TIERS = {
             "trilinear",
             "octree",
             "chebyshev",
+            "adaptive",
             "rbf",
             "mesh",
             "siren",
@@ -230,6 +232,11 @@ def fit(method, labels, budget, seed, steps=100, batch=512):
         result = Fitted(query, {"method": method, "resolution": n}, values.nbytes)
     elif method == "octree":
         result = octree(labels, available // 36)
+    elif method == "adaptive":
+        blob = compress(labels, available)
+        if blob is None:
+            raise Infeasible("no adaptive field fits")
+        result = Fitted(AdaptiveField(blob), {"method": method}, len(blob))
     elif method == "mesh":
         result = mesh(labels, available)
     else:

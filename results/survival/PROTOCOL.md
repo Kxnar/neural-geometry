@@ -25,7 +25,9 @@ Widths are drawn log-uniformly from 0.01 to 0.16. Position, rotation and proport
 
 ## Methods and freeze
 
-The byte ceiling is 65,536 including metadata. The comparison is between the published winner (`chebyshev`) and one new representation with one fixed configuration, chosen on development shapes. `trilinear` is a reference without a test. Before the confirmation, `results/survival/freeze.json` records the method, its configuration, the package source hashes and the Git commit, and its SHA-256 is written below. The new representation sees only point labels, never the family, the width or the anchors.
+The byte ceiling is 65,536 including metadata. The comparison is between the published winner (`chebyshev`) and one new representation with one fixed configuration, chosen on development shapes. `trilinear` is a reference without a test.
+
+The earlier campaign trained its networks for 100 steps. That is far too few to judge them, so the confirmation adds a second reference without a test: a SIREN of at most 65,536 bytes trained on the GPU for 20,000 steps with the settings fixed in the freeze. Its verdicts come from a lattice estimate unless a certified bound decides them, and the two are reported separately. Before the confirmation, `results/survival/freeze.json` records the method, its configuration, the package source hashes and the Git commit, and its SHA-256 is written below. The new representation sees only point labels, never the family, the width or the anchors.
 
 ## Analysis
 
@@ -53,4 +55,4 @@ Not frozen yet.
 
 ## Changes
 
-None.
+- 25 December 2026, before the freeze and before any fit on confirmation shapes: added the trained SIREN as a reference. Development runs showed that it beats the 25³ Chebyshev interpolant on RMS when trained for 20,000 steps.

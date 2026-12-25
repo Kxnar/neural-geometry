@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.14"]
 
 [tool.setuptools.packages.find]
 include = ["neural_geometry"]
@@ -25,3 +25,15 @@ include = ["neural_geometry"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "UP", "NPY"]
+# Short local lambdas, helpers defined and used inside one loop pass, and zips of
+# arrays with equal lengths by construction are used on purpose.
+ignore = ["E731", "B023", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+# Thread limits must be set before NumPy is imported.
+"scripts/benchmark_*.py" = ["E402"]
+# The recorded runs used this global seed.
+"neural_geometry/run.py" = ["NPY002"]
