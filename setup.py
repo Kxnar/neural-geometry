@@ -1,6 +1,5 @@
 """Build script for optional native extensions."""
 
-import sys
 import warnings
 
 from setuptools import Extension, setup
