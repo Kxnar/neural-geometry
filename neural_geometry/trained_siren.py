@@ -8,15 +8,16 @@ rounded to int16 per output row, which buys a wider network for the same bytes.
 
 import argparse
 import json
-import math
 from pathlib import Path
 from time import perf_counter
 
 import torch
 
+from . import benchmark
 from . import thin_features as tf
 from .baselines import Fitted
 from .compact_field import canonical
+from .confirmation import accuracy
 from .models import Field
 from .survival import NEAR, sampled_verdict
 
@@ -107,17 +108,14 @@ def single(weights, biases, m, width, depth, quantised):
     return Fitted(query, details, stored_bytes(width, depth, quantised) - len(canonical(details)))
 
 
-def measure(field, g, points=65536):
-    p = torch.rand(points, 3, generator=torch.Generator().manual_seed(g["eval_seed"] % 2**63)) * 2 - 1
-    truth = tf.thin_sdf(p.double(), g)
-    error = field.query(p).double() - truth
-    near = truth.abs() < NEAR
-    return {
-        "rms": error.square().mean().sqrt().item(),
-        "near_rms": error[near].square().mean().sqrt().item() if near.any() else None,
-        "max_error": error.abs().max().item(),
-        **sampled_verdict(field.query, g, 160),
-    }
+def exact(p, g):
+    return (tf.thin_sdf if g["family"] in tf.FAMILIES else benchmark.field)(p, g)
+
+
+def measure(field, g):
+    row = accuracy(field, g, exact)
+    # The earlier families have no feature of known width.
+    return {**row, **sampled_verdict(field.query, g, 160)} if "width" in g else row
 
 
 def main(argv=None):
@@ -131,18 +129,20 @@ def main(argv=None):
     parser.add_argument("--limit", type=int, help="stop after this many shapes")
     args = parser.parse_args(argv)
     plan = json.loads((args.study / "manifest.json").read_text(encoding="utf8"))
+    if plan["frozen"] and any(vars(args)[k] != v for k, v in plan["frozen"]["siren"].items()):
+        parser.error(f"the freeze fixes these settings: {plan['frozen']['siren']}")
     depth, quantised = VARIANTS[args.variant]
     width = widest(args.budget, depth, quantised)
     name = f"siren-{args.variant}-near{args.near:g}-{args.steps}"
     out = args.study / f"{name}.jsonl"
     done = set()
     if out.exists():
-        done = {(r["geometry_id"], r["width"]) for r in map(json.loads, out.read_text().splitlines())}
-    cases = [g for g in plan["cases"][: args.limit] if (g["geometry_id"], g["width"]) not in done]
+        done = {(r["geometry_id"], r.get("width")) for r in map(json.loads, out.read_text().splitlines())}
+    cases = [g for g in plan["cases"][: args.limit] if (g["geometry_id"], g.get("width")) not in done]
     for start in range(0, len(cases), args.together):
         group = cases[start : start + args.together]
         clock = perf_counter()
-        labels = [lambda p, g=g: tf.thin_sdf(p.double(), g).float() for g in group]
+        labels = [lambda p, g=g: exact(p.double(), g).float() for g in group]
         stack = train(labels, width, depth, quantised, args.steps, near=args.near)
         torch.cuda.synchronize()
         seconds = (perf_counter() - clock) / len(group)
@@ -150,12 +150,10 @@ def main(argv=None):
             for m, g in enumerate(group):
                 field = single(*stack, m, width, depth, quantised)
                 row = {
-                    **{k: g[k] for k in ("geometry_id", "family", "kind", "width")},
+                    **{k: g[k] for k in ("geometry_id", "family", "kind", "width") if k in g},
                     "manifest": plan["sha256"], "method": name, "budget_bytes": args.budget,
-                    "storage": field.storage()["total_bytes"], "train_s": seconds, **measure(field, g),
+                    "train_s": seconds, **measure(field, g),
                 }
-                if not math.isfinite(row["rms"]):
-                    raise FloatingPointError("training diverged")
                 print(json.dumps(row, allow_nan=False), file=stream, flush=True)
         print(f"{start + len(group)}/{len(cases)} {seconds:.1f} s per network", flush=True)
 
