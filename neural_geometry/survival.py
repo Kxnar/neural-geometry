@@ -23,6 +23,7 @@ from scipy.optimize import minimize
 from scipy.stats import spearmanr
 
 from . import thin_features as tf
+from .adaptive_chebyshev import AdaptiveBounds
 from .baselines import TIERS, Infeasible, fit
 from .benchmark import fingerprint
 from .provenance import git_revision, source_hashes
@@ -49,6 +50,7 @@ def _chebyshev(field):
 # method -> (cell bounds, cells per axis of the first level). Later levels halve the
 # cells, so a first level aligned with the method's own grid keeps each in one patch.
 BOUNDS = {
+    "adaptive": lambda f: (AdaptiveBounds(f.query), 32),
     "chebyshev": _chebyshev,
     "nearest": lambda f: (tf.multilinear_bounds(f.query), 2 * (f.metadata["resolution"] - 1)),
     "trilinear": lambda f: (tf.multilinear_bounds(f.query), f.metadata["resolution"] - 1),
