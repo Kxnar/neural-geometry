@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 from time import perf_counter_ns
 
@@ -90,6 +91,8 @@ def rms_row(g, method, digest):
     except Infeasible as exc:
         row.update(status="infeasible", error=str(exc))
     except Exception as exc:  # keep every attempt
+        if survival.out_of_memory(exc):
+            raise
         row.update(error=f"{type(exc).__name__}: {exc}")
     return row
 
@@ -294,7 +297,7 @@ def main(argv=None):
             for g in plans[1]["cases"]:
                 for method in METHODS:
                     if (g["geometry_id"], method) not in done:
-                        row = rms_row(g, method, plans[1]["sha256"])
+                        row = survival.patient(partial(rms_row, g, method, plans[1]["sha256"]))
                         print(json.dumps(row, allow_nan=False), file=stream, flush=True)
         survival.run(plans[0], thin / "attempts.jsonl", args.processes, args.reserve_mb * 2**20)
         return

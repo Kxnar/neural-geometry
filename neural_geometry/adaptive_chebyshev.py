@@ -780,8 +780,14 @@ class AdaptiveBounds:
 
     def __init__(self, field):
         self.field = field
-        # Generous bound on float32 evaluation: input rounding, recurrences, sum.
-        self.margin = 2.0**-17 * np.abs(field.coeff).sum(1, dtype=float)
+        # Rounding of the float32 evaluation, in units u = 2**-24 per coefficient.
+        # Rounding t moves T_k(t) by at most k^2 u, since |T_k'| <= k^2. Each step of
+        # the recurrence adds at most 3 u, amplified by at most the steps left, so
+        # 1.5 k (k + 1) u in all. The nested sums round at most 3 (degree + 2) times.
+        # Twice the total covers the products of these small terms.
+        e = exponents(field.degree)
+        units = 2.5 * (e**2).sum(1) + 1.5 * e.sum(1) + 3 * (field.degree + 2)
+        self.margin = np.abs(field.coeff).astype(float) @ (2 * units * 2.0**-24)
 
     def _touching(self, low, high):
         """Pairs (cube, leaf) whose closed boxes intersect."""
