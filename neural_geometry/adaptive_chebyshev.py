@@ -37,12 +37,14 @@ class Settings:
     """Encoder choices. Only degree, step and growth are visible to the decoder."""
 
     degree: int = 5
-    samples: int = 7  # Gauss points per axis and node
+    samples: int = 7  # Gauss points per axis and node, at least degree + 2
     growth: float = 1.5  # step grows by 2**growth per level
-    step: float = 3.0  # root step relative to sqrt(multiplier)
+    step: float = 8.0  # root step relative to sqrt(multiplier)
     rounding: float = 0.4  # added before truncation; 0.5 rounds to nearest
     weight: float = 0.2  # distance below which errors weigh more
     floor: float = 0.01  # distance at which the extra weight saturates
+    border: float = 0.1  # share of the error weight on corners, edges and faces
+    min_depth: int = 2  # always look this deep: coarse samples can alias
     max_depth: int = 8
     patience: float = 200.0  # bits an error must be worth before a split is tried
 
@@ -353,13 +355,22 @@ class Tree:
     """Candidate octree with cached labels; grows on demand and is shared by all trials."""
 
     def __init__(self, labels, settings):
+        if settings.samples < settings.degree + 2:
+            raise ValueError("need more samples than an interpolant, or errors are invisible")
         self.labels, self.s = labels, settings
         x, w = np.polynomial.legendre.leggauss(settings.samples)
-        self.points = cube(x)
-        self.mass = (w[:, None, None] * w[:, None] * w).ravel() / 8
+        mass = (w[:, None, None] * w[:, None] * w).ravel() / 8
+        # The fit uses Gauss points. Gauss points miss a feature that clips a
+        # corner of the cell, so errors are also checked on its border.
+        rim = cube(np.array([-1.0, 0, 1]))
+        rim = rim[np.abs(rim).max(1) == 1]
+        self.points = np.concatenate((cube(x), rim))
         self.design = design(self.points, settings.degree)
-        root = np.sqrt(self.mass)[:, None]
-        self.project = (np.linalg.pinv(root * self.design) * root.T).T
+        root = np.sqrt(mass)[:, None]
+        project = (np.linalg.pinv(root * self.design[: len(mass)]) * root.T).T
+        self.project = np.concatenate((project, np.zeros((len(rim), project.shape[1]))))
+        share = np.full(len(rim), settings.border / len(rim))
+        self.mass = np.concatenate((mass * (1 - settings.border), share))
         self.levels = []
         self._add(np.zeros((1, 3), np.int64))
 
@@ -370,14 +381,14 @@ class Tree:
         half = 0.5**level
         if level == len(self.levels):
             self.levels.append(
-                dict(
-                    cells=np.empty((0, 3), np.int64),
-                    label=np.empty((0, len(self.points)), np.float32),
-                    exact=np.empty((0, self.design.shape[1])),
-                    weight=np.empty((0, len(self.points)), np.float32),
-                    child=np.empty(0, np.int64),
-                    fine=np.empty(0, np.int64),
-                )
+                {
+                    "cells": np.empty((0, 3), np.int64),
+                    "label": np.empty((0, len(self.points)), np.float32),
+                    "exact": np.empty((0, self.design.shape[1])),
+                    "weight": np.empty((0, len(self.points)), np.float32),
+                    "child": np.empty(0, np.int64),
+                    "fine": np.empty(0, np.int64),
+                }
             )
         store = self.levels[level]
         p = ((2 * cells + 1) * half - 1)[:, None] + half * self.points
@@ -386,14 +397,14 @@ class Tree:
         s = self.s
         weight = 1 + (s.weight / (np.abs(value) + s.floor)) ** 2
         fine = np.rint(0.5 * np.log2(weight @ self.mass)).astype(np.int64)
-        new = dict(
-            cells=cells,
-            label=value,
-            exact=value.astype(float) @ self.project,
-            weight=(weight * self.mass).astype(np.float32),
-            child=np.full(len(cells), -1),
-            fine=np.clip(fine, 0, FINE - 1),
-        )
+        new = {
+            "cells": cells,
+            "label": value,
+            "exact": value.astype(float) @ self.project,
+            "weight": (weight * self.mass).astype(np.float32),
+            "child": np.full(len(cells), -1),
+            "fine": np.clip(fine, 0, FINE - 1),
+        }
         first = len(store["cells"])
         for k, v in new.items():
             store[k] = np.concatenate((store[k], v))
@@ -432,6 +443,11 @@ def trial(tree, multiplier, bits, crowd):
     index, predicted = np.zeros(1, np.int64), np.zeros((1, tree.design.shape[1]))
     above, inherited = np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64)
     passes = []
+
+    def distortion_of(built, label, weight):
+        error = label - (built @ tree.design.T).astype(np.float32)
+        return 0.125**depth * np.einsum("ij,ij,ij->i", error, error, weight)
+
     for depth in range(s.max_depth + 1):
         store = tree.levels[depth]
         fine = store["fine"][index]
@@ -439,10 +455,12 @@ def trial(tree, multiplier, bits, crowd):
         offset = (store["exact"][index] - predicted) / scale
         values = (np.sign(offset) * np.floor(np.abs(offset) + s.rounding)).astype(np.int64)
         built = predicted + values * scale
-        error = store["label"][index] - (built @ tree.design.T).astype(np.float32)
-        distortion = 0.125**depth * np.einsum(
-            "ij,ij,ij->i", error, error, store["weight"][index], optimize=False
-        )
+        label, weight = store["label"][index], store["weight"][index]
+        distortion = distortion_of(built, label, weight)
+        if passes:
+            # The children's labels also show what their parents miss.
+            seen = distortion_of(predicted, label, weight).reshape(-1, 8).sum(1)
+            passes[-1][2][passes[-1][-1]] += seen / multiplier
         context, own = contexts_of(values, rescaled(above, inherited, fine), s.degree)
         rate = bits[context, np.clip(values, -LIMIT, LIMIT) + LIMIT].sum(1)
         rate += bits[fine_context(s.degree, inherited), fine + LIMIT]
@@ -452,9 +470,12 @@ def trial(tree, multiplier, bits, crowd):
         else:
             # Eight children cost at least a few bits, so small errors stay.
             grow = distortion > multiplier * s.patience
+            if depth < s.min_depth:
+                grow[:] = True
             if grow.sum() > crowd:
                 return None
-        passes.append([values, fine, distortion / multiplier + flag[:, 0], rate, flag[:, 1], grow])
+        known = np.where(grow, 0, distortion) / multiplier  # grown nodes: see above
+        passes.append([values, fine, known + flag[:, 0], rate, flag[:, 1], grow])
         if not grow.any():
             break
         first = tree.children(depth, index[grow])
@@ -509,7 +530,7 @@ def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
     best, low, high = None, None, None  # low: too large, high: fits
     goal, side = np.log((1 + close) / 2 * available), 0
     log, bottom = np.log(1e-2 / available), 2 * np.log(FINEST / settings.step)
-    crowd = max(64, available // 100)  # an encoded node takes 20 to 30 bytes
+    crowd = max(64, available // 25)  # an encoded node takes about 20 bytes
     for _ in range(rounds):
         for _ in range(2):
             found = trial(tree, np.exp(log), bits, crowd)
@@ -610,3 +631,75 @@ class AdaptiveField:
                 "ij,ij->i", design(local.astype(np.float32), self.degree), self.coeff[leaf]
             )
         return torch.from_numpy(out)[:, None]
+
+
+class AdaptiveBounds:
+    """Bounds of an AdaptiveField on closed cubes, for thin_features.merge_level.
+
+    Every leaf whose closed box touches the cube contributes the range of its
+    polynomial over the intersection. This covers cubes that contain several
+    leaves, and points on leaf faces, whichever side owns them. On a sub-box the
+    polynomial is re-expanded in Chebyshev polynomials of the sub-box; these are
+    at most 1 in size, so c0 +- sum |c_i| encloses it.
+    """
+
+    def __init__(self, field):
+        self.field = field
+        e = exponents(field.degree)
+        n = field.degree + 1
+        self.tensor = np.zeros((len(field.coeff), n, n, n))
+        self.tensor[:, e[:, 0], e[:, 1], e[:, 2]] = field.coeff
+        # Generous bound on float32 evaluation: input rounding, recurrences, sum.
+        self.margin = 2.0**-17 * np.abs(field.coeff).sum(1, dtype=float)
+        angle = np.pi * (np.arange(n) + 0.5) / n
+        self.nodes = np.cos(angle)
+        self.fit = np.cos(np.outer(angle, np.arange(n))) * 2 / n
+        self.fit[:, 0] /= 2
+
+    def _touching(self, low, high):
+        """Pairs (cube, leaf) whose closed boxes intersect."""
+        f = self.field
+        cube, node = np.arange(len(low)), np.zeros(len(low), np.int64)
+        cubes, leaves = [], []
+        while len(cube):
+            done = f.link[node] < 0
+            cubes.append(cube[done])
+            leaves.append(node[done])
+            cube, node = cube[~done], node[~done]
+            middle = (2 * f.cell[node] + 1) * 0.5 ** f.depth[node][:, None] - 1
+            side = np.stack((low[cube] <= middle, high[cube] >= middle), -1)
+            hit = side[:, 0, OCTANTS[:, 0]] & side[:, 1, OCTANTS[:, 1]]
+            pair, child = np.nonzero(hit & side[:, 2, OCTANTS[:, 2]])
+            cube, node = cube[pair], f.link[node[pair]] + child
+        return np.concatenate(cubes), np.concatenate(leaves)
+
+    def _range(self, leaf, low, high):
+        """Range of leaf polynomials over the parts of the boxes inside the leaves."""
+        scale = 2.0 ** self.field.depth[leaf][:, None]
+        corner = 2 * self.field.cell[leaf] + 1
+        low = np.clip((low + 1) * scale - corner, -1, 1)
+        high = np.clip((high + 1) * scale - corner, -1, 1)
+        x = (low + high)[..., None] / 2 + (high - low)[..., None] / 2 * self.nodes
+        change = np.swapaxes(basis(x, self.field.degree), -1, -2) @ self.fit
+        n, m = len(leaf), self.field.degree + 1
+        c = self.tensor[leaf]
+        for axis in (2, 1, 0):  # each pass moves the new axis to the front
+            c = (c.reshape(n, m * m, m) @ change[:, axis]).swapaxes(1, 2).reshape(n, m, m, m)
+        c = c.reshape(n, -1)
+        reach = np.abs(c[:, 1:]).sum(1) + self.margin[leaf]
+        return c[:, 0] - reach, c[:, 0] + reach
+
+    def __call__(self, centers, half):
+        lows, highs = [], []
+        tiny = 1e-12
+        for c in np.array_split(centers, max(1, len(centers) // 8192)):
+            cube, leaf = self._touching(c - half - tiny, c + half + tiny)
+            low, high = np.full(len(c), np.inf), np.full(len(c), -np.inf)
+            for at in range(0, len(cube), 8192):
+                k, j = cube[at : at + 8192], leaf[at : at + 8192]
+                below, above = self._range(j, c[k] - half - tiny, c[k] + half + tiny)
+                np.minimum.at(low, k, below)
+                np.maximum.at(high, k, above)
+            lows.append(low)
+            highs.append(high)
+        return np.concatenate(lows), np.concatenate(highs)
