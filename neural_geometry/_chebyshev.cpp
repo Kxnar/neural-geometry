@@ -1,22 +1,31 @@
 // Optional C++ evaluator for 3D tensor-product Chebyshev interpolants.
-// Plain CPython C API + buffer protocol; no third-party build or runtime dependencies.
-// Compiles on MSVC (Windows x86-64), GCC/Clang (Linux/macOS x86-64), and non-x86 targets.
-// Uses runtime CPUID + XGETBV dispatch so machines without AVX2+FMA run the scalar path.
+// Plain CPython C API and buffer protocol, no other dependency.
+//
+// One portable driver (dense_range) blocks the batch and walks the coefficient
+// rows. The inner loops live in small micro-kernels collected in an Ops table:
+// AVX2+FMA when CPUID and XGETBV allow it, otherwise SSE2 on x86-64 or plain
+// loops elsewhere. Functions compiled for AVX2 are only reached through that
+// table, so the module loads on machines without AVX2.
+//
+// Sums run from the highest degree down. The coefficients decay, so adding the
+// largest terms last keeps the float32 rounding error near one ulp of the result
+// instead of growing with the number of terms.
 
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <new>
 #include <thread>
 #include <vector>
 
-#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
-#define NG_X86 1
+#if defined(__x86_64__) || defined(_M_X64)
+#define NG_X64 1
 #include <immintrin.h>
 #if defined(_MSC_VER)
 #include <intrin.h>
@@ -24,998 +33,674 @@
 #include <cpuid.h>
 #endif
 #else
-#define NG_X86 0
+#define NG_X64 0
 #endif
 
-#if defined(__GNUC__) || defined(__clang__)
-#define NG_TARGET_AVX2 __attribute__((target("avx2,fma")))
-#define NG_RESTRICT __restrict__
-#elif defined(_MSC_VER)
-#define NG_TARGET_AVX2
-#define NG_RESTRICT __restrict
+#if defined(_MSC_VER) && !defined(__clang__)
+#define NG_AVX2
+#define NG_INLINE __forceinline
 #else
-#define NG_TARGET_AVX2
-#define NG_RESTRICT
+#define NG_AVX2 __attribute__((target("avx2,fma")))
+#define NG_INLINE inline __attribute__((always_inline))
 #endif
 
 namespace {
 
-const char* compiler_info() {
-#if defined(_MSC_VER)
 #define NG_STR_IMPL(x) #x
 #define NG_STR(x) NG_STR_IMPL(x)
-    return "MSVC " NG_STR(_MSC_FULL_VER);
-#undef NG_STR
-#undef NG_STR_IMPL
-#elif defined(__clang__)
-    return "Clang " __clang_version__;
+#if defined(__clang__)
+const char* const kCompiler = "Clang " __clang_version__;
+#elif defined(_MSC_VER)
+const char* const kCompiler = "MSVC " NG_STR(_MSC_FULL_VER);
 #elif defined(__GNUC__)
-    return "GCC " __VERSION__;
+const char* const kCompiler = "GCC " __VERSION__;
 #else
-    return "Unknown";
+const char* const kCompiler = "unknown";
 #endif
-}
 
 bool detect_avx2_fma() {
-#if NG_X86
+#if NG_X64
+    unsigned a = 0, b = 0, c = 0, d = 0;
 #if defined(_MSC_VER)
-    int info[4] = {0, 0, 0, 0};
-    __cpuid(info, 0);
-    if (info[0] < 7) return false;
-    __cpuid(info, 1);
-    const bool has_osxsave = (info[2] & (1 << 27)) != 0;
-    const bool has_avx = (info[2] & (1 << 28)) != 0;
-    const bool has_fma = (info[2] & (1 << 12)) != 0;
-    if (!has_osxsave || !has_avx || !has_fma) return false;
-    const unsigned long long xcr0 = _xgetbv(0);
-    if ((xcr0 & 0x6ULL) != 0x6ULL) return false;
-    __cpuidex(info, 7, 0);
-    return (info[1] & (1 << 5)) != 0;
+    int r[4];
+    __cpuid(r, 0);
+    if (r[0] < 7) return false;
+    __cpuid(r, 1);
+    c = static_cast<unsigned>(r[2]);
 #else
-    unsigned int eax = 0, ebx = 0, ecx = 0, edx = 0;
     if (__get_cpuid_max(0, nullptr) < 7) return false;
-    if (!__get_cpuid(1, &eax, &ebx, &ecx, &edx)) return false;
-    const bool has_osxsave = (ecx & (1u << 27)) != 0;
-    const bool has_avx = (ecx & (1u << 28)) != 0;
-    const bool has_fma = (ecx & (1u << 12)) != 0;
-    if (!has_osxsave || !has_avx || !has_fma) return false;
-    unsigned int xcr0_lo = 0, xcr0_hi = 0;
-    __asm__ __volatile__("xgetbv" : "=a"(xcr0_lo), "=d"(xcr0_hi) : "c"(0));
-    if ((xcr0_lo & 0x6u) != 0x6u) return false;
-    __cpuid_count(7, 0, eax, ebx, ecx, edx);
-    return (ebx & (1u << 5)) != 0;
+    __cpuid(1, a, b, c, d);
 #endif
+    const unsigned need = (1u << 27) | (1u << 28) | (1u << 12);  // OSXSAVE, AVX, FMA
+    if ((c & need) != need) return false;
+#if defined(_MSC_VER)
+    if ((_xgetbv(0) & 6) != 6) return false;
+    __cpuidex(r, 7, 0);
+    b = static_cast<unsigned>(r[1]);
+#else
+    unsigned lo = 0, hi = 0;
+    __asm__ __volatile__("xgetbv" : "=a"(lo), "=d"(hi) : "c"(0));
+    if ((lo & 6) != 6) return false;
+    __cpuid_count(7, 0, a, b, c, d);
+#endif
+    (void)a; (void)d;
+    return (b & (1u << 5)) != 0;
 #else
     return false;
 #endif
 }
 
-const bool kHasAvx2Fma = detect_avx2_fma();
+const bool kHasAvx2 = detect_avx2_fma();
 
-struct AlignedFloatBuf {
-    float* ptr = nullptr;
-    size_t cap = 0;
+// 64-byte aligned array. Throws std::bad_alloc, which guarded() turns into a
+// MemoryError: a failed allocation must never leave the output unwritten.
+template <class T>
+class Buffer {
+public:
+    Buffer() = default;
+    explicit Buffer(size_t n) : raw_(new unsigned char[n * sizeof(T) + 63]), size_(n) {
+        const auto address = reinterpret_cast<uintptr_t>(raw_.get());
+        data_ = reinterpret_cast<T*>((address + 63) & ~static_cast<uintptr_t>(63));
+    }
+    T* get() { return data_; }
+    const T* get() const { return data_; }
+    size_t size() const { return size_; }
 
-    AlignedFloatBuf() = default;
-    ~AlignedFloatBuf() { reset(); }
-    AlignedFloatBuf(const AlignedFloatBuf&) = delete;
-    AlignedFloatBuf& operator=(const AlignedFloatBuf&) = delete;
+private:
+    std::unique_ptr<unsigned char[]> raw_;
+    T* data_ = nullptr;
+    size_t size_ = 0;
+};
 
-    void reset() {
-        if (ptr) {
-#if defined(_MSC_VER)
-            _aligned_free(ptr);
-#else
-            std::free(ptr);
-#endif
-            ptr = nullptr;
-            cap = 0;
+struct Points {
+    const char* data;
+    Py_ssize_t row, col;
+    float at(Py_ssize_t i, int axis) const {
+        float v;
+        std::memcpy(&v, data + i * row + axis * col, sizeof v);
+        return v;
+    }
+};
+
+struct Coeff {
+    const float* data;
+    int n[3];
+};
+
+// ---------------------------------------------------------------------------
+// Micro-kernels. Arrays named t, r and acc hold one tile of `width` points per
+// row and are at least 32-byte aligned.
+// ---------------------------------------------------------------------------
+
+struct Ops {
+    int width;
+    // t[k][p] = T_k(x[p]) and, if d is not null, d[k][p] = T_k'(x[p]).
+    void (*basis)(const float* x, int n, float* t, float* d);
+    // r[m][p] = sum_k c[m][k] * t[k][p] for 4 rows, or for 1 row.
+    void (*rows4)(const float* const* c, int n, const float* t, float* r);
+    // For each tile: rows4, then dot(r, u, 4, acc) straight from the registers.
+    // Tiles of t, u and acc are t_step, u_step and width floats apart. Looping
+    // here rather than in the caller saves the register spills of a call.
+    void (*fold4)(const float* const* c, int n, int tiles, const float* t, size_t t_step,
+                  const float* u, size_t u_step, float* acc);
+    void (*rows1)(const float* c, int n, const float* t, float* r);
+    // acc[p] += sum_{m<count} r[m][p] * t[m][p], from the last row to the first.
+    void (*dot)(const float* r, const float* t, int count, float* acc);
+};
+
+template <int W>
+void basis_portable(const float* x, int n, float* t, float* d) {
+    double a[W], b[W], da[W], db[W], two[W];
+    for (int p = 0; p < W; ++p) {
+        two[p] = 2.0 * x[p];
+        a[p] = 1.0; b[p] = x[p]; da[p] = 0.0; db[p] = 1.0;
+        t[p] = 1.0f;
+        if (d) d[p] = 0.0f;
+    }
+    for (int k = 1; k < n; ++k) {
+        float* tk = t + static_cast<size_t>(k) * W;
+        for (int p = 0; p < W; ++p) tk[p] = static_cast<float>(b[p]);
+        if (d) {
+            float* dk = d + static_cast<size_t>(k) * W;
+            for (int p = 0; p < W; ++p) {
+                dk[p] = static_cast<float>(db[p]);
+                const double next = 2.0 * b[p] + two[p] * db[p] - da[p];
+                da[p] = db[p];
+                db[p] = next;
+            }
+        }
+        for (int p = 0; p < W; ++p) {
+            const double next = two[p] * b[p] - a[p];
+            a[p] = b[p];
+            b[p] = next;
         }
     }
+}
 
-    bool ensure(size_t count) {
-        if (count <= cap) return true;
-        reset();
-        const size_t bytes = ((count * sizeof(float) + 31u) / 32u) * 32u;
-#if defined(_MSC_VER)
-        ptr = static_cast<float*>(_aligned_malloc(bytes, 32));
-#else
-        void* p = nullptr;
-        if (posix_memalign(&p, 32, bytes) == 0) {
-            ptr = static_cast<float*>(p);
+template <int W>
+void dot_portable(const float* r, const float* t, int count, float* acc) {
+    for (int m = count - 1; m >= 0; --m)
+        for (int p = 0; p < W; ++p) acc[p] += r[m * W + p] * t[m * W + p];
+}
+
+#if NG_X64
+
+void rows1_sse2(const float* c, int n, const float* t, float* r) {
+    __m128 a = _mm_setzero_ps(), b = a;
+    for (int k = n - 1; k >= 0; --k) {
+        const __m128 s = _mm_set1_ps(c[k]);
+        a = _mm_add_ps(a, _mm_mul_ps(s, _mm_load_ps(t + 8 * k)));
+        b = _mm_add_ps(b, _mm_mul_ps(s, _mm_load_ps(t + 8 * k + 4)));
+    }
+    _mm_store_ps(r, a);
+    _mm_store_ps(r + 4, b);
+}
+
+template <bool Fold>
+NG_INLINE void rows4_sse2(const float* const* c, int n, const float* t, const float* y, float* r) {
+    __m128 a0 = _mm_setzero_ps(), a1 = a0, b0 = a0, b1 = a0, c0 = a0, c1 = a0, d0 = a0, d1 = a0;
+    const float *p = c[0], *q = c[1], *u = c[2], *v = c[3];
+    for (int k = n - 1; k >= 0; --k) {
+        const __m128 lo = _mm_load_ps(t + 8 * k), hi = _mm_load_ps(t + 8 * k + 4);
+        __m128 s = _mm_set1_ps(p[k]);
+        a0 = _mm_add_ps(a0, _mm_mul_ps(s, lo)); a1 = _mm_add_ps(a1, _mm_mul_ps(s, hi));
+        s = _mm_set1_ps(q[k]);
+        b0 = _mm_add_ps(b0, _mm_mul_ps(s, lo)); b1 = _mm_add_ps(b1, _mm_mul_ps(s, hi));
+        s = _mm_set1_ps(u[k]);
+        c0 = _mm_add_ps(c0, _mm_mul_ps(s, lo)); c1 = _mm_add_ps(c1, _mm_mul_ps(s, hi));
+        s = _mm_set1_ps(v[k]);
+        d0 = _mm_add_ps(d0, _mm_mul_ps(s, lo)); d1 = _mm_add_ps(d1, _mm_mul_ps(s, hi));
+    }
+    if (Fold) {
+        const auto term = [y](__m128 v, int at) { return _mm_mul_ps(v, _mm_load_ps(y + at)); };
+        __m128 lo = _mm_add_ps(_mm_load_ps(r), term(d0, 24)), hi = _mm_add_ps(_mm_load_ps(r + 4), term(d1, 28));
+        lo = _mm_add_ps(lo, term(c0, 16)); hi = _mm_add_ps(hi, term(c1, 20));
+        lo = _mm_add_ps(lo, term(b0, 8)); hi = _mm_add_ps(hi, term(b1, 12));
+        _mm_store_ps(r, _mm_add_ps(lo, term(a0, 0)));
+        _mm_store_ps(r + 4, _mm_add_ps(hi, term(a1, 4)));
+        return;
+    }
+    _mm_store_ps(r, a0); _mm_store_ps(r + 4, a1);
+    _mm_store_ps(r + 8, b0); _mm_store_ps(r + 12, b1);
+    _mm_store_ps(r + 16, c0); _mm_store_ps(r + 20, c1);
+    _mm_store_ps(r + 24, d0); _mm_store_ps(r + 28, d1);
+}
+
+void store4_sse2(const float* const* c, int n, const float* t, float* r) {
+    rows4_sse2<false>(c, n, t, nullptr, r);
+}
+
+void fold4_sse2(const float* const* c, int n, int tiles, const float* t, size_t t_step,
+                const float* u, size_t u_step, float* acc) {
+    for (int i = 0; i < tiles; ++i) rows4_sse2<true>(c, n, t + i * t_step, u + i * u_step, acc + 8 * i);
+}
+
+const Ops kPortableOps = {8, basis_portable<8>, store4_sse2, fold4_sse2, rows1_sse2, dot_portable<8>};
+
+NG_AVX2 void basis_avx2(const float* x, int n, float* t, float* d) {
+    for (int p = 0; p < 24; p += 4) {
+        const __m256d v = _mm256_cvtps_pd(_mm_load_ps(x + p));
+        const __m256d two = _mm256_add_pd(v, v);
+        __m256d a = _mm256_set1_pd(1.0), b = v, da = _mm256_setzero_pd(), db = a;
+        _mm_store_ps(t + p, _mm256_cvtpd_ps(a));
+        if (d) _mm_store_ps(d + p, _mm256_cvtpd_ps(da));
+        for (int k = 1; k < n; ++k) {
+            const size_t at = static_cast<size_t>(k) * 24 + p;
+            _mm_store_ps(t + at, _mm256_cvtpd_ps(b));
+            if (d) {
+                _mm_store_ps(d + at, _mm256_cvtpd_ps(db));
+                const __m256d next =
+                    _mm256_fmadd_pd(two, db, _mm256_sub_pd(_mm256_add_pd(b, b), da));
+                da = db;
+                db = next;
+            }
+            const __m256d next = _mm256_fmsub_pd(two, b, a);
+            a = b;
+            b = next;
         }
+    }
+    _mm256_zeroupper();
+}
+
+// 4 rows by 24 points: 12 accumulators, 3 basis vectors, 1 broadcast.
+template <bool Fold>
+NG_AVX2 NG_INLINE void rows4_avx2(const float* const* c, int n, const float* t, const float* w, float* r) {
+    const float *p = c[0], *q = c[1], *u = c[2], *v = c[3];
+    __m256 a0 = _mm256_setzero_ps(), a1 = a0, a2 = a0, b0 = a0, b1 = a0, b2 = a0;
+    __m256 c0 = a0, c1 = a0, c2 = a0, d0 = a0, d1 = a0, d2 = a0;
+    for (Py_ssize_t k = n - 1; k >= 0; --k) {
+        const __m256 x = _mm256_load_ps(t + 24 * k), y = _mm256_load_ps(t + 24 * k + 8),
+                     z = _mm256_load_ps(t + 24 * k + 16);
+        __m256 s = _mm256_broadcast_ss(p + k);
+        a0 = _mm256_fmadd_ps(s, x, a0); a1 = _mm256_fmadd_ps(s, y, a1); a2 = _mm256_fmadd_ps(s, z, a2);
+        s = _mm256_broadcast_ss(q + k);
+        b0 = _mm256_fmadd_ps(s, x, b0); b1 = _mm256_fmadd_ps(s, y, b1); b2 = _mm256_fmadd_ps(s, z, b2);
+        s = _mm256_broadcast_ss(u + k);
+        c0 = _mm256_fmadd_ps(s, x, c0); c1 = _mm256_fmadd_ps(s, y, c1); c2 = _mm256_fmadd_ps(s, z, c2);
+        s = _mm256_broadcast_ss(v + k);
+        d0 = _mm256_fmadd_ps(s, x, d0); d1 = _mm256_fmadd_ps(s, y, d1); d2 = _mm256_fmadd_ps(s, z, d2);
+    }
+    if (Fold) {
+        __m256 x = _mm256_fmadd_ps(d0, _mm256_load_ps(w + 72), _mm256_load_ps(r));
+        __m256 y = _mm256_fmadd_ps(d1, _mm256_load_ps(w + 80), _mm256_load_ps(r + 8));
+        __m256 z = _mm256_fmadd_ps(d2, _mm256_load_ps(w + 88), _mm256_load_ps(r + 16));
+        x = _mm256_fmadd_ps(c0, _mm256_load_ps(w + 48), x);
+        y = _mm256_fmadd_ps(c1, _mm256_load_ps(w + 56), y);
+        z = _mm256_fmadd_ps(c2, _mm256_load_ps(w + 64), z);
+        x = _mm256_fmadd_ps(b0, _mm256_load_ps(w + 24), x);
+        y = _mm256_fmadd_ps(b1, _mm256_load_ps(w + 32), y);
+        z = _mm256_fmadd_ps(b2, _mm256_load_ps(w + 40), z);
+        _mm256_store_ps(r, _mm256_fmadd_ps(a0, _mm256_load_ps(w), x));
+        _mm256_store_ps(r + 8, _mm256_fmadd_ps(a1, _mm256_load_ps(w + 8), y));
+        _mm256_store_ps(r + 16, _mm256_fmadd_ps(a2, _mm256_load_ps(w + 16), z));
+        return;
+    }
+    _mm256_store_ps(r, a0); _mm256_store_ps(r + 8, a1); _mm256_store_ps(r + 16, a2);
+    _mm256_store_ps(r + 24, b0); _mm256_store_ps(r + 32, b1); _mm256_store_ps(r + 40, b2);
+    _mm256_store_ps(r + 48, c0); _mm256_store_ps(r + 56, c1); _mm256_store_ps(r + 64, c2);
+    _mm256_store_ps(r + 72, d0); _mm256_store_ps(r + 80, d1); _mm256_store_ps(r + 88, d2);
+}
+
+NG_AVX2 void rows1_avx2(const float* c, int n, const float* t, float* r) {
+    __m256 a = _mm256_setzero_ps(), b = a, d = a;
+    for (Py_ssize_t k = n - 1; k >= 0; --k) {
+        const __m256 s = _mm256_broadcast_ss(c + k);
+        a = _mm256_fmadd_ps(s, _mm256_load_ps(t + 24 * k), a);
+        b = _mm256_fmadd_ps(s, _mm256_load_ps(t + 24 * k + 8), b);
+        d = _mm256_fmadd_ps(s, _mm256_load_ps(t + 24 * k + 16), d);
+    }
+    _mm256_store_ps(r, a); _mm256_store_ps(r + 8, b); _mm256_store_ps(r + 16, d);
+    _mm256_zeroupper();
+}
+
+NG_AVX2 void dot_avx2(const float* r, const float* t, int count, float* acc) {
+    __m256 a = _mm256_load_ps(acc), b = _mm256_load_ps(acc + 8), d = _mm256_load_ps(acc + 16);
+    for (Py_ssize_t m = 24 * (static_cast<Py_ssize_t>(count) - 1); m >= 0; m -= 24) {
+        a = _mm256_fmadd_ps(_mm256_load_ps(r + m), _mm256_load_ps(t + m), a);
+        b = _mm256_fmadd_ps(_mm256_load_ps(r + m + 8), _mm256_load_ps(t + m + 8), b);
+        d = _mm256_fmadd_ps(_mm256_load_ps(r + m + 16), _mm256_load_ps(t + m + 16), d);
+    }
+    _mm256_store_ps(acc, a); _mm256_store_ps(acc + 8, b); _mm256_store_ps(acc + 16, d);
+    _mm256_zeroupper();
+}
+
+NG_AVX2 void store4_avx2(const float* const* c, int n, const float* t, float* r) {
+    rows4_avx2<false>(c, n, t, nullptr, r);
+    _mm256_zeroupper();
+}
+
+NG_AVX2 void fold4_avx2(const float* const* c, int n, int tiles, const float* t, size_t t_step,
+                        const float* u, size_t u_step, float* acc) {
+    for (int i = 0; i < tiles; ++i)
+        rows4_avx2<true>(c, n, t + i * t_step, u + i * u_step, acc + 24 * i);
+    _mm256_zeroupper();
+}
+
+const Ops kAvx2Ops = {24, basis_avx2, store4_avx2, fold4_avx2, rows1_avx2, dot_avx2};
+
+NG_AVX2 NG_INLINE float sum8(__m256 v) {
+    __m128 s = _mm_add_ps(_mm256_castps256_ps128(v), _mm256_extractf128_ps(v, 1));
+    s = _mm_add_ps(s, _mm_movehl_ps(s, s));
+    return _mm_cvtss_f32(_mm_add_ss(s, _mm_shuffle_ps(s, s, 1)));
+}
+
+// One point: vectorise along the last axis. `row` is scratch for the row sums,
+// `mask` selects the last 1 to 8 coefficients of a row.
+NG_AVX2 float point_avx2(const Coeff& c, const float* tx, const float* ty, const float* tz,
+                         float* row) {
+    const int nx = c.n[0], ny = c.n[1], nz = c.n[2], body = (nz - 1) & ~7;
+    alignas(32) int32_t lanes[8];
+    for (int i = 0; i < 8; ++i) lanes[i] = i < nz - body ? -1 : 0;
+    const __m256i mask = _mm256_load_si256(reinterpret_cast<const __m256i*>(lanes));
+    const __m256 last = _mm256_loadu_ps(tz + body);
+    float total = 0.0f;
+    for (int i = nx - 1; i >= 0; --i) {
+        const float* ci = c.data + static_cast<size_t>(i) * ny * nz;
+        int j = 0;
+        for (; j + 4 <= ny; j += 4) {
+            const float *p = ci + static_cast<size_t>(j) * nz, *q = p + nz, *u = q + nz, *v = u + nz;
+            __m256 a = _mm256_mul_ps(_mm256_maskload_ps(p + body, mask), last);
+            __m256 b = _mm256_mul_ps(_mm256_maskload_ps(q + body, mask), last);
+            __m256 d = _mm256_mul_ps(_mm256_maskload_ps(u + body, mask), last);
+            __m256 e = _mm256_mul_ps(_mm256_maskload_ps(v + body, mask), last);
+            for (int k = body - 8; k >= 0; k -= 8) {
+                const __m256 t = _mm256_loadu_ps(tz + k);
+                a = _mm256_fmadd_ps(_mm256_loadu_ps(p + k), t, a);
+                b = _mm256_fmadd_ps(_mm256_loadu_ps(q + k), t, b);
+                d = _mm256_fmadd_ps(_mm256_loadu_ps(u + k), t, d);
+                e = _mm256_fmadd_ps(_mm256_loadu_ps(v + k), t, e);
+            }
+            const __m256 h = _mm256_hadd_ps(_mm256_hadd_ps(a, b), _mm256_hadd_ps(d, e));
+            _mm_storeu_ps(row + j, _mm_add_ps(_mm256_castps256_ps128(h), _mm256_extractf128_ps(h, 1)));
+        }
+        for (; j < ny; ++j) {
+            const float* p = ci + static_cast<size_t>(j) * nz;
+            __m256 a = _mm256_mul_ps(_mm256_maskload_ps(p + body, mask), last);
+            for (int k = body - 8; k >= 0; k -= 8)
+                a = _mm256_fmadd_ps(_mm256_loadu_ps(p + k), _mm256_loadu_ps(tz + k), a);
+            row[j] = sum8(a);
+        }
+        __m128 inner = _mm_setzero_ps();
+        for (j = ny - 1; j >= 0; --j)
+            inner = _mm_fmadd_ss(_mm_load_ss(row + j), _mm_load_ss(ty + j), inner);
+        total += _mm_cvtss_f32(inner) * tx[i];
+    }
+    _mm256_zeroupper();
+    return total;
+}
+
+#else  // not x86-64
+
+void rows1_portable(const float* c, int n, const float* t, float* r) {
+    float a[8] = {};
+    for (int k = n - 1; k >= 0; --k)
+        for (int p = 0; p < 8; ++p) a[p] += c[k] * t[8 * k + p];
+    std::memcpy(r, a, sizeof a);
+}
+
+void rows4_portable(const float* const* c, int n, const float* t, float* r) {
+    float a[32] = {};
+    for (int k = n - 1; k >= 0; --k)
+        for (int m = 0; m < 4; ++m)
+            for (int p = 0; p < 8; ++p) a[8 * m + p] += c[m][k] * t[8 * k + p];
+    std::memcpy(r, a, sizeof a);
+}
+
+void fold4_portable(const float* const* c, int n, int tiles, const float* t, size_t t_step,
+                    const float* u, size_t u_step, float* acc) {
+    float r[32];
+    for (int i = 0; i < tiles; ++i) {
+        rows4_portable(c, n, t + i * t_step, r);
+        dot_portable<8>(r, u + i * u_step, 4, acc + 8 * i);
+    }
+}
+
+const Ops kPortableOps = {8, basis_portable<8>, rows4_portable, fold4_portable, rows1_portable, dot_portable<8>};
+
 #endif
-        if (!ptr) return false;
-        cap = bytes / sizeof(float);
+
+// ---------------------------------------------------------------------------
+// Dense evaluation of points [start, end). grad is null or has 3 floats per point.
+// ---------------------------------------------------------------------------
+
+void dense_range(const Coeff& c, const Points& pts, float* out, float* grad, Py_ssize_t start,
+                 Py_ssize_t end, bool avx2) {
+    if (start >= end) return;
+#if NG_X64
+    const Ops& ops = avx2 ? kAvx2Ops : kPortableOps;
+#else
+    const Ops& ops = kPortableOps;
+    (void)avx2;
+#endif
+    const int nx = c.n[0], ny = c.n[1], nz = c.n[2], w = ops.width;
+    const size_t cap = static_cast<size_t>(std::max({nx, ny, nz})) + 8;
+#if NG_X64
+    // A tile costs as much as about three single points.
+    if (avx2 && !grad && end - start <= 3) {
+        Buffer<float> scratch(4 * cap);
+        float* t[3];
+        for (int a = 0; a < 3; ++a) t[a] = scratch.get() + a * cap;
+        std::fill_n(scratch.get(), 4 * cap, 0.0f);
+        for (Py_ssize_t i = start; i < end; ++i) {
+            for (int a = 0; a < 3; ++a) {
+                const double x = pts.at(i, a);
+                double u = 1.0, v = x;
+                t[a][0] = 1.0f;
+                for (int k = 1; k < c.n[a]; ++k) {
+                    t[a][k] = static_cast<float>(v);
+                    const double next = 2.0 * x * v - u;
+                    u = v;
+                    v = next;
+                }
+            }
+            out[i] = point_avx2(c, t[0], t[1], t[2], scratch.get() + 3 * cap);
+        }
+        return;
+    }
+#endif
+    // Several tiles share each pass over the coefficients, as many as keep the
+    // z basis within 16 KiB of L1.
+    const size_t tile_bytes = static_cast<size_t>(nz) * w * sizeof(float) * (grad ? 2 : 1);
+    const int tiles = static_cast<int>(std::max<size_t>(1, std::min<size_t>(6, 16384 / tile_bytes)));
+    const int kinds = grad ? 2 : 1, sums = grad ? 3 : 1, outs = grad ? 4 : 1;
+    const size_t line = static_cast<size_t>(w) * tiles;
+    const size_t y_step = static_cast<size_t>(ny) * w, z_step = static_cast<size_t>(nz) * w;
+    size_t need = 0;
+    for (int a = 0; a < 3; ++a) need += c.n[a] * line * kinds;
+    const size_t total = need + line * (4 * sums + outs) + 7 * static_cast<size_t>(w);
+    Buffer<float> scratch(total);
+    float* next = scratch.get();
+    const auto take = [&next](size_t n) { float* p = next; next += n; return p; };
+    float* basis[3][2] = {};
+    for (int a = 0; a < 3; ++a)
+        for (int k = 0; k < kinds; ++k) basis[a][k] = take(c.n[a] * line);
+    float* acc = take(line * 4 * sums);  // [i in group][value, d/dy, d/dz][tile][point]
+    float* result = take(line * outs);   // [value, d/dx, d/dy, d/dz][tile][point]
+    float* r = take(4 * static_cast<size_t>(w));
+    float* coords = take(3 * static_cast<size_t>(w));
+
+    for (Py_ssize_t base = start; base < end; base += static_cast<Py_ssize_t>(line)) {
+        const Py_ssize_t count = std::min<Py_ssize_t>(static_cast<Py_ssize_t>(line), end - base);
+        const int used = static_cast<int>((count + w - 1) / w);
+        for (int t = 0; t < used; ++t) {
+            for (int a = 0; a < 3; ++a) {
+                float* x = coords + a * w;
+                for (int p = 0; p < w; ++p) {
+                    const Py_ssize_t i = static_cast<Py_ssize_t>(t) * w + p;
+                    x[p] = i < count ? pts.at(base + i, a) : 0.0f;
+                }
+                const size_t at = static_cast<size_t>(t) * c.n[a] * w;
+                ops.basis(x, c.n[a], basis[a][0] + at, grad ? basis[a][1] + at : nullptr);
+            }
+        }
+        std::fill_n(result, line * outs, 0.0f);
+        const auto tile_basis = [&](int axis, int kind, int t, int k) {
+            return basis[axis][kind] + (static_cast<size_t>(t) * c.n[axis] + k) * w;
+        };
+        const auto tile_acc = [&](int g, int s, int t) {
+            return acc + (static_cast<size_t>(g * sums + s) * tiles + t) * w;
+        };
+        // Groups of four i, highest first. ny % 4 leftover rows are gathered over
+        // the group so that the four-row kernel handles them too.
+        for (int top = nx; top > 0;) {
+            const int group = top % 4 ? top % 4 : 4, i0 = top - group;
+            top = i0;
+            std::fill_n(acc, line * 4 * sums, 0.0f);
+            const auto row = [&](int g, int j) {
+                return c.data + (static_cast<size_t>(i0 + g) * ny + j) * nz;
+            };
+            const int whole = ny & ~3;
+            for (int j = ny - 1; j >= whole; --j) {
+                const float* rows[4];
+                for (int g = 0; g < group; ++g) rows[g] = row(g, j);
+                for (int t = 0; t < used; ++t) {
+                    for (int k = 0; k < kinds; ++k) {
+                        const float* tz = tile_basis(2, k, t, 0);
+                        if (group == 4) ops.rows4(rows, nz, tz, r);
+                        else for (int g = 0; g < group; ++g) ops.rows1(rows[g], nz, tz, r + g * w);
+                        for (int g = 0; g < group; ++g) {
+                            ops.dot(r + g * w, tile_basis(1, 0, t, j), 1, tile_acc(g, 2 * k, t));
+                            if (grad && k == 0)
+                                ops.dot(r + g * w, tile_basis(1, 1, t, j), 1, tile_acc(g, 1, t));
+                        }
+                    }
+                }
+            }
+            for (int g = 0; g < group; ++g) {
+                for (int j = whole - 4; j >= 0; j -= 4) {
+                    const float* rows[4] = {row(g, j), row(g, j + 1), row(g, j + 2), row(g, j + 3)};
+                    const float *tz = tile_basis(2, 0, 0, 0), *ty = tile_basis(1, 0, 0, j);
+                    if (!grad) {
+                        ops.fold4(rows, nz, used, tz, z_step, ty, y_step, tile_acc(g, 0, 0));
+                        continue;
+                    }
+                    ops.fold4(rows, nz, used, tile_basis(2, 1, 0, 0), z_step, ty, y_step, tile_acc(g, 2, 0));
+                    for (int t = 0; t < used; ++t) {
+                        ops.rows4(rows, nz, tz + t * z_step, r);
+                        ops.dot(r, ty + t * y_step, 4, tile_acc(g, 0, t));
+                        ops.dot(r, tile_basis(1, 1, t, j), 4, tile_acc(g, 1, t));
+                    }
+                }
+            }
+            for (int g = group - 1; g >= 0; --g) {
+                for (int t = 0; t < used; ++t) {
+                    const float* tx = tile_basis(0, 0, t, i0 + g);
+                    const auto into = [&](int o) { return result + (static_cast<size_t>(o) * tiles + t) * w; };
+                    ops.dot(tile_acc(g, 0, t), tx, 1, into(0));
+                    if (grad) {
+                        ops.dot(tile_acc(g, 0, t), tile_basis(0, 1, t, i0 + g), 1, into(1));
+                        ops.dot(tile_acc(g, 1, t), tx, 1, into(2));
+                        ops.dot(tile_acc(g, 2, t), tx, 1, into(3));
+                    }
+                }
+            }
+        }
+        std::memcpy(out + base, result, static_cast<size_t>(count) * sizeof(float));
+        if (grad)
+            for (Py_ssize_t i = 0; i < count; ++i)
+                for (int a = 0; a < 3; ++a) grad[3 * (base + i) + a] = result[(a + 1) * line + i];
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Threads and Python glue
+// ---------------------------------------------------------------------------
+
+// Run work(begin, end) over [0, count) on up to `threads` threads. An exception
+// in any of them (only bad_alloc can occur) is reported as false.
+template <class Work>
+bool parallel(Py_ssize_t count, int threads, const Work& work) {
+    const Py_ssize_t least = 512;
+    const int parts = static_cast<int>(
+        std::max<Py_ssize_t>(1, std::min<Py_ssize_t>(threads, count / least)));
+    std::vector<char> failed;
+    std::vector<std::thread> pool;
+    try {
+        failed.assign(static_cast<size_t>(parts), 0);
+        pool.reserve(static_cast<size_t>(parts));
+    } catch (...) {
+        return false;
+    }
+    const auto run = [&](int part) {
+        try {
+            work(count * part / parts, count * (part + 1) / parts);
+        } catch (...) {
+            failed[static_cast<size_t>(part)] = 1;
+        }
+    };
+    for (int part = 1; part < parts; ++part) {
+        try {
+            pool.emplace_back(run, part);
+        } catch (...) {
+            run(part);  // the system refused a thread: do its share here
+        }
+    }
+    run(0);
+    for (auto& thread : pool) thread.join();
+    return std::none_of(failed.begin(), failed.end(), [](char f) { return f != 0; });
+}
+
+struct View {
+    Py_buffer buffer{};
+    bool held = false;
+    ~View() { if (held) PyBuffer_Release(&buffer); }
+    View() = default;
+    View(const View&) = delete;
+    View& operator=(const View&) = delete;
+
+    bool open(PyObject* object, const char* name, char type, int ndim, int flags) {
+        if (PyObject_GetBuffer(object, &buffer, flags | PyBUF_FORMAT) != 0) return false;
+        held = true;
+        const char* f = buffer.format ? buffer.format : "B";
+        if (*f == '<' || *f == '=' || *f == '@') ++f;
+        if (f[0] != type || f[1] != 0 || buffer.ndim != ndim) {
+            PyErr_Format(PyExc_TypeError, "%s must be a %d-dimensional buffer of type '%c'", name, ndim, type);
+            return false;
+        }
+        return true;
+    }
+    Py_ssize_t dim(int axis) const { return buffer.shape[axis]; }
+};
+
+constexpr int kRead = PyBUF_C_CONTIGUOUS;
+constexpr int kWrite = PyBUF_C_CONTIGUOUS | PyBUF_WRITABLE;
+
+bool open_coeff(View& view, PyObject* object, Coeff& c) {
+    if (!view.open(object, "coeff", 'f', 3, kRead)) return false;
+    for (int a = 0; a < 3; ++a) {
+        if (view.dim(a) < 1 || view.dim(a) > 4096) {
+            PyErr_SetString(PyExc_ValueError, "coeff needs between 1 and 4096 terms per axis");
+            return false;
+        }
+        c.n[a] = static_cast<int>(view.dim(a));
+    }
+    c.data = static_cast<const float*>(view.buffer.buf);
+    return true;
+}
+
+struct Query {
+    View points, values, gradient;
+    Points pts{};
+    float* out = nullptr;
+    float* grad = nullptr;
+    Py_ssize_t count = 0;
+
+    bool open(PyObject* p, PyObject* o, PyObject* g) {
+        if (!points.open(p, "points", 'f', 2, PyBUF_STRIDES) || !values.open(o, "out", 'f', 1, kWrite))
+            return false;
+        count = points.dim(0);
+        bool ok = points.dim(1) == 3 && values.dim(0) == count;
+        if (g != Py_None) {
+            if (!gradient.open(g, "gradient", 'f', 2, kWrite)) return false;
+            ok = ok && gradient.dim(0) == count && gradient.dim(1) == 3;
+            grad = static_cast<float*>(gradient.buffer.buf);
+        }
+        if (!ok) {
+            PyErr_SetString(PyExc_ValueError, "need points (N, 3), out (N,) and gradient (N, 3)");
+            return false;
+        }
+        pts = {static_cast<const char*>(points.buffer.buf), points.buffer.strides[0], points.buffer.strides[1]};
+        out = static_cast<float*>(values.buffer.buf);
         return true;
     }
 };
 
-thread_local AlignedFloatBuf tls_scratch;
-
-inline float read_pt(const char* pts_bytes, Py_ssize_t s0, Py_ssize_t s1,
-                     Py_ssize_t idx, int dim) {
-    float v;
-    std::memcpy(&v, pts_bytes + idx * s0 + dim * s1, sizeof(float));
-    return v;
-}
-
-// ---------------------------------------------------------------------------
-// Scalar / auto-vectorizable path (works on all CPUs, no AVX2 required)
-// ---------------------------------------------------------------------------
-
-void eval_basis_scalar(const double* coords, int n, int b, float* out, int stride) {
-    if (n <= 0 || b <= 0) return;
-    for (int p = 0; p < b; ++p) {
-        const double x = coords[p];
-        const double two_x = 2.0 * x;
-        double t0 = 1.0;
-        out[0 * stride + p] = 1.0f;
-        if (n == 1) continue;
-        double t1 = x;
-        out[1 * stride + p] = static_cast<float>(t1);
-        for (int k = 2; k < n; ++k) {
-            const double t2 = two_x * t1 - t0;
-            out[k * stride + p] = static_cast<float>(t2);
-            t0 = t1;
-            t1 = t2;
-        }
-    }
-}
-
-void eval_dense_scalar_range(
-    const float* NG_RESTRICT coeff,
-    int nx, int ny, int nz,
-    const char* pts_bytes, Py_ssize_t s0, Py_ssize_t s1,
-    float* NG_RESTRICT out,
-    Py_ssize_t start, Py_ssize_t end) {
-
-    constexpr int B = 32;
-    double cx[B], cy[B], cz[B];
-    const size_t needed = static_cast<size_t>(nx + ny + nz) * B;
-    if (!tls_scratch.ensure(needed)) return;
-    float* NG_RESTRICT tx = tls_scratch.ptr;
-    float* NG_RESTRICT ty = tx + static_cast<size_t>(nx) * B;
-    float* NG_RESTRICT tz = ty + static_cast<size_t>(ny) * B;
-    alignas(32) float acc_i[B];
-    alignas(32) float acc_out[B];
-    alignas(32) float acc_ij[B];
-
-    for (Py_ssize_t p0 = start; p0 < end; p0 += B) {
-        const int b = static_cast<int>(std::min<Py_ssize_t>(B, end - p0));
-        for (int p = 0; p < b; ++p) {
-            cx[p] = static_cast<double>(read_pt(pts_bytes, s0, s1, p0 + p, 0));
-            cy[p] = static_cast<double>(read_pt(pts_bytes, s0, s1, p0 + p, 1));
-            cz[p] = static_cast<double>(read_pt(pts_bytes, s0, s1, p0 + p, 2));
-        }
-        for (int p = b; p < B; ++p) {
-            cx[p] = 0.0; cy[p] = 0.0; cz[p] = 0.0;
-        }
-        eval_basis_scalar(cx, nx, B, tx, B);
-        eval_basis_scalar(cy, ny, B, ty, B);
-        eval_basis_scalar(cz, nz, B, tz, B);
-
-        for (int p = 0; p < B; ++p) acc_out[p] = 0.0f;
-
-        for (int i = 0; i < nx; ++i) {
-            for (int p = 0; p < B; ++p) acc_i[p] = 0.0f;
-            const float* c_i = coeff + static_cast<size_t>(i) * ny * nz;
-            for (int j = 0; j < ny; ++j) {
-                const float* c_ij = c_i + static_cast<size_t>(j) * nz;
-                const float c0 = c_ij[0];
-                const float* tz0 = tz;
-                for (int p = 0; p < B; ++p) acc_ij[p] = c0 * tz0[p];
-                for (int k = 1; k < nz; ++k) {
-                    const float ck = c_ij[k];
-                    const float* tzk = tz + static_cast<size_t>(k) * B;
-                    for (int p = 0; p < B; ++p) {
-                        acc_ij[p] += ck * tzk[p];
-                    }
-                }
-                const float* tyj = ty + static_cast<size_t>(j) * B;
-                for (int p = 0; p < B; ++p) {
-                    acc_i[p] += acc_ij[p] * tyj[p];
-                }
-            }
-            const float* txi = tx + static_cast<size_t>(i) * B;
-            for (int p = 0; p < B; ++p) {
-                acc_out[p] += acc_i[p] * txi[p];
-            }
-        }
-        for (int p = 0; p < b; ++p) {
-            out[p0 + p] = acc_out[p];
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// AVX2 + FMA path (runtime dispatched only when kHasAvx2Fma is true)
-// ---------------------------------------------------------------------------
-
-#if NG_X86
-
-NG_TARGET_AVX2
-void eval_basis_avx2_tile(const float* NG_RESTRICT coords, int n, int b_tile,
-                          float* NG_RESTRICT out) {
-    if (n <= 0 || b_tile <= 0) return;
-    const __m256d one = _mm256_set1_pd(1.0);
-    const __m256d two = _mm256_set1_pd(2.0);
-    const __m256 one_f = _mm256_set1_ps(1.0f);
-
-    for (int p = 0; p < b_tile; p += 8) {
-        const __m128 x_lo_f = _mm_load_ps(coords + p);
-        const __m128 x_hi_f = _mm_load_ps(coords + p + 4);
-        const __m256d x0 = _mm256_cvtps_pd(x_lo_f);
-        const __m256d x1 = _mm256_cvtps_pd(x_hi_f);
-        const __m256d two_x0 = _mm256_mul_pd(two, x0);
-        const __m256d two_x1 = _mm256_mul_pd(two, x1);
-
-        _mm256_store_ps(out + p, one_f);
-        if (n == 1) continue;
-        _mm256_store_ps(out + b_tile + p, _mm256_load_ps(coords + p));
-
-        __m256d t0_0 = one, t0_1 = one;
-        __m256d t1_0 = x0,  t1_1 = x1;
-        for (int k = 2; k < n; ++k) {
-            const __m256d t2_0 = _mm256_fmsub_pd(two_x0, t1_0, t0_0);
-            const __m256d t2_1 = _mm256_fmsub_pd(two_x1, t1_1, t0_1);
-            const __m128 lo = _mm256_cvtpd_ps(t2_0);
-            const __m128 hi = _mm256_cvtpd_ps(t2_1);
-            _mm256_store_ps(out + static_cast<size_t>(k) * b_tile + p,
-                            _mm256_insertf128_ps(_mm256_castps128_ps256(lo), hi, 1));
-            t0_0 = t1_0; t0_1 = t1_1;
-            t1_0 = t2_0; t1_1 = t2_1;
-        }
-    }
-}
-
-NG_TARGET_AVX2
-inline float hsum256_ps(__m256 v) {
-    __m128 lo = _mm256_castps256_ps128(v);
-    __m128 hi = _mm256_extractf128_ps(v, 1);
-    lo = _mm_add_ps(lo, hi);
-    __m128 shuf = _mm_movehdup_ps(lo);
-    __m128 sums = _mm_add_ps(lo, shuf);
-    shuf = _mm_movehl_ps(shuf, sums);
-    sums = _mm_add_ss(sums, shuf);
-    return _mm_cvtss_f32(sums);
-}
-
-NG_TARGET_AVX2
-void eval_dense_avx2_small_n(
-    const float* NG_RESTRICT coeff,
-    int nx, int ny, int nz,
-    const char* pts_bytes, Py_ssize_t s0, Py_ssize_t s1,
-    float* NG_RESTRICT out,
-    Py_ssize_t start, Py_ssize_t end) {
-
-    const int nz_pad = (nz + 7) & ~7;
-    if (!tls_scratch.ensure(static_cast<size_t>(nz_pad) + nx + ny)) {
-        eval_dense_scalar_range(coeff, nx, ny, nz, pts_bytes, s0, s1, out, start, end);
-        return;
-    }
-    float* tz = tls_scratch.ptr;
-    float* tx = tz + nz_pad;
-    float* ty = tx + nx;
-
-    auto fill_1d = [](double x, int n, float* dst) {
-        if (n <= 0) return;
-        dst[0] = 1.0f;
-        if (n == 1) return;
-        dst[1] = static_cast<float>(x);
-        double t0 = 1.0, t1 = x;
-        const double two_x = 2.0 * x;
-        for (int k = 2; k < n; ++k) {
-            const double t2 = two_x * t1 - t0;
-            dst[k] = static_cast<float>(t2);
-            t0 = t1;
-            t1 = t2;
-        }
-    };
-
-    const int nz_vec = nz & ~7;
-    for (Py_ssize_t p = start; p < end; ++p) {
-        fill_1d(static_cast<double>(read_pt(pts_bytes, s0, s1, p, 0)), nx, tx);
-        fill_1d(static_cast<double>(read_pt(pts_bytes, s0, s1, p, 1)), ny, ty);
-        fill_1d(static_cast<double>(read_pt(pts_bytes, s0, s1, p, 2)), nz, tz);
-        for (int k = nz; k < nz_pad; ++k) tz[k] = 0.0f;
-
-        float acc_out = 0.0f;
-        for (int i = 0; i < nx; ++i) {
-            const float* c_i = coeff + static_cast<size_t>(i) * ny * nz;
-            float acc_i = 0.0f;
-            int j = 0;
-            for (; j + 3 < ny; j += 4) {
-                const float* c0 = c_i + static_cast<size_t>(j + 0) * nz;
-                const float* c1 = c_i + static_cast<size_t>(j + 1) * nz;
-                const float* c2 = c_i + static_cast<size_t>(j + 2) * nz;
-                const float* c3 = c_i + static_cast<size_t>(j + 3) * nz;
-                __m256 s0v = _mm256_setzero_ps();
-                __m256 s1v = _mm256_setzero_ps();
-                __m256 s2v = _mm256_setzero_ps();
-                __m256 s3v = _mm256_setzero_ps();
-                for (int k = 0; k < nz_vec; k += 8) {
-                    __m256 tk = _mm256_load_ps(tz + k);
-                    s0v = _mm256_fmadd_ps(_mm256_loadu_ps(c0 + k), tk, s0v);
-                    s1v = _mm256_fmadd_ps(_mm256_loadu_ps(c1 + k), tk, s1v);
-                    s2v = _mm256_fmadd_ps(_mm256_loadu_ps(c2 + k), tk, s2v);
-                    s3v = _mm256_fmadd_ps(_mm256_loadu_ps(c3 + k), tk, s3v);
-                }
-                float r0 = hsum256_ps(s0v);
-                float r1 = hsum256_ps(s1v);
-                float r2 = hsum256_ps(s2v);
-                float r3 = hsum256_ps(s3v);
-                for (int k = nz_vec; k < nz; ++k) {
-                    const float tk = tz[k];
-                    r0 += c0[k] * tk;
-                    r1 += c1[k] * tk;
-                    r2 += c2[k] * tk;
-                    r3 += c3[k] * tk;
-                }
-                acc_i += r0 * ty[j + 0] + r1 * ty[j + 1] + r2 * ty[j + 2] + r3 * ty[j + 3];
-            }
-            for (; j < ny; ++j) {
-                const float* c0 = c_i + static_cast<size_t>(j) * nz;
-                __m256 s0v = _mm256_setzero_ps();
-                for (int k = 0; k < nz_vec; k += 8) {
-                    s0v = _mm256_fmadd_ps(_mm256_loadu_ps(c0 + k), _mm256_load_ps(tz + k), s0v);
-                }
-                float r0 = hsum256_ps(s0v);
-                for (int k = nz_vec; k < nz; ++k) {
-                    r0 += c0[k] * tz[k];
-                }
-                acc_i += r0 * ty[j];
-            }
-            acc_out += acc_i * tx[i];
-        }
-        out[p] = acc_out;
-    }
-}
-
-// 5 rows x 16 points (2 YMMs) -> 10 accumulators + 2 Tz + 1 broadcast = 13 YMMs (zero spills!).
-// 7 loads per 10 FMAs = 0.70 loads/FMA (FMA-port bound).
-// Also 25 = 5*5 so zero remainder rows at n=25!
-NG_TARGET_AVX2
-inline void contract_5rows_16pts(
-    const float* NG_RESTRICT c0,
-    const float* NG_RESTRICT c1,
-    const float* NG_RESTRICT c2,
-    const float* NG_RESTRICT c3,
-    const float* NG_RESTRICT c4,
-    int nz,
-    const float* NG_RESTRICT tz,  // contiguous stride 16
-    const float* NG_RESTRICT ty,  // contiguous stride 16, starting at j
-    __m256& acc0, __m256& acc1) {
-
-    __m256 t0 = _mm256_load_ps(tz + 0);
-    __m256 t1 = _mm256_load_ps(tz + 8);
-    __m256 b;
-    b = _mm256_broadcast_ss(c0); __m256 a00 = _mm256_mul_ps(b, t0), a01 = _mm256_mul_ps(b, t1);
-    b = _mm256_broadcast_ss(c1); __m256 a10 = _mm256_mul_ps(b, t0), a11 = _mm256_mul_ps(b, t1);
-    b = _mm256_broadcast_ss(c2); __m256 a20 = _mm256_mul_ps(b, t0), a21 = _mm256_mul_ps(b, t1);
-    b = _mm256_broadcast_ss(c3); __m256 a30 = _mm256_mul_ps(b, t0), a31 = _mm256_mul_ps(b, t1);
-    b = _mm256_broadcast_ss(c4); __m256 a40 = _mm256_mul_ps(b, t0), a41 = _mm256_mul_ps(b, t1);
-
-    for (int k = 1; k < nz; ++k) {
-        const float* tzk = tz + static_cast<size_t>(k) * 16;
-        t0 = _mm256_load_ps(tzk + 0);
-        t1 = _mm256_load_ps(tzk + 8);
-        b = _mm256_broadcast_ss(c0 + k); a00 = _mm256_fmadd_ps(b, t0, a00); a01 = _mm256_fmadd_ps(b, t1, a01);
-        b = _mm256_broadcast_ss(c1 + k); a10 = _mm256_fmadd_ps(b, t0, a10); a11 = _mm256_fmadd_ps(b, t1, a11);
-        b = _mm256_broadcast_ss(c2 + k); a20 = _mm256_fmadd_ps(b, t0, a20); a21 = _mm256_fmadd_ps(b, t1, a21);
-        b = _mm256_broadcast_ss(c3 + k); a30 = _mm256_fmadd_ps(b, t0, a30); a31 = _mm256_fmadd_ps(b, t1, a31);
-        b = _mm256_broadcast_ss(c4 + k); a40 = _mm256_fmadd_ps(b, t0, a40); a41 = _mm256_fmadd_ps(b, t1, a41);
-    }
-
-    acc0 = _mm256_fmadd_ps(a00, _mm256_load_ps(ty + 0 * 16 + 0), acc0);
-    acc1 = _mm256_fmadd_ps(a01, _mm256_load_ps(ty + 0 * 16 + 8), acc1);
-    acc0 = _mm256_fmadd_ps(a10, _mm256_load_ps(ty + 1 * 16 + 0), acc0);
-    acc1 = _mm256_fmadd_ps(a11, _mm256_load_ps(ty + 1 * 16 + 8), acc1);
-    acc0 = _mm256_fmadd_ps(a20, _mm256_load_ps(ty + 2 * 16 + 0), acc0);
-    acc1 = _mm256_fmadd_ps(a21, _mm256_load_ps(ty + 2 * 16 + 8), acc1);
-    acc0 = _mm256_fmadd_ps(a30, _mm256_load_ps(ty + 3 * 16 + 0), acc0);
-    acc1 = _mm256_fmadd_ps(a31, _mm256_load_ps(ty + 3 * 16 + 8), acc1);
-    acc0 = _mm256_fmadd_ps(a40, _mm256_load_ps(ty + 4 * 16 + 0), acc0);
-    acc1 = _mm256_fmadd_ps(a41, _mm256_load_ps(ty + 4 * 16 + 8), acc1);
-}
-
-// 4 rows x 24 points (3 YMMs) -> 12 accumulators + 3 Tz + 1 broadcast = 16 YMMs.
-// Wait: let's test 4 rows x 24 pts AND 5 rows x 16 pts AND 3 rows x 32 pts!
-NG_TARGET_AVX2
-inline void contract_4rows_24pts(
-    const float* NG_RESTRICT c0,
-    const float* NG_RESTRICT c1,
-    const float* NG_RESTRICT c2,
-    const float* NG_RESTRICT c3,
-    int nz,
-    const float* NG_RESTRICT tz,  // stride 24
-    const float* NG_RESTRICT ty,  // stride 24, starting at j
-    float* NG_RESTRICT acc_i) {
-
-    __m256 t0 = _mm256_load_ps(tz + 0);
-    __m256 t1 = _mm256_load_ps(tz + 8);
-    __m256 t2 = _mm256_load_ps(tz + 16);
-    __m256 b;
-    b = _mm256_broadcast_ss(c0);
-    __m256 a00 = _mm256_mul_ps(b, t0), a01 = _mm256_mul_ps(b, t1), a02 = _mm256_mul_ps(b, t2);
-    b = _mm256_broadcast_ss(c1);
-    __m256 a10 = _mm256_mul_ps(b, t0), a11 = _mm256_mul_ps(b, t1), a12 = _mm256_mul_ps(b, t2);
-    b = _mm256_broadcast_ss(c2);
-    __m256 a20 = _mm256_mul_ps(b, t0), a21 = _mm256_mul_ps(b, t1), a22 = _mm256_mul_ps(b, t2);
-    b = _mm256_broadcast_ss(c3);
-    __m256 a30 = _mm256_mul_ps(b, t0), a31 = _mm256_mul_ps(b, t1), a32 = _mm256_mul_ps(b, t2);
-
-    for (int k = 1; k < nz; ++k) {
-        const float* tzk = tz + static_cast<size_t>(k) * 24;
-        t0 = _mm256_load_ps(tzk + 0);
-        t1 = _mm256_load_ps(tzk + 8);
-        t2 = _mm256_load_ps(tzk + 16);
-        b = _mm256_broadcast_ss(c0 + k);
-        a00 = _mm256_fmadd_ps(b, t0, a00); a01 = _mm256_fmadd_ps(b, t1, a01); a02 = _mm256_fmadd_ps(b, t2, a02);
-        b = _mm256_broadcast_ss(c1 + k);
-        a10 = _mm256_fmadd_ps(b, t0, a10); a11 = _mm256_fmadd_ps(b, t1, a11); a12 = _mm256_fmadd_ps(b, t2, a12);
-        b = _mm256_broadcast_ss(c2 + k);
-        a20 = _mm256_fmadd_ps(b, t0, a20); a21 = _mm256_fmadd_ps(b, t1, a21); a22 = _mm256_fmadd_ps(b, t2, a22);
-        b = _mm256_broadcast_ss(c3 + k);
-        a30 = _mm256_fmadd_ps(b, t0, a30); a31 = _mm256_fmadd_ps(b, t1, a31); a32 = _mm256_fmadd_ps(b, t2, a32);
-    }
-
-    __m256 s0 = _mm256_load_ps(acc_i + 0);
-    __m256 s1 = _mm256_load_ps(acc_i + 8);
-    __m256 s2 = _mm256_load_ps(acc_i + 16);
-    s0 = _mm256_fmadd_ps(a00, _mm256_load_ps(ty + 0 * 24 + 0), s0);
-    s1 = _mm256_fmadd_ps(a01, _mm256_load_ps(ty + 0 * 24 + 8), s1);
-    s2 = _mm256_fmadd_ps(a02, _mm256_load_ps(ty + 0 * 24 + 16), s2);
-    s0 = _mm256_fmadd_ps(a10, _mm256_load_ps(ty + 1 * 24 + 0), s0);
-    s1 = _mm256_fmadd_ps(a11, _mm256_load_ps(ty + 1 * 24 + 8), s1);
-    s2 = _mm256_fmadd_ps(a12, _mm256_load_ps(ty + 1 * 24 + 16), s2);
-    s0 = _mm256_fmadd_ps(a20, _mm256_load_ps(ty + 2 * 24 + 0), s0);
-    s1 = _mm256_fmadd_ps(a21, _mm256_load_ps(ty + 2 * 24 + 8), s1);
-    s2 = _mm256_fmadd_ps(a22, _mm256_load_ps(ty + 2 * 24 + 16), s2);
-    s0 = _mm256_fmadd_ps(a30, _mm256_load_ps(ty + 3 * 24 + 0), s0);
-    s1 = _mm256_fmadd_ps(a31, _mm256_load_ps(ty + 3 * 24 + 8), s1);
-    s2 = _mm256_fmadd_ps(a32, _mm256_load_ps(ty + 3 * 24 + 16), s2);
-    _mm256_store_ps(acc_i + 0, s0);
-    _mm256_store_ps(acc_i + 8, s1);
-    _mm256_store_ps(acc_i + 16, s2);
-}
-
-// Variant A: Tile-packed 16-pt blocks with 5-row microkernel (13 YMMs, zero spills, contiguous Tz!)
-NG_TARGET_AVX2
-void eval_dense_avx2_5x16(
-    const float* NG_RESTRICT coeff,
-    int nx, int ny, int nz,
-    const char* pts_bytes, Py_ssize_t s0, Py_ssize_t s1,
-    float* NG_RESTRICT out,
-    Py_ssize_t start, Py_ssize_t end) {
-
-    const Py_ssize_t total = end - start;
-    if (total <= 0) return;
-    if (total <= 3) {
-        eval_dense_avx2_small_n(coeff, nx, ny, nz, pts_bytes, s0, s1, out, start, end);
-        return;
-    }
-
-    // Group K_TILES of 16-pt tiles together so C rows are reused in L1 while all Tz tiles fit in L1.
-    // 1 tile of Tz is nz * 16 * 4 bytes (1.6 KiB at n=25, 6.5 KiB at n=101).
-    int k_tiles = 8;  // 128 pts -> 12.8 KiB Tz at n=25
-    while (k_tiles > 1 && static_cast<size_t>(k_tiles) * nz * 64u > 16384u) {
-        k_tiles >>= 1;
-    }
-    const int b_chunk = k_tiles * 16;
-
-    const size_t tile_tx = static_cast<size_t>(nx) * 16;
-    const size_t tile_ty = static_cast<size_t>(ny) * 16;
-    const size_t tile_tz = static_cast<size_t>(nz) * 16;
-    const size_t scratch_needed =
-        static_cast<size_t>(b_chunk) * 5 +
-        static_cast<size_t>(k_tiles) * (tile_tx + tile_ty + tile_tz);
-    if (!tls_scratch.ensure(scratch_needed)) {
-        eval_dense_scalar_range(coeff, nx, ny, nz, pts_bytes, s0, s1, out, start, end);
-        return;
-    }
-
-    float* cx = tls_scratch.ptr;
-    float* cy = cx + b_chunk;
-    float* cz = cy + b_chunk;
-    float* acc_i = cz + b_chunk;
-    float* acc_out = acc_i + b_chunk;
-    float* tx_all = acc_out + b_chunk;
-    float* ty_all = tx_all + static_cast<size_t>(k_tiles) * tile_tx;
-    float* tz_all = ty_all + static_cast<size_t>(k_tiles) * tile_ty;
-
-    const bool fast_contig = (s1 == static_cast<Py_ssize_t>(sizeof(float))) &&
-                             (s0 == static_cast<Py_ssize_t>(3 * sizeof(float)));
-
-    for (Py_ssize_t p0 = start; p0 < end; p0 += b_chunk) {
-        const int b = static_cast<int>(std::min<Py_ssize_t>(b_chunk, end - p0));
-        const int n_tiles = (b + 15) / 16;
-        const int b_pad = n_tiles * 16;
-
-        if (fast_contig) {
-            const float* pf = reinterpret_cast<const float*>(pts_bytes + p0 * s0);
-            for (int p = 0; p < b; ++p) {
-                cx[p] = pf[3 * p + 0];
-                cy[p] = pf[3 * p + 1];
-                cz[p] = pf[3 * p + 2];
-            }
-        } else {
-            for (int p = 0; p < b; ++p) {
-                cx[p] = read_pt(pts_bytes, s0, s1, p0 + p, 0);
-                cy[p] = read_pt(pts_bytes, s0, s1, p0 + p, 1);
-                cz[p] = read_pt(pts_bytes, s0, s1, p0 + p, 2);
-            }
-        }
-        for (int p = b; p < b_pad; ++p) {
-            cx[p] = 0.0f; cy[p] = 0.0f; cz[p] = 0.0f;
-        }
-
-        // Compute bases packed per 16-point tile (completely contiguous, zero power-of-2 stride!).
-        for (int t = 0; t < n_tiles; ++t) {
-            eval_basis_avx2_tile(cx + t * 16, nx, 16, tx_all + static_cast<size_t>(t) * tile_tx);
-            eval_basis_avx2_tile(cy + t * 16, ny, 16, ty_all + static_cast<size_t>(t) * tile_ty);
-            eval_basis_avx2_tile(cz + t * 16, nz, 16, tz_all + static_cast<size_t>(t) * tile_tz);
-        }
-
-        std::memset(acc_out, 0, static_cast<size_t>(b_pad) * sizeof(float));
-
-        for (int i = 0; i < nx; ++i) {
-            std::memset(acc_i, 0, static_cast<size_t>(b_pad) * sizeof(float));
-            const float* c_i = coeff + static_cast<size_t>(i) * ny * nz;
-
-            int j = 0;
-            for (; j + 4 < ny; j += 5) {
-                const float* c0 = c_i + static_cast<size_t>(j + 0) * nz;
-                const float* c1 = c_i + static_cast<size_t>(j + 1) * nz;
-                const float* c2 = c_i + static_cast<size_t>(j + 2) * nz;
-                const float* c3 = c_i + static_cast<size_t>(j + 3) * nz;
-                const float* c4 = c_i + static_cast<size_t>(j + 4) * nz;
-                for (int t = 0; t < n_tiles; ++t) {
-                    __m256 s0v = _mm256_load_ps(acc_i + t * 16 + 0);
-                    __m256 s1v = _mm256_load_ps(acc_i + t * 16 + 8);
-                    contract_5rows_16pts(
-                        c0, c1, c2, c3, c4, nz,
-                        tz_all + static_cast<size_t>(t) * tile_tz,
-                        ty_all + static_cast<size_t>(t) * tile_ty + static_cast<size_t>(j) * 16,
-                        s0v, s1v);
-                    _mm256_store_ps(acc_i + t * 16 + 0, s0v);
-                    _mm256_store_ps(acc_i + t * 16 + 8, s1v);
-                }
-            }
-            for (; j < ny; ++j) {
-                const float* c0 = c_i + static_cast<size_t>(j) * nz;
-                for (int t = 0; t < n_tiles; ++t) {
-                    const float* tz = tz_all + static_cast<size_t>(t) * tile_tz;
-                    const float* ty = ty_all + static_cast<size_t>(t) * tile_ty + static_cast<size_t>(j) * 16;
-                    __m256 b0 = _mm256_broadcast_ss(c0);
-                    __m256 a0 = _mm256_mul_ps(b0, _mm256_load_ps(tz + 0));
-                    __m256 a1 = _mm256_mul_ps(b0, _mm256_load_ps(tz + 8));
-                    for (int k = 1; k < nz; ++k) {
-                        const float* tzk = tz + static_cast<size_t>(k) * 16;
-                        b0 = _mm256_broadcast_ss(c0 + k);
-                        a0 = _mm256_fmadd_ps(b0, _mm256_load_ps(tzk + 0), a0);
-                        a1 = _mm256_fmadd_ps(b0, _mm256_load_ps(tzk + 8), a1);
-                    }
-                    __m256 s0v = _mm256_fmadd_ps(a0, _mm256_load_ps(ty + 0), _mm256_load_ps(acc_i + t * 16 + 0));
-                    __m256 s1v = _mm256_fmadd_ps(a1, _mm256_load_ps(ty + 8), _mm256_load_ps(acc_i + t * 16 + 8));
-                    _mm256_store_ps(acc_i + t * 16 + 0, s0v);
-                    _mm256_store_ps(acc_i + t * 16 + 8, s1v);
-                }
-            }
-
-            for (int t = 0; t < n_tiles; ++t) {
-                const float* txi = tx_all + static_cast<size_t>(t) * tile_tx + static_cast<size_t>(i) * 16;
-                __m256 o0 = _mm256_fmadd_ps(_mm256_load_ps(acc_i + t * 16 + 0), _mm256_load_ps(txi + 0),
-                                            _mm256_load_ps(acc_out + t * 16 + 0));
-                __m256 o1 = _mm256_fmadd_ps(_mm256_load_ps(acc_i + t * 16 + 8), _mm256_load_ps(txi + 8),
-                                            _mm256_load_ps(acc_out + t * 16 + 8));
-                _mm256_store_ps(acc_out + t * 16 + 0, o0);
-                _mm256_store_ps(acc_out + t * 16 + 8, o1);
-            }
-        }
-
-        std::memcpy(out + p0, acc_out, static_cast<size_t>(b) * sizeof(float));
-    }
-}
-
-// Variant B: Tile-packed 24-pt blocks with 4-row microkernel (7 loads / 12 FMAs = 0.583 loads/FMA).
-// Uses tile-outer when C fits in L2 (nz*ny*nx*4 <= 192 KiB) so Tz/Ty/Tx live permanently in L1!
-NG_TARGET_AVX2
-void eval_dense_avx2_4x24(
-    const float* NG_RESTRICT coeff,
-    int nx, int ny, int nz,
-    const char* pts_bytes, Py_ssize_t s0, Py_ssize_t s1,
-    float* NG_RESTRICT out,
-    Py_ssize_t start, Py_ssize_t end) {
-
-    const Py_ssize_t total = end - start;
-    if (total <= 0) return;
-    if (total <= 3) {
-        eval_dense_avx2_small_n(coeff, nx, ny, nz, pts_bytes, s0, s1, out, start, end);
-        return;
-    }
-
-    int k_tiles = 6;  // 144 pts -> 14.4 KiB Tz at n=25
-    while (k_tiles > 1 && static_cast<size_t>(k_tiles) * nz * 96u > 16384u) {
-        k_tiles >>= 1;
-    }
-    const int b_chunk = k_tiles * 24;
-
-    const size_t tile_tx = static_cast<size_t>(nx) * 24;
-    const size_t tile_ty = static_cast<size_t>(ny) * 24;
-    const size_t tile_tz = static_cast<size_t>(nz) * 24;
-    const size_t scratch_needed =
-        static_cast<size_t>(b_chunk) * 5 +
-        static_cast<size_t>(k_tiles) * (tile_tx + tile_ty + tile_tz);
-    if (!tls_scratch.ensure(scratch_needed)) {
-        eval_dense_scalar_range(coeff, nx, ny, nz, pts_bytes, s0, s1, out, start, end);
-        return;
-    }
-
-    float* cx = tls_scratch.ptr;
-    float* cy = cx + b_chunk;
-    float* cz = cy + b_chunk;
-    float* acc_i = cz + b_chunk;
-    float* acc_out = acc_i + b_chunk;
-    float* tx_all = acc_out + b_chunk;
-    float* ty_all = tx_all + static_cast<size_t>(k_tiles) * tile_tx;
-    float* tz_all = ty_all + static_cast<size_t>(k_tiles) * tile_ty;
-
-    const bool fast_contig = (s1 == static_cast<Py_ssize_t>(sizeof(float))) &&
-                             (s0 == static_cast<Py_ssize_t>(3 * sizeof(float)));
-
-    for (Py_ssize_t p0 = start; p0 < end; p0 += b_chunk) {
-        const int b = static_cast<int>(std::min<Py_ssize_t>(b_chunk, end - p0));
-        const int n_tiles = (b + 23) / 24;
-        const int b_pad = n_tiles * 24;
-
-        if (fast_contig) {
-            const float* pf = reinterpret_cast<const float*>(pts_bytes + p0 * s0);
-            for (int p = 0; p < b; ++p) {
-                cx[p] = pf[3 * p + 0];
-                cy[p] = pf[3 * p + 1];
-                cz[p] = pf[3 * p + 2];
-            }
-        } else {
-            for (int p = 0; p < b; ++p) {
-                cx[p] = read_pt(pts_bytes, s0, s1, p0 + p, 0);
-                cy[p] = read_pt(pts_bytes, s0, s1, p0 + p, 1);
-                cz[p] = read_pt(pts_bytes, s0, s1, p0 + p, 2);
-            }
-        }
-        for (int p = b; p < b_pad; ++p) {
-            cx[p] = 0.0f; cy[p] = 0.0f; cz[p] = 0.0f;
-        }
-
-        for (int t = 0; t < n_tiles; ++t) {
-            eval_basis_avx2_tile(cx + t * 24, nx, 24, tx_all + static_cast<size_t>(t) * tile_tx);
-            eval_basis_avx2_tile(cy + t * 24, ny, 24, ty_all + static_cast<size_t>(t) * tile_ty);
-            eval_basis_avx2_tile(cz + t * 24, nz, 24, tz_all + static_cast<size_t>(t) * tile_tz);
-        }
-
-        std::memset(acc_out, 0, static_cast<size_t>(b_pad) * sizeof(float));
-
-        for (int i = 0; i < nx; ++i) {
-            std::memset(acc_i, 0, static_cast<size_t>(b_pad) * sizeof(float));
-            const float* c_i = coeff + static_cast<size_t>(i) * ny * nz;
-
-            int j = 0;
-            for (; j + 3 < ny; j += 4) {
-                const float* c0 = c_i + static_cast<size_t>(j + 0) * nz;
-                const float* c1 = c_i + static_cast<size_t>(j + 1) * nz;
-                const float* c2 = c_i + static_cast<size_t>(j + 2) * nz;
-                const float* c3 = c_i + static_cast<size_t>(j + 3) * nz;
-                for (int t = 0; t < n_tiles; ++t) {
-                    contract_4rows_24pts(
-                        c0, c1, c2, c3, nz,
-                        tz_all + static_cast<size_t>(t) * tile_tz,
-                        ty_all + static_cast<size_t>(t) * tile_ty + static_cast<size_t>(j) * 24,
-                        acc_i + t * 24);
-                }
-            }
-            for (; j < ny; ++j) {
-                const float* c0 = c_i + static_cast<size_t>(j) * nz;
-                for (int t = 0; t < n_tiles; ++t) {
-                    const float* tz = tz_all + static_cast<size_t>(t) * tile_tz;
-                    const float* ty = ty_all + static_cast<size_t>(t) * tile_ty + static_cast<size_t>(j) * 24;
-                    __m256 b0 = _mm256_broadcast_ss(c0);
-                    __m256 a0 = _mm256_mul_ps(b0, _mm256_load_ps(tz + 0));
-                    __m256 a1 = _mm256_mul_ps(b0, _mm256_load_ps(tz + 8));
-                    __m256 a2 = _mm256_mul_ps(b0, _mm256_load_ps(tz + 16));
-                    for (int k = 1; k < nz; ++k) {
-                        const float* tzk = tz + static_cast<size_t>(k) * 24;
-                        b0 = _mm256_broadcast_ss(c0 + k);
-                        a0 = _mm256_fmadd_ps(b0, _mm256_load_ps(tzk + 0), a0);
-                        a1 = _mm256_fmadd_ps(b0, _mm256_load_ps(tzk + 8), a1);
-                        a2 = _mm256_fmadd_ps(b0, _mm256_load_ps(tzk + 16), a2);
-                    }
-                    _mm256_store_ps(acc_i + t * 24 + 0,  _mm256_fmadd_ps(a0, _mm256_load_ps(ty + 0),  _mm256_load_ps(acc_i + t * 24 + 0)));
-                    _mm256_store_ps(acc_i + t * 24 + 8,  _mm256_fmadd_ps(a1, _mm256_load_ps(ty + 8),  _mm256_load_ps(acc_i + t * 24 + 8)));
-                    _mm256_store_ps(acc_i + t * 24 + 16, _mm256_fmadd_ps(a2, _mm256_load_ps(ty + 16), _mm256_load_ps(acc_i + t * 24 + 16)));
-                }
-            }
-
-            for (int t = 0; t < n_tiles; ++t) {
-                const float* txi = tx_all + static_cast<size_t>(t) * tile_tx + static_cast<size_t>(i) * 24;
-                _mm256_store_ps(acc_out + t * 24 + 0,  _mm256_fmadd_ps(_mm256_load_ps(acc_i + t * 24 + 0),  _mm256_load_ps(txi + 0),  _mm256_load_ps(acc_out + t * 24 + 0)));
-                _mm256_store_ps(acc_out + t * 24 + 8,  _mm256_fmadd_ps(_mm256_load_ps(acc_i + t * 24 + 8),  _mm256_load_ps(txi + 8),  _mm256_load_ps(acc_out + t * 24 + 8)));
-                _mm256_store_ps(acc_out + t * 24 + 16, _mm256_fmadd_ps(_mm256_load_ps(acc_i + t * 24 + 16), _mm256_load_ps(txi + 16), _mm256_load_ps(acc_out + t * 24 + 16)));
-            }
-        }
-
-        std::memcpy(out + p0, acc_out, static_cast<size_t>(b) * sizeof(float));
-    }
-}
-
-// Variant C: Tile-outer 16-pt blocks (single 16-pt tile at a time, acc_i & acc_out stay in registers!)
-NG_TARGET_AVX2
-void eval_dense_avx2_5x16_tileouter(
-    const float* NG_RESTRICT coeff,
-    int nx, int ny, int nz,
-    const char* pts_bytes, Py_ssize_t s0, Py_ssize_t s1,
-    float* NG_RESTRICT out,
-    Py_ssize_t start, Py_ssize_t end) {
-
-    const Py_ssize_t total = end - start;
-    if (total <= 0) return;
-    if (total <= 3) {
-        eval_dense_avx2_small_n(coeff, nx, ny, nz, pts_bytes, s0, s1, out, start, end);
-        return;
-    }
-
-    const size_t scratch_needed = 48 + static_cast<size_t>(nx + ny + nz) * 16;
-    if (!tls_scratch.ensure(scratch_needed)) {
-        eval_dense_scalar_range(coeff, nx, ny, nz, pts_bytes, s0, s1, out, start, end);
-        return;
-    }
-
-    float* cx = tls_scratch.ptr;
-    float* cy = cx + 16;
-    float* cz = cy + 16;
-    float* tx = cz + 16;
-    float* ty = tx + static_cast<size_t>(nx) * 16;
-    float* tz = ty + static_cast<size_t>(ny) * 16;
-
-    const bool fast_contig = (s1 == static_cast<Py_ssize_t>(sizeof(float))) &&
-                             (s0 == static_cast<Py_ssize_t>(3 * sizeof(float)));
-
-    alignas(32) float out_tmp[16];
-
-    for (Py_ssize_t p0 = start; p0 < end; p0 += 16) {
-        const int b = static_cast<int>(std::min<Py_ssize_t>(16, end - p0));
-        if (fast_contig) {
-            const float* pf = reinterpret_cast<const float*>(pts_bytes + p0 * s0);
-            for (int p = 0; p < b; ++p) {
-                cx[p] = pf[3 * p + 0];
-                cy[p] = pf[3 * p + 1];
-                cz[p] = pf[3 * p + 2];
-            }
-        } else {
-            for (int p = 0; p < b; ++p) {
-                cx[p] = read_pt(pts_bytes, s0, s1, p0 + p, 0);
-                cy[p] = read_pt(pts_bytes, s0, s1, p0 + p, 1);
-                cz[p] = read_pt(pts_bytes, s0, s1, p0 + p, 2);
-            }
-        }
-        for (int p = b; p < 16; ++p) {
-            cx[p] = 0.0f; cy[p] = 0.0f; cz[p] = 0.0f;
-        }
-
-        eval_basis_avx2_tile(cx, nx, 16, tx);
-        eval_basis_avx2_tile(cy, ny, 16, ty);
-        eval_basis_avx2_tile(cz, nz, 16, tz);
-
-        __m256 o0 = _mm256_setzero_ps();
-        __m256 o1 = _mm256_setzero_ps();
-
-        for (int i = 0; i < nx; ++i) {
-            __m256 s0v = _mm256_setzero_ps();
-            __m256 s1v = _mm256_setzero_ps();
-            const float* c_i = coeff + static_cast<size_t>(i) * ny * nz;
-
-            int j = 0;
-            for (; j + 4 < ny; j += 5) {
-                contract_5rows_16pts(
-                    c_i + static_cast<size_t>(j + 0) * nz,
-                    c_i + static_cast<size_t>(j + 1) * nz,
-                    c_i + static_cast<size_t>(j + 2) * nz,
-                    c_i + static_cast<size_t>(j + 3) * nz,
-                    c_i + static_cast<size_t>(j + 4) * nz,
-                    nz, tz, ty + static_cast<size_t>(j) * 16,
-                    s0v, s1v);
-            }
-            for (; j < ny; ++j) {
-                const float* c0 = c_i + static_cast<size_t>(j) * nz;
-                __m256 b0 = _mm256_broadcast_ss(c0);
-                __m256 a0 = _mm256_mul_ps(b0, _mm256_load_ps(tz + 0));
-                __m256 a1 = _mm256_mul_ps(b0, _mm256_load_ps(tz + 8));
-                for (int k = 1; k < nz; ++k) {
-                    const float* tzk = tz + static_cast<size_t>(k) * 16;
-                    b0 = _mm256_broadcast_ss(c0 + k);
-                    a0 = _mm256_fmadd_ps(b0, _mm256_load_ps(tzk + 0), a0);
-                    a1 = _mm256_fmadd_ps(b0, _mm256_load_ps(tzk + 8), a1);
-                }
-                const float* tyj = ty + static_cast<size_t>(j) * 16;
-                s0v = _mm256_fmadd_ps(a0, _mm256_load_ps(tyj + 0), s0v);
-                s1v = _mm256_fmadd_ps(a1, _mm256_load_ps(tyj + 8), s1v);
-            }
-
-            const float* txi = tx + static_cast<size_t>(i) * 16;
-            o0 = _mm256_fmadd_ps(s0v, _mm256_load_ps(txi + 0), o0);
-            o1 = _mm256_fmadd_ps(s1v, _mm256_load_ps(txi + 8), o1);
-        }
-
-        _mm256_store_ps(out_tmp + 0, o0);
-        _mm256_store_ps(out_tmp + 8, o1);
-        std::memcpy(out + p0, out_tmp, static_cast<size_t>(b) * sizeof(float));
-    }
-}
-
-#endif  // NG_X86
-
-void eval_dense_dispatch(
-    const float* coeff, int nx, int ny, int nz,
-    const char* pts_bytes, Py_ssize_t s0, Py_ssize_t s1,
-    float* out, Py_ssize_t n_pts,
-    int force_scalar, int num_threads, int variant) {
-
-    if (n_pts <= 0) return;
-    const bool use_avx2 = (!force_scalar) && kHasAvx2Fma;
-
-    auto run_range = [=](Py_ssize_t a, Py_ssize_t b) {
-#if NG_X86
-        if (use_avx2) {
-            if (variant == 1) {
-                eval_dense_avx2_4x24(coeff, nx, ny, nz, pts_bytes, s0, s1, out, a, b);
-            } else if (variant == 2) {
-                eval_dense_avx2_5x16_tileouter(coeff, nx, ny, nz, pts_bytes, s0, s1, out, a, b);
-            } else {
-                eval_dense_avx2_5x16(coeff, nx, ny, nz, pts_bytes, s0, s1, out, a, b);
-            }
-            return;
-        }
-#endif
-        eval_dense_scalar_range(coeff, nx, ny, nz, pts_bytes, s0, s1, out, a, b);
-    };
-
-    if (num_threads <= 1 || n_pts < 256) {
-        run_range(0, n_pts);
-        return;
-    }
-
-    const int n_workers = static_cast<int>(std::min<Py_ssize_t>(num_threads, (n_pts + 31) / 32));
-    if (n_workers <= 1) {
-        run_range(0, n_pts);
-        return;
-    }
-
-    const Py_ssize_t chunk = ((n_pts + n_workers - 1) / n_workers + 31) & ~Py_ssize_t(31);
-    std::vector<std::thread> workers;
-    workers.reserve(static_cast<size_t>(n_workers - 1));
-    Py_ssize_t cur = 0;
-    for (int w = 0; w < n_workers - 1 && cur < n_pts; ++w) {
-        Py_ssize_t nxt = std::min(cur + chunk, n_pts);
-        workers.emplace_back(run_range, cur, nxt);
-        cur = nxt;
-    }
-    if (cur < n_pts) {
-        run_range(cur, n_pts);
-    }
-    for (auto& th : workers) {
-        th.join();
-    }
-}
-
-bool is_float32_format(const char* fmt) {
-    return fmt != nullptr && (std::strcmp(fmt, "f") == 0 || std::strcmp(fmt, "<f") == 0 || std::strcmp(fmt, "=f") == 0);
-}
-
-PyObject* py_evaluate(PyObject* /*self*/, PyObject* args, PyObject* kwargs) {
-    static const char* kwlist[] = {"coeff", "points", "out", "force_scalar", "num_threads", "variant", nullptr};
-    PyObject* coeff_obj = nullptr;
-    PyObject* points_obj = nullptr;
-    PyObject* out_obj = nullptr;
-    int force_scalar = 0;
-    int num_threads = 1;
-    int variant = 0;
-
-    if (!PyArg_ParseTupleAndKeywords(
-            args, kwargs, "OOO|pii", const_cast<char**>(kwlist),
-            &coeff_obj, &points_obj, &out_obj, &force_scalar, &num_threads, &variant)) {
+PyObject* py_evaluate(PyObject*, PyObject* args, PyObject* kwargs) {
+    static const char* names[] = {"coeff", "points", "out", "gradient", "force_scalar", "num_threads", nullptr};
+    PyObject *coeff, *points, *out, *gradient = Py_None;
+    int scalar = 0, threads = 1;
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OOO|Opi", const_cast<char**>(names), &coeff, &points,
+                                     &out, &gradient, &scalar, &threads))
         return nullptr;
-    }
-    if (num_threads < 1) {
-        PyErr_SetString(PyExc_ValueError, "num_threads must be >= 1");
-        return nullptr;
-    }
-
-    Py_buffer cbuf{}, pbuf{}, obuf{};
-    if (PyObject_GetBuffer(coeff_obj, &cbuf, PyBUF_C_CONTIGUOUS | PyBUF_FORMAT) != 0) {
-        return nullptr;
-    }
-    if (PyObject_GetBuffer(points_obj, &pbuf, PyBUF_STRIDES | PyBUF_FORMAT) != 0) {
-        PyBuffer_Release(&cbuf);
-        return nullptr;
-    }
-    if (PyObject_GetBuffer(out_obj, &obuf, PyBUF_C_CONTIGUOUS | PyBUF_WRITABLE | PyBUF_FORMAT) != 0) {
-        PyBuffer_Release(&pbuf);
-        PyBuffer_Release(&cbuf);
-        return nullptr;
-    }
-
-    auto release_all = [&]() {
-        PyBuffer_Release(&obuf);
-        PyBuffer_Release(&pbuf);
-        PyBuffer_Release(&cbuf);
-    };
-
-    if (!is_float32_format(cbuf.format) || !is_float32_format(pbuf.format) || !is_float32_format(obuf.format)) {
-        release_all();
-        PyErr_SetString(PyExc_TypeError, "coeff, points, and out must be float32 buffers");
-        return nullptr;
-    }
-    if (cbuf.ndim != 3 || cbuf.shape[0] < 1 || cbuf.shape[1] < 1 || cbuf.shape[2] < 1) {
-        release_all();
-        PyErr_SetString(PyExc_ValueError, "coeff must be a non-empty 3D C-contiguous float32 array");
-        return nullptr;
-    }
-    if (pbuf.ndim != 2 || pbuf.shape[1] != 3) {
-        release_all();
-        PyErr_SetString(PyExc_ValueError, "points must have shape (N, 3)");
-        return nullptr;
-    }
-    if (obuf.ndim != 1 || obuf.shape[0] != pbuf.shape[0]) {
-        release_all();
-        PyErr_SetString(PyExc_ValueError, "out must be a 1D C-contiguous float32 array of length N");
-        return nullptr;
-    }
-
-    const int nx = static_cast<int>(cbuf.shape[0]);
-    const int ny = static_cast<int>(cbuf.shape[1]);
-    const int nz = static_cast<int>(cbuf.shape[2]);
-    const Py_ssize_t n_pts = pbuf.shape[0];
-    const float* coeff_ptr = static_cast<const float*>(cbuf.buf);
-    const char* pts_bytes = static_cast<const char*>(pbuf.buf);
-    const Py_ssize_t s0 = pbuf.strides[0];
-    const Py_ssize_t s1 = pbuf.strides[1];
-    float* out_ptr = static_cast<float*>(obuf.buf);
-
+    View view;
+    Coeff c{};
+    Query q;
+    if (!open_coeff(view, coeff, c) || !q.open(points, out, gradient)) return nullptr;
+    bool ok = false;
     Py_BEGIN_ALLOW_THREADS
-    eval_dense_dispatch(coeff_ptr, nx, ny, nz, pts_bytes, s0, s1, out_ptr, n_pts, force_scalar, num_threads, variant);
+    ok = parallel(q.count, threads, [&](Py_ssize_t a, Py_ssize_t b) {
+        dense_range(c, q.pts, q.out, q.grad, a, b, kHasAvx2 && !scalar);
+    });
     Py_END_ALLOW_THREADS
-
-    release_all();
+    if (!ok) return PyErr_NoMemory();
     Py_RETURN_NONE;
 }
 
-PyObject* py_info(PyObject* /*self*/, PyObject* /*args*/) {
-    PyObject* dict = PyDict_New();
-    if (!dict) return nullptr;
-    PyDict_SetItemString(dict, "avx2_fma", PyBool_FromLong(kHasAvx2Fma ? 1 : 0));
-    PyDict_SetItemString(dict, "x86", PyBool_FromLong(NG_X86));
-    PyObject* comp = PyUnicode_FromString(compiler_info());
-    PyDict_SetItemString(dict, "compiler", comp);
-    Py_DECREF(comp);
-    return dict;
+PyObject* py_info(PyObject*, PyObject*) {
+    return Py_BuildValue("{s:O,s:O,s:s}", "avx2_fma", kHasAvx2 ? Py_True : Py_False, "x86_64",
+                         NG_X64 ? Py_True : Py_False, "compiler", kCompiler);
 }
 
 PyMethodDef kMethods[] = {
-    {"evaluate", reinterpret_cast<PyCFunction>(py_evaluate), METH_VARARGS | METH_KEYWORDS,
-     "Evaluate 3D Chebyshev tensor on (N, 3) float32 points into (N,) float32 out buffer."},
-    {"info", py_info, METH_NOARGS, "Return compiler and runtime SIMD capability information."},
+    {"evaluate", reinterpret_cast<PyCFunction>(reinterpret_cast<void (*)()>(py_evaluate)),
+     METH_VARARGS | METH_KEYWORDS, "Evaluate values, and gradients if given, into caller-owned arrays."},
+    {"info", py_info, METH_NOARGS, "Compiler and instruction-set information."},
     {nullptr, nullptr, 0, nullptr},
 };
 
-PyModuleDef kModule = {
-    PyModuleDef_HEAD_INIT,
-    "_chebyshev",
-    "Optional C++ AVX2/FMA Chebyshev evaluator with scalar fallback.",
-    -1,
-    kMethods,
-};
+PyModuleDef kModule = {PyModuleDef_HEAD_INIT, "_chebyshev", "Tensor-product Chebyshev kernels.", -1,
+                       kMethods, nullptr, nullptr, nullptr, nullptr};
 
 }  // namespace
 
-PyMODINIT_FUNC PyInit__chebyshev(void) {
-    return PyModule_Create(&kModule);
-}
+PyMODINIT_FUNC PyInit__chebyshev(void) { return PyModule_Create(&kModule); }
