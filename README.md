@@ -40,6 +40,17 @@ The gain is a gain per stored byte, and it is paid for with labels and fitting t
 
 A test on unseen shapes is registered in [the protocol](results/survival/PROTOCOL.md) and has not been run yet.
 
+## Grid compressors and real scans
+
+Two checks outside the synthetic polynomial baselines (details and commands in [real-data.md](docs/real-data.md)):
+
+- **Off-the-shelf 3D grid compressors at 64 KiB**: ZFP (`zfpy`), SZ3 (`pysz`) and 3D block DCT (`zstd`/`zlib`) were compared on 60 development shapes (8 benchmark + 4 thin families, seeds 1000–1004), giving each grid codec its best grid size (`17` to `257`), mode, tolerance and trilinear/tricubic interpolation per shape by RMS error. Across all 60 shapes, geometric mean RMS / near-surface RMS is `6.19e-4 / 1.75e-3` (global Chebyshev), `3.96e-4 / 7.01e-4` (ZFP), `1.19e-4 / 2.57e-4` (3D DCT+zstd), `5.87e-5 / 1.21e-4` (SZ3), and `2.61e-5 / 2.73e-5` (adaptive). Oracle-tuned SZ3 beats the adaptive format on full-volume RMS on 8 of 12 families and on both RMS and near-surface RMS on wide thin sheets (`gap_plates`, `wall_sphere`, `shell`), while adaptive wins by 6x to 2,170x on smooth/implicit fields, by 2x to 4x on near-surface RMS for localized shapes, and by ~12x on 50k-point query time (1.4 ms vs 17.4 ms trilinear).
+- **Real 3D scans**: On the Stanford Bunny, Armadillo and Dragon (Stanford Computer Graphics Laboratory, scaled into `[-0.9, 0.9]^3`, exact 257³ SDF reference verified on 10,000 random points) at 16, 64 and 256 KiB, adaptive beats global Chebyshev, trilinear grids and oracle-tuned SZ3 on near-surface RMS and two-sided mean and 95% surface distance in all 9 cases, while SZ3 stays 1.5x to 1.9x lower on full-volume RMS and faster to encode.
+
+![Stanford Armadillo at 64 KiB, sphere traced offline from the four fields: reference 257³ exact SDF, global Chebyshev, SZ3, and adaptive Chebyshev.](docs/images/real-scan.png)
+
+Faint octree leaf-face seams are visible on the adaptive render because each leaf stores an independent polynomial.
+
 ## Query speed
 
 One thread, float32, 25³ coefficients, median of 25 interleaved runs with a warm cache:
@@ -100,11 +111,19 @@ c++ -std=c++17 -O2 cpp/sample.cpp -o sample
 ./sample shape.ngac slice.pgm    # shape.ngac: the bytes returned by adaptive_chebyshev.compress
 ```
 
+Pack and unpack a triangle mesh:
+
+```bash
+python -m neural_geometry.pack mesh.ply out.ngf --bytes 65536
+python -m neural_geometry.unpack out.ngf mesh.obj --resolution 257
+```
+
 Draw the figure above with `python -m scripts.plot_thin_gap gap.png`, and run the tests with `pytest`.
 
 ## More
 
 - [The adaptive format, byte by byte](docs/adaptive-format.md)
+- [Off-the-shelf grid compressors and real scans](docs/real-data.md): ZFP, SZ3, 3D DCT and Stanford Bunny, Armadillo and Dragon results
 - [Running the experiments](docs/experiments.md): comparisons, convergence sweeps, the procedural benchmark and budgeted search
 - [Chebyshev block table](docs/chebyshev-table.md): how the fast point queries work, what helped and what did not
 - [Compact SIREN decoder](docs/compact-siren.md): row-wise int16 weights, 47% smaller than float32, with an [offline mesh viewer](docs/compact-siren.md#interactive-offline-demo--v4-results)
