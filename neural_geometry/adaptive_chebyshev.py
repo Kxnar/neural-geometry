@@ -21,6 +21,11 @@ from functools import lru_cache
 import numpy as np
 import torch
 
+try:
+    from . import _adaptive as _native
+except ImportError:
+    _native = None
+
 MAGIC = 0xAC
 PRECISION = 14
 MASS = 1 << PRECISION
@@ -34,7 +39,7 @@ ROOT_ACTIVITY = 1 << 20
 TOP = 4  # levels skipped by a dense table at query time
 CHUNK = 8192  # points per query block, to stay in cache
 FINE = 8  # a node's step is divided by 2**fine, 0 <= fine < FINE
-FINEST = 2.0**-23  # root steps below float32 label rounding would store noise
+FINEST = 2.0**-27  # root steps below float32 label rounding would store noise
 
 
 @dataclass(frozen=True)
@@ -51,6 +56,8 @@ class Settings:
     border: float = 0.1  # share of the error weight on corners, edges and faces
     min_depth: int = 2  # always look this deep: coarse samples can alias
     max_depth: int = 8
+    audits: int = 3  # rounds of sign checks near the decoded surface
+    spacing: float = 0.01  # of the points used for that
     max_labels: int = 0  # stop splitting when this many are spent; 0 for no limit
     patience: float = 200.0  # bits an error must be worth before a split is tried
 
@@ -166,7 +173,7 @@ class Decoder:
         if len(data) < 4 * lanes or (len(data) - 4 * lanes) % 2:
             raise ValueError("truncated symbol stream")
         self.state = np.frombuffer(data, "<u4", lanes).astype(np.uint64)
-        self.words = np.frombuffer(data, "<u2", offset=4 * lanes).astype(np.uint64)
+        self.words = np.frombuffer(data, "<u2", offset=4 * lanes)
         self.lanes, self.at = lanes, 0
         self.escapes, self.escape_at = escapes, 0
         used = len(freq)
@@ -180,6 +187,12 @@ class Decoder:
     def __call__(self, context):
         """Decode one value per context entry."""
         out = np.empty(len(context), np.int64)
+        if _native is not None:
+            tables = (self.symbol, self.freq, self.start)
+            self.at = _native.symbols(self.state, self.words, self.at, context, *tables, out)
+            if self.at < 0:
+                raise ValueError("truncated symbol stream")
+            return self._values(out)
         for at in range(0, len(context), self.lanes):
             c = context[at : at + self.lanes]
             x = self.state[: len(c)]
@@ -188,13 +201,17 @@ class Decoder:
             x = self.freq[c, s] * (x >> np.uint64(PRECISION)) + slot - self.start[c, s]
             low = np.flatnonzero(x < 1 << 16)
             if len(low):
-                fresh = self.words[self.at : self.at + len(low)]
+                fresh = self.words[self.at : self.at + len(low)].astype(np.uint64)
                 if len(fresh) < len(low):
                     raise ValueError("truncated symbol stream")
                 x[low] = x[low] << np.uint64(16) | fresh
                 self.at += len(low)
             self.state[: len(c)] = x
             out[at : at + self.lanes] = s
+        return self._values(out)
+
+    def _values(self, out):
+        """Symbols to signed values, reading escapes in order."""
         out -= LIMIT
         for i in np.flatnonzero(np.abs(out) == LIMIT):
             out[i] += np.sign(out[i]) * self._varint()
@@ -425,6 +442,7 @@ class Tree:
                     "weight": np.empty((0, len(self.points)), np.float32),
                     "child": np.empty(0, np.int64),
                     "fine": np.empty(0, np.int64),
+                    "force": np.empty(0, bool),
                 }
             )
         store = self.levels[level]
@@ -440,6 +458,7 @@ class Tree:
             "exact": value.astype(float) @ self.project,
             "weight": (weight * self.mass).astype(np.float32),
             "child": np.full(len(cells), -1),
+            "force": np.zeros(len(cells), bool),
             "fine": np.clip(fine, 0, FINE - 1),
         }
         first = len(store["cells"])
@@ -475,7 +494,7 @@ def initial_costs(degree):
 
 
 def trial(tree, multiplier, bits, crowd):
-    """Best levels and step for one multiplier given symbol costs.
+    """Best levels, step, weighted squared error and tree nodes for one multiplier.
 
     Returns None as soon as more than crowd nodes of one level want to split.
     """
@@ -502,7 +521,7 @@ def trial(tree, multiplier, bits, crowd):
         if passes:
             # The children's labels also show what their parents miss.
             seen = distortion_of(predicted, label, weight).reshape(-1, 8).sum(1)
-            passes[-1][2][passes[-1][-1]] += seen / multiplier
+            passes[-1][2][passes[-1][5]] = seen
         context, own = contexts_of(values, rescaled(above, inherited, fine), s.degree)
         rate = bits[context, np.clip(values, -LIMIT, LIMIT) + LIMIT].sum(1)
         rate += bits[fine_context(s.degree, inherited), fine + LIMIT]
@@ -511,7 +530,8 @@ def trial(tree, multiplier, bits, crowd):
             grow = np.zeros(len(index), bool)
         else:
             # Eight children cost at least a few bits, so small errors stay.
-            grow = distortion > multiplier * s.patience
+            forced = store["force"][index]
+            grow = (distortion > multiplier * s.patience) | forced
             if depth < s.min_depth:
                 grow[:] = True
             if grow.sum() > crowd:
@@ -520,8 +540,8 @@ def trial(tree, multiplier, bits, crowd):
                 afford = tree.affordable()
                 new = np.flatnonzero(grow & (store["child"][index] < 0))
                 grow[new[np.argsort(-distortion[new], kind="stable")[afford:]]] = False
-        known = np.where(grow, 0, distortion) / multiplier  # grown nodes: see above
-        passes.append([values, fine, known + flag[:, 0], rate, flag[:, 1], grow])
+        known = np.where(grow, 0, distortion)  # grown nodes: see above
+        passes.append([values, fine, known, rate, flag, grow, index])
         if not grow.any():
             break
         first = tree.children(depth, index[grow])
@@ -529,22 +549,26 @@ def trial(tree, multiplier, bits, crowd):
         predicted = np.einsum("ni,kij->nkj", built[grow], restrict).reshape(-1, built.shape[1])
         above, inherited = np.repeat(own[grow], 8), np.repeat(fine[grow], 8)
     splits, best = [], None
-    for _, _, leaf, rate, flag, grow in reversed(passes):
+    for depth, (_, _, known, rate, flag, grow, index) in reversed([*enumerate(passes)]):
+        leaf = known / multiplier + flag[:, 0]
+        leaf[tree.levels[depth]["force"][index] & grow] = np.inf
         total, split = leaf.copy(), np.zeros(len(leaf), bool)
         if best is not None:
-            divided = best.reshape(-1, 8).sum(1) + flag[grow]
+            divided = best.reshape(-1, 8).sum(1) + flag[grow, 1]
             split[grow] = divided < leaf[grow]
             total[split] = divided[split[grow]]
         best = total + rate
         splits.append(split)
-    levels, keep = [], np.ones(1, bool)
-    for (values, fine, _, _, _, grow), split in zip(passes, reversed(splits)):
+    levels, keep, error, nodes = [], np.ones(1, bool), 0.0, []
+    for (values, fine, known, _, _, grow, index), split in zip(passes, reversed(splits)):
         split = split & keep
         levels.append((values[keep], split[keep], fine[keep]))
+        error += known[keep & ~split].sum()
+        nodes.append(index[keep])
         if not split.any():
             break
         keep = np.repeat(split[grow], 8)
-    return levels, step
+    return levels, step, error, nodes
 
 
 def recost(levels, degree):
@@ -564,18 +588,27 @@ def recost(levels, degree):
     return bit_costs(freq), size + 3 * count.any(1).sum() + HEADER.size + 154
 
 
-def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
+@dataclass
+class Found:
+    blob: bytes
+    error: float
+    nodes: list  # per level, tree index of every coded node
+    log: float  # logarithm of the multiplier
+    bits: np.ndarray  # symbol costs
+
+
+def search(tree, available, rounds=16, close=0.997, start=None):
     """Largest encoding found that fits in available bytes, or None.
 
     Size falls roughly as a power of the multiplier, so the search extrapolates
     in log-log until it brackets the budget and then interpolates, halving the
     bracket whenever interpolation keeps hitting the same side.
     """
-    tree = Tree(labels, settings)
-    bits = initial_costs(settings.degree)
+    settings = tree.s
+    bits = start.bits if start else initial_costs(settings.degree)
     best, low, high = None, None, None  # low: too large, high: fits
     goal, side = np.log((1 + close) / 2 * available), 0
-    log, bottom = np.log(1e-2 / available), 2 * np.log(FINEST / settings.step)
+    log, bottom = start.log if start else np.log(1e-2 / available), 2 * np.log(FINEST / settings.step)
     crowd = max(64, available // 25)  # an encoded node takes about 20 bytes
     for _ in range(rounds):
         for _ in range(2):
@@ -583,14 +616,14 @@ def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
             if found is None:
                 size = 4 * available
                 break
-            levels, step = found
+            levels, step, error, nodes = found
             bits, size = recost(levels, settings.degree)
-        if size < 1.1 * available and (best is None or size > 0.98 * len(best)) or log <= bottom:
+        if size < 1.1 * available and (best is None or size > 0.98 * len(best.blob)) or log <= bottom:
             blob = encode(levels, settings.degree, step, settings.growth)
             held = sum(values.size for values, _, _ in levels)
             size = 4 * available if crowded(held, len(blob)) else len(blob)
-            if size <= available and (best is None or size > len(best)):
-                best = blob
+            if size <= available and (best is None or size > len(best.blob)):
+                best = Found(blob, error, nodes, log, bits)
         fits = size <= available
         if fits and (size >= close * available or log <= bottom):
             break
@@ -612,6 +645,86 @@ def compress(labels, available, settings=Settings(), rounds=16, close=0.997):
                 share = np.clip((goal - high[1]) / (low[1] - high[1]), 0.05, 0.95)
             log = high[0] + share * (low[0] - high[0])
     return best
+
+
+def audit(labels, blob, s):
+    """Leaves with a wrong sign near the decoded surface, and the number of misses.
+
+    A gap that clips a small part of a large leaf can fall between all labels of
+    that leaf. Where the decoded field closes such a gap it is close to zero, so
+    it is sampled densely, which needs no labels, and only points with small
+    values are labelled. Nothing here depends on the kind of shape.
+    """
+    field = AdaptiveField(blob)
+    leaves = np.flatnonzero(field.link < 0)
+    wrong = np.zeros(len(field.link), np.int64)
+    rng = np.random.default_rng(0)
+    for depth in np.unique(field.depth[leaves]):
+        chosen = leaves[field.depth[leaves] == depth]
+        side = 2.0 ** (1 - int(depth))
+        n = int(np.clip(np.ceil(side / s.spacing), 2, 32))
+        lattice = cube(np.arange(n))
+        for part in np.array_split(chosen, max(1, len(chosen) * n**3 // 200_000)):
+            shift = rng.random((len(part), len(lattice), 3))
+            p = (field.cell[part][:, None] + (lattice + shift) / n) * side - 1
+            p = torch.from_numpy(p.reshape(-1, 3).astype(np.float32))
+            value = field(p)[:, 0]
+            near = torch.nonzero(value.abs() < 1.5 * s.spacing)[:, 0]
+            if len(near):
+                truth = labels(p[near])[:, 0]
+                miss = ((truth < 0) != (value[near] < 0)) & (truth.abs() > s.spacing / 10)
+                owner = part[near.numpy()[miss.numpy()] // len(lattice)]
+                np.add.at(wrong, owner, 1)
+    return wrong
+
+
+def repair(tree, found, available):
+    """Split leaves that fail the audit while that reduces the number of misses.
+
+    Many failing leaves mean that the budget is too small for the feature, which
+    further splits cannot change, so those fields are left alone.
+    """
+    s = tree.s
+    wrong = audit(tree.labels, found.blob, s)
+    for _ in range(s.audits):
+        if not 0 < (wrong > 0).sum() <= max(8, len(wrong) // 20):
+            break
+        ends = np.cumsum([len(n) for n in found.nodes])[:-1]
+        for store, nodes, w in zip(tree.levels[: s.max_depth], found.nodes, np.split(wrong, ends)):
+            store["force"][nodes[w > 0]] = True
+        fresh = search(tree, available, 8, 0.99, found)
+        if fresh is None:
+            break
+        after = audit(tree.labels, fresh.blob, s)
+        if after.sum() >= wrong.sum():
+            break
+        found, wrong = fresh, after
+    return found
+
+
+KINKED = Settings()
+SMOOTH = Settings(degree=8, samples=10)
+
+
+def compress(labels, available, settings=None):
+    """Encode the field behind labels in at most available bytes, or return None.
+
+    Distances have kinks, where low degrees win. Smooth fields want a higher
+    degree. Unless settings are given, both are tried on a small part of the budget
+    and the one with the smaller error at its labels gets the full budget.
+    """
+    tree = Tree(labels, settings or KINKED)
+    probe = min(available // 8, 8192)
+    if settings is None and probe >= 1000:
+        smooth = Tree(labels, SMOOTH)
+        first, second = (search(t, probe, 8, 0.9) for t in (tree, smooth))
+        if first and second and second.error < first.error:
+            tree = smooth
+        del smooth
+    found = search(tree, available)
+    if found and tree.s.audits and not tree.s.max_labels:
+        found = repair(tree, found, available)
+    return found and found.blob
 
 
 # Decoded field
@@ -651,6 +764,16 @@ class AdaptiveField:
         axis = np.arange(2**TOP)
         fine = cube(axis) << (MAX_DEPTH - TOP)
         self.top = self._descend(np.zeros(len(fine), np.int64), fine, 0, TOP).astype(np.int32)
+        self.rows, self.simd = None, True
+        if _native is not None:
+            # Per node: center, inverse half side, coefficients in nested order.
+            _native.check(self.link, self.top)
+            width = 4 + len(self.columns)
+            self.rows = np.zeros((len(self.link), -(-width // 8) * 8), np.float32)
+            scale = 2.0 ** self.depth[:, None]
+            self.rows[:, :3] = (2 * self.cell + 1) / scale - 1
+            self.rows[:, 3:4] = scale
+            self.rows[:, 4:width] = self.coeff[:, self.order]
 
     @property
     def coeff(self):
@@ -663,8 +786,9 @@ class AdaptiveField:
 
     @property
     def resident_bytes(self):
-        arrays = (self.columns, self.link, self.depth, self.cell, self.top)
-        return sum(a.nbytes for a in arrays)
+        """Everything this object holds, both layouts of the coefficients included."""
+        arrays = (self.columns, self.link, self.depth, self.cell, self.top, self.rows)
+        return sum(a.nbytes for a in arrays if a is not None)
 
     def _descend(self, index, fine, start, stop):
         """Follow the bits of integer coordinates from level start to stop or a leaf."""
@@ -702,6 +826,11 @@ class AdaptiveField:
 
     def __call__(self, x):
         out = np.empty(len(x), np.float32)
+        if self.rows is not None and x.dtype == torch.float32:
+            points = np.ascontiguousarray(x.numpy())
+            tree = (self.rows, self.link, self.top, self.degree, TOP, MAX_DEPTH)
+            _native.evaluate(*tree, points, out, self.simd)
+            return torch.from_numpy(out)[:, None]
         points = x.numpy().astype(np.float64)
         for at in range(0, len(x), CHUNK):
             unit = (points[at : at + CHUNK] + 1) / 2
@@ -741,10 +870,14 @@ class AdaptiveBounds:
 
     def __init__(self, field):
         self.field = field
-        # Float32 roundings per term: at most 3 k^2 from the local coordinates and the
-        # recurrence for T_k, whose degrees sum to at most d, and 4 d + 4 from the sums.
-        d = field.degree
-        self.margin = 2.0**-24 * (3 * d * d + 4 * d + 4) * np.abs(field.coeff).sum(1, dtype=float)
+        # Rounding of the float32 evaluation, in units u = 2**-24 per coefficient.
+        # Rounding t moves T_k(t) by at most k^2 u, since |T_k'| <= k^2. Each step of
+        # the recurrence adds at most 3 u, amplified by at most the steps left, so
+        # 1.5 k (k + 1) u in all. The nested sums round at most 3 (degree + 2) times.
+        # Twice the total covers the products of these small terms.
+        e = exponents(field.degree)
+        units = 2.5 * (e**2).sum(1) + 1.5 * e.sum(1) + 3 * (field.degree + 2)
+        self.margin = np.abs(field.coeff).astype(float) @ (2 * units * 2.0**-24)
 
     def _rescale(self, middle, reach):
         """M[k, l]: T_k(middle + reach t) = sum of M[k, l] T_l(t), for arrays."""

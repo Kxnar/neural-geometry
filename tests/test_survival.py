@@ -188,3 +188,27 @@ def test_sampled_verdict_notices_a_missing_part():
     # Everything outside: nothing joins the balls, but there are no balls either.
     empty = sv.sampled_verdict(lambda p: torch.full((len(p), 1), 0.1), g, 48)
     assert empty["estimate"] == "lost" and empty["sampled_level"] > 0
+
+
+def test_memory_shortage_is_retried_and_never_recorded(monkeypatch):
+    g = tf.thin_case(1000, "gap_balls", 0, 0.1)
+    config = {"points": 256, "steps": 1, "batch": 8, "max_cells": 40_000}
+    job = (g, "trilinear", 4096, 0, config, "digest")
+    failures = [MemoryError(), RuntimeError("not enough memory: you tried to allocate 8 bytes")]
+    real = sv.fit
+
+    def short(*args):
+        if failures:
+            raise failures.pop()
+        return real(*args)
+
+    monkeypatch.setattr(sv, "fit", short)
+    monkeypatch.setattr(sv, "sleep", lambda _: None)
+    assert sv.guarded(job, 0)["status"] == "ok" and not failures
+
+    def broken(*args):
+        raise RuntimeError("a real defect")
+
+    monkeypatch.setattr(sv, "fit", broken)
+    row = sv.guarded(job, 0)
+    assert row["status"] == "error" and row["verdict"] == "lost"

@@ -198,3 +198,18 @@ def test_gap_lost_by_the_global_polynomial_is_certified(plates):
     other = fit("chebyshev", Source(plates[0]), 16384, 0)
     bounds = tf.ChebyshevBounds(other.query.coeff, blocks=8)
     assert tf.survival(bounds, 32, plates[0], max_cells=300_000)["verdict"] == "lost"
+
+
+def test_audit_finds_and_repairs_a_gap_no_label_saw():
+    g = tf.thin_case(1000, "gap_plates", 0, 0.02)
+    blobs = [
+        ac.compress(Source(g), 65408, ac.Settings(audits=audits)) for audits in (0, 3)
+    ]
+    missed = [ac.audit(Source(g), blob, ac.Settings()).sum() for blob in blobs]
+    assert missed[0] > 0 and missed[1] < missed[0]
+    # The gap's middle plane must stay outside. Before the repair it does not.
+    a, b, _, _ = tf._dimensions(g)
+    q = np.random.default_rng(0).uniform(-1, 1, (200_000, 3)) * [a, b, 0]
+    p = torch.from_numpy(q @ tf.rotation_matrix(g["rotation"]).T + g["center"]).float()
+    lowest = [ac.AdaptiveField(blob)(p).min() for blob in blobs]
+    assert lowest[0] < 0 < lowest[1]

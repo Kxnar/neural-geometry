@@ -10,7 +10,7 @@ The earlier campaign ranked representations by root-mean-square error over unifo
 
 Each shape has an exact signed distance and one feature of known width: a **gap** between two bodies, a **wall** around a cavity, or a **rod** joining two ends. [`thin_features.py`](../../neural_geometry/thin_features.py) defines the *merge level* `m`, the smallest value that the largest field value can take along a path between the two parts. The exact field has `m = w/2` for gaps and walls (after changing the sign for walls) and `m = -w/2` for rods. The feature **survives** when `m` keeps its sign and both parts are still present at their anchor points.
 
-The merge level is bracketed with lower and upper bounds of the fitted field on cubes, not estimated from a mesh. The verdict is `survived` or `lost` only when the whole bracket lies on one side of zero. Otherwise it is `undecided`. Bounds are analytic up to an added rounding slack of 2 × 10⁻⁶. They are not computed in interval arithmetic.
+Only the sign of `m` is needed. The cube is covered with closed cells of mixed sizes, each with a lower and an upper bound of the fitted field. If a chain of cells that are certainly inside links the two parts, they are joined. If no chain of cells that may be inside links them, they are apart. Otherwise the cells on the cheapest doubtful chains are divided, up to 3 million cells. The verdict is `survived` or `lost` only when it is settled this way, and `undecided` otherwise. Nothing is estimated from a mesh. Bounds are analytic with added allowances for float32 rounding. They are not computed in interval arithmetic with directed rounding.
 
 Since `|m(f) - m(g)| <= max |f - g|`, a maximum error below `w/2` guarantees survival. No bound on the RMS does.
 
@@ -33,14 +33,17 @@ The earlier campaign trained its networks for 100 steps. That is far too few to 
 
 **Primary endpoint.** Survival, paired by shape, new representation against `chebyshev`. Undecided verdicts count against the new representation: as lost for the new one and as survived for `chebyshev`. Two exact two-sided McNemar tests, one for new instances and one for new families, with Holm correction at 0.05. The claim "keeps more thin features" needs both.
 
+The registered code is [`confirmation.py`](../../neural_geometry/confirmation.py).
+
 **Secondary, reported without a claim of significance.**
 - survival by family and by width third, with Wilson 95% intervals
-- width at which half of the features survive (logistic fit on log width, 95% interval from resampling shapes)
 - geometric mean of the paired ratio of uniform RMS and of near-surface RMS (`|distance| < 0.05`), with 95% intervals from resampling shapes, per family
 - share of attempts with RMS at most 0.05 whose feature was lost
-- stored bytes, build time and query time
+- stored bytes, number of labels read, build time and query time
 
-Infeasible or failed fits stay in the denominators as lost.
+The new representation reads far more labels than `chebyshev` (millions against 15,625) and takes seconds to fit. The comparison is at equal bytes, not at equal labels or fitting time, and every report of the result has to say so. On development shapes with at most 15,625 labels, the new representation is about 2 times worse in RMS than `chebyshev`.
+
+Infeasible or failed fits stay in the denominators as lost. An attempt that stops because the machine is out of memory is repeated, because that says nothing about the method.
 
 ## Rules for running it
 
@@ -56,3 +59,4 @@ Not frozen yet.
 ## Changes
 
 - 25 December 2026, before the freeze and before any fit on confirmation shapes: added the trained SIREN as a reference. Development runs showed that it beats the 25³ Chebyshev interpolant on RMS when trained for 20,000 steps.
+- 26 December 2026, before the freeze and before any fit on confirmation shapes: the verdict is now settled by the sign alone instead of a bracket around the merge level. On development shapes the bracket ran into its cell limit and left thin gaps undecided. A part counts as missing only if the bounds prove it. The width at which half of the features survive is no longer reported, because survival by width third says the same with fewer assumptions. Labels, the memory rule and the cell limit were added.

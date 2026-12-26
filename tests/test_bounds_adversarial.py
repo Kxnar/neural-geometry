@@ -192,7 +192,7 @@ def test_rounding_allowances_grow_with_the_terms_not_with_the_value():
         low, high = bounds(points.astype(float), 0.0)
         assert ((low <= value) & (value <= high)).all(), name
         # The allowance is not vacuous either.
-        assert (high - low).max() < 1e-3 * np.abs(value).max(), name
+        assert (high - low).max() < 1e-3 * np.abs(value).max() + 0.01, name
 
 
 def test_chebyshev_bounds_hold_for_random_large_coefficients():

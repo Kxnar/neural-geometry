@@ -159,11 +159,26 @@ def free_bytes():
         return None
 
 
+def out_of_memory(exc):
+    return isinstance(exc, MemoryError) or "not enough memory" in str(exc)
+
+
+def patient(work, tries=60, pause=20):
+    """Repeat work while the machine is out of memory. That says nothing about a method."""
+    for left in reversed(range(tries)):
+        try:
+            return work()
+        except (MemoryError, RuntimeError) as exc:
+            if not left or not out_of_memory(exc):
+                raise
+        sleep(pause)
+
+
 def guarded(job, reserve):
     """Hold the next attempt until reserve bytes are free."""
     while reserve and (free_bytes() or reserve) < reserve:
         sleep(5)
-    return attempt(job)
+    return patient(partial(attempt, job))
 
 
 def attempt(job):
@@ -222,6 +237,8 @@ def attempt(job):
     except Infeasible as exc:
         row.update(status="infeasible", error=str(exc))
     except Exception as exc:  # noqa: BLE001 - every failed attempt stays in the record
+        if out_of_memory(exc):
+            raise
         row.update(error=f"{type(exc).__name__}: {exc}", verdict="lost")
     return row
 

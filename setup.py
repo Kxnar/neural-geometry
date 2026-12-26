@@ -39,6 +39,12 @@ extensions = [
         language="c++",
         optional=True,
     ),
+    Extension(
+        "neural_geometry._adaptive",
+        sources=["neural_geometry/_adaptive.cpp"],
+        language="c++",
+        optional=True,
+    ),
 ]
 
 setup(
