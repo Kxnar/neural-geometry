@@ -6,6 +6,7 @@ import torch
 
 from neural_geometry import survival as sv
 from neural_geometry import thin_features as tf
+from scripts import plot_survival
 
 
 def config(**changes):
@@ -100,7 +101,7 @@ def test_half_width_recovers_a_known_curve():
     assert sv.wilson(10, 10)[1] == pytest.approx(1)
 
 
-def test_report_near_rms_max_error_and_figure(tmp_path):
+def test_report_errors_and_figure(tmp_path):
     plan = sv.register(
         config(
             methods=["nearest", "trilinear", "chebyshev"],
@@ -143,17 +144,6 @@ def test_report_near_rms_max_error_and_figure(tmp_path):
     assert by_m["nearest"]["passed_rms_lost_share"] == pytest.approx(2 / 3)
     assert by_m["chebyshev"]["passed_rms_lost_share"] == 0.0
 
-    # Test fixed-width figure and log-uniform (no by_width) figure.
-    fig1 = sv.plot_report(summary, tmp_path / "fixed.png")
-    assert fig1.exists() and fig1.stat().st_size > 1000
-    summary_draws = dict(
-        summary,
-        groups=[dict(g, by_width=None) for g in summary["groups"]],
-    )
-    fig2 = sv.plot_report(summary_draws, tmp_path / "draws.png")
-    assert fig2.exists() and fig2.stat().st_size > 1000
-
-    # CLI report subcommand writes both summary.json and survival.png.
     study = tmp_path / "cli_rep"
     study.mkdir()
     (study / "manifest.json").write_text(json.dumps(plan), encoding="utf8")
@@ -162,7 +152,8 @@ def test_report_near_rms_max_error_and_figure(tmp_path):
     )
     sv.main(["report", str(study)])
     assert (study / "summary.json").exists()
-    assert (study / "survival.png").exists() and (study / "survival.png").stat().st_size > 1000
+    plot_survival.main([str(study), str(study / "survival.png")])
+    assert (study / "survival.png").stat().st_size > 1000
 
 
 @pytest.mark.parametrize("family", tf.DEVELOPMENT_FAMILIES)

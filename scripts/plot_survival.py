@@ -32,7 +32,7 @@ def read(study):
             for row in map(json.loads, path.read_text(encoding="utf8").splitlines()):
                 name = "siren" if path.stem.startswith("siren") else row["method"]
                 table.setdefault(name, []).append(row)
-    return {name: table[name] for name in NAMES if name in table}
+    return {name: table[name] for name in (*NAMES, *sorted(set(table) - set(NAMES))) if name in table}
 
 
 def draw(table, out, limit=0.05):
@@ -51,7 +51,7 @@ def draw(table, out, limit=0.05):
                 **({} if marker == "x" else {"edgecolors": "white" if filled else color}),
             )
         kept = sum(r.get("verdict", r.get("estimate")) == "survived" for r in rows)
-        axis.set_title(NAMES[name], color=INK, fontsize=10.5, loc="left", pad=19)
+        axis.set_title(NAMES.get(name, name), color=INK, fontsize=10.5, loc="left", pad=19)
         axis.text(0, 1.03, f"kept {kept} of {len(rows)}", transform=axis.transAxes, color=MUTED, fontsize=9)
         axis.set(xscale="log", yscale="log", xticks=(0.01, 0.02, 0.04, 0.08, 0.16))
         axis.set_xticklabels(("0.01", "0.02", "0.04", "0.08", "0.16"))

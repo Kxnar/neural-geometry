@@ -396,97 +396,6 @@ def report(plan, rows, draws=1000):
     return out
 
 
-def plot_report(summary, output, budget=None, threshold=None):
-    """Save a plain two-panel matplotlib figure of survival vs width and vs RMS."""
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    groups = summary.get("groups", [])
-    if not groups:
-        raise ValueError("summary has no groups to plot")
-    budgets = sorted({g["budget_bytes"] for g in groups})
-    chosen_budget = budgets[-1] if budget is None else int(budget)
-    selected = [g for g in groups if g["budget_bytes"] == chosen_budget]
-    if not selected:
-        raise ValueError(f"no groups found for budget {chosen_budget}")
-    selected.sort(key=lambda g: (-(g["survived"] / g["n"]) if g["n"] else 0.0, g["method"]))
-
-    thresh = summary.get("threshold", 0.05) if threshold is None else float(threshold)
-    fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(10.5, 4.2), dpi=150)
-
-    has_grid = any(g.get("by_width") for g in selected)
-    if has_grid:
-        for g in selected:
-            by_w = g.get("by_width") or {}
-            if not by_w:
-                continue
-            items = sorted((float(k), v) for k, v in by_w.items() if v["n"] > 0)
-            if not items:
-                continue
-            ws = np.array([w for w, _ in items], dtype=float)
-            rates = np.array([v["survived"] / v["n"] for _, v in items], dtype=float)
-            lo = np.array([v["survival_ci95"][0] for _, v in items], dtype=float)
-            hi = np.array([v["survival_ci95"][1] for _, v in items], dtype=float)
-            yerr = np.vstack((np.maximum(0.0, rates - lo), np.maximum(0.0, hi - rates)))
-            ax_left.errorbar(
-                ws, rates, yerr=yerr, marker="o", markersize=4, capsize=2, linewidth=1.2,
-                label=g["method"],
-            )
-        ax_left.set_xscale("log")
-        ax_left.axhline(0.5, color="0.5", linestyle="--", linewidth=0.8)
-        ax_left.set_xlabel("Feature width (log scale)")
-        ax_left.set_ylabel("Certified survival rate")
-        ax_left.set_ylim(-0.05, 1.05)
-        ax_left.set_title(f"Survival vs width ({chosen_budget:,} B)")
-        ax_left.grid(True, linestyle=":", alpha=0.5)
-        ax_left.legend(fontsize=7, loc="best", frameon=False)
-    else:
-        ys = np.arange(len(selected))
-        rates = np.array([g["survived"] / g["n"] if g["n"] else 0.0 for g in selected])
-        lo = np.array([g["survival_ci95"][0] if g["survival_ci95"] else 0.0 for g in selected])
-        hi = np.array([g["survival_ci95"][1] if g["survival_ci95"] else 0.0 for g in selected])
-        xerr = np.vstack((np.maximum(0.0, rates - lo), np.maximum(0.0, hi - rates)))
-        ax_left.errorbar(rates, ys, xerr=xerr, fmt="o", capsize=3, color="C0")
-        ax_left.set_yticks(ys)
-        ax_left.set_yticklabels([g["method"] for g in selected])
-        ax_left.invert_yaxis()
-        ax_left.set_xlim(-0.05, 1.05)
-        ax_left.set_xlabel("Certified survival rate (Wilson 95% CI)")
-        ax_left.set_title(f"Overall survival ({chosen_budget:,} B)")
-        ax_left.grid(True, axis="x", linestyle=":", alpha=0.5)
-
-    valid_rms = [
-        g for g in selected if g.get("mean_rms") is not None and g["mean_rms"] > 0 and g["n"] > 0
-    ]
-    if valid_rms:
-        xs = np.array([g["mean_rms"] for g in valid_rms], dtype=float)
-        ys = np.array([g["survived"] / g["n"] for g in valid_rms], dtype=float)
-        ax_right.scatter(xs, ys, s=36, color="C0")
-        for g, x, y in zip(valid_rms, xs, ys):
-            ax_right.annotate(
-                g["method"], (x, y), xytext=(4, 2), textcoords="offset points", fontsize=8
-            )
-        ax_right.set_xscale("log")
-        ax_right.axvline(thresh, color="0.4", linestyle="--", linewidth=0.9, label=f"RMS = {thresh:g}")
-        ax_right.legend(fontsize=8, frameon=False, loc="best")
-    rho = summary.get("rms_survival_spearman")
-    rho_text = f" (Spearman r = {rho:.2f})" if rho is not None else ""
-    ax_right.set_xlabel("Mean uniform RMS (log scale)")
-    ax_right.set_ylabel("Certified survival rate")
-    ax_right.set_ylim(-0.05, 1.05)
-    ax_right.set_title(f"RMS vs certified survival{rho_text}")
-    ax_right.grid(True, linestyle=":", alpha=0.5)
-
-    fig.tight_layout()
-    out_path = Path(output)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path)
-    plt.close(fig)
-    return out_path
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -506,10 +415,7 @@ def main(argv=None):
     go = commands.add_parser("run")
     go.add_argument("--processes", type=int, default=2)
     go.add_argument("--reserve-mb", type=int, default=0, help="wait while less memory is free")
-    rep = commands.add_parser("report")
-    rep.add_argument("--figure", type=Path, default=None, help="optional figure path (defaults to directory/survival.png)")
-    rep.add_argument("--no-figure", action="store_true", help="skip writing the matplotlib figure")
-    for sub in (reg, go, rep):
+    for sub in (reg, go, commands.add_parser("report")):
         sub.add_argument("directory", type=Path)
     args = vars(parser.parse_args(argv))
     root, action = args.pop("directory"), args.pop("action")
@@ -546,9 +452,6 @@ def main(argv=None):
         numpy=np.__version__,
     )
     (root / "summary.json").write_text(json.dumps(summary, indent=1, allow_nan=False), encoding="utf8")
-    if action == "report" and not args.get("no_figure") and summary["groups"]:
-        fig_path = args.get("figure") or (root / "survival.png")
-        plot_report(summary, fig_path)
 
 
 if __name__ == "__main__":
