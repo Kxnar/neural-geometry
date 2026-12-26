@@ -37,6 +37,7 @@ MAX_DEGREE = 12
 DENSITY = 16  # most coefficients per byte that a blob may claim to hold
 ROOT_ACTIVITY = 1 << 20
 TOP = 4  # levels skipped by a dense table at query time
+BLOCK = 1024  # cells per step when the encoder measures errors
 CHUNK = 8192  # points per query block, to stay in cache
 FINE = 8  # a node's step is divided by 2**fine, 0 <= fine < FINE
 FINEST = 2.0**-27  # root steps below float32 label rounding would store noise
@@ -428,6 +429,24 @@ class Tree:
         self.levels = []
         self._add(np.zeros((1, 3), np.int64))
 
+    def emphasis(self, label):
+        """How much more an error counts where the distance is small."""
+        return 1 + (self.s.weight / (np.abs(label) + self.s.floor)) ** 2
+
+    def errors(self, level, index, built):
+        """Weighted squared error of coefficients built for the given cells.
+
+        Works in blocks: at 1 MiB a level holds hundreds of megabytes of labels.
+        """
+        label, out = self.levels[level]["label"], np.empty(len(index))
+        for at in range(0, len(index), BLOCK):
+            part = slice(at, at + BLOCK)
+            truth = label[index[part]]
+            miss = truth - (built[part] @ self.design.T).astype(np.float32)
+            weight = (self.emphasis(truth) * self.mass).astype(np.float32)
+            out[part] = 0.125**level * np.einsum("ij,ij,ij->i", miss, miss, weight)
+        return out
+
     def _add(self, cells):
         """Label new cells of one level; returns the index of the first."""
         depth = len(self.levels) if len(cells) == 1 and not self.levels else None
@@ -439,31 +458,31 @@ class Tree:
                     "cells": np.empty((0, 3), np.int64),
                     "label": np.empty((0, len(self.points)), np.float32),
                     "exact": np.empty((0, self.design.shape[1])),
-                    "weight": np.empty((0, len(self.points)), np.float32),
                     "child": np.empty(0, np.int64),
                     "fine": np.empty(0, np.int64),
                     "force": np.empty(0, bool),
                 }
             )
         store = self.levels[level]
-        p = ((2 * cells + 1) * half - 1)[:, None] + half * self.points
-        value = self.labels(torch.from_numpy(p.reshape(-1, 3).astype(np.float32)))
-        value = value.numpy().reshape(len(cells), -1)
-        s = self.s
-        weight = 1 + (s.weight / (np.abs(value) + s.floor)) ** 2
-        fine = np.rint(0.5 * np.log2(weight @ self.mass)).astype(np.int64)
-        new = {
-            "cells": cells,
-            "label": value,
-            "exact": value.astype(float) @ self.project,
-            "weight": (weight * self.mass).astype(np.float32),
-            "child": np.full(len(cells), -1),
-            "force": np.zeros(len(cells), bool),
-            "fine": np.clip(fine, 0, FINE - 1),
-        }
+        fresh = []
+        for part in np.split(cells, range(BLOCK, len(cells), BLOCK)):
+            p = ((2 * part + 1) * half - 1)[:, None] + half * self.points
+            value = self.labels(torch.from_numpy(p.reshape(-1, 3).astype(np.float32)))
+            value = value.numpy().reshape(len(part), -1)
+            fine = np.rint(0.5 * np.log2(self.emphasis(value) @ self.mass))
+            fresh.append(
+                {
+                    "cells": part,
+                    "label": value,
+                    "exact": value.astype(float) @ self.project,
+                    "child": np.full(len(part), -1),
+                    "force": np.zeros(len(part), bool),
+                    "fine": np.clip(fine.astype(np.int64), 0, FINE - 1),
+                }
+            )
         first = len(store["cells"])
-        for k, v in new.items():
-            store[k] = np.concatenate((store[k], v))
+        for k in store:
+            store[k] = np.concatenate((store[k], *(new.pop(k) for new in fresh)))
         return first
 
     def affordable(self):
@@ -504,11 +523,6 @@ def trial(tree, multiplier, bits, crowd):
     index, predicted = np.zeros(1, np.int64), np.zeros((1, tree.design.shape[1]))
     above, inherited = np.array([ROOT_ACTIVITY]), np.zeros(1, np.int64)
     passes = []
-
-    def distortion_of(built, label, weight):
-        error = label - (built @ tree.design.T).astype(np.float32)
-        return 0.125**depth * np.einsum("ij,ij,ij->i", error, error, weight)
-
     for depth in range(s.max_depth + 1):
         store = tree.levels[depth]
         fine = store["fine"][index]
@@ -516,11 +530,10 @@ def trial(tree, multiplier, bits, crowd):
         offset = (store["exact"][index] - predicted) / scale
         values = (np.sign(offset) * np.floor(np.abs(offset) + s.rounding)).astype(np.int64)
         built = predicted + values * scale
-        label, weight = store["label"][index], store["weight"][index]
-        distortion = distortion_of(built, label, weight)
+        distortion = tree.errors(depth, index, built)
         if passes:
             # The children's labels also show what their parents miss.
-            seen = distortion_of(predicted, label, weight).reshape(-1, 8).sum(1)
+            seen = tree.errors(depth, index, predicted).reshape(-1, 8).sum(1)
             passes[-1][2][passes[-1][5]] = seen
         context, own = contexts_of(values, rescaled(above, inherited, fine), s.degree)
         rate = bits[context, np.clip(values, -LIMIT, LIMIT) + LIMIT].sum(1)
