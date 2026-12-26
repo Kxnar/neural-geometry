@@ -97,12 +97,23 @@ def cube(axis):
 
 @lru_cache
 def restriction(degree):
-    """R[k]: parent coefficients @ R[k] = the same polynomial on octant k."""
-    nodes = cube(np.cos(np.pi * (np.arange(degree + 1) + 0.5) / (degree + 1)))
-    inverse = np.linalg.pinv(design(nodes, degree))
-    return np.stack(
-        [(inverse @ design((nodes + 2 * o - 1) / 2, degree)).T for o in OCTANTS]
-    )
+    """R[k]: parent coefficients @ R[k] = the same polynomial on octant k.
+
+    The entries are fractions with a power of two below the line and are exact in
+    float64. Decoded coefficients therefore do not depend on a linear algebra library.
+    """
+    e = exponents(degree)
+    half = np.zeros((2, degree + 1, degree + 2))
+    for m, side in zip(half, (-1, 1)):
+        # T_k((t + side) / 2) = sum of m[k, l] T_l(t), from 2 t T_l = T_(l+1) + T_|l-1|
+        m[0, 0], m[1, 0], m[1, 1] = 1, side / 2, 1 / 2
+        for k in range(2, degree + 1):
+            m[k] = side * m[k - 1] - m[k - 2]
+            m[k, 1:] += m[k - 1, :-1] / 2
+            m[k, :-1] += m[k - 1, 1:] / 2
+            m[k, 1] += m[k - 1, 0] / 2
+    x, y, z = (half[:, e[:, a][:, None], e[:, a]] for a in range(3))
+    return np.stack([x[i] * y[j] * z[k] for i, j, k in OCTANTS])
 
 
 # Entropy coding
@@ -743,36 +754,52 @@ def compress(labels, available, settings=None):
 # Decoded field
 
 
+def expand(blob):
+    """Degree, first child of each node (or -1), and coefficients, one row per node."""
+    levels, degree, step, growth = decode(blob)
+    built = np.zeros((1, len(exponents(degree))))
+    coeff, link, end = [], [], 1
+    for d, (values, split, fine) in enumerate(levels):
+        built = built + values * (step * 2.0 ** (growth * d) * 0.5**fine)[:, None]
+        with np.errstate(over="ignore"):
+            coeff.append(built.astype(np.float32))
+        child = np.full(len(split), -1, np.int32)
+        child[split] = end + 8 * np.arange(split.sum())
+        link.append(child)
+        end += 8 * split.sum()
+        built = np.einsum("ni,kij->nkj", built[split], restriction(degree))
+        built = built.reshape(-1, coeff[0].shape[1])
+    coeff = np.concatenate(coeff)
+    if not np.isfinite(coeff).all():
+        raise ValueError("coefficients out of range")
+    return degree, np.concatenate(link), coeff
+
+
 class AdaptiveField:
     """Field decoded from bytes. Leaves are half open, closed at the cube's far side."""
 
     def __init__(self, blob):
-        levels, self.degree, step, growth = decode(blob)
-        restrict = restriction(self.degree)
-        built = np.zeros((1, len(exponents(self.degree))))
-        coeff, link, depth, corner = [], [], [], []
-        cells, end = np.zeros((1, 3), np.int64), 1
-        for d, (values, split, fine) in enumerate(levels):
-            built = built + values * (step * 2.0 ** (growth * d) * 0.5**fine)[:, None]
-            with np.errstate(over="ignore"):
-                coeff.append(built.astype(np.float32))
-            child = np.full(len(split), -1)
-            child[split] = end + 8 * np.arange(split.sum())
-            link.append(child)
-            depth.append(np.full(len(split), d))
-            corner.append(cells)
-            end += 8 * split.sum()
-            built = np.einsum("ni,kij->nkj", built[split], restrict)
-            built = built.reshape(-1, coeff[0].shape[1])
+        # columns: one contiguous row per coefficient, because queries read them in turn.
+        if _native is not None:
+            self.degree, link, coeff = _native.decode(blob)
+            self.link = np.frombuffer(link, np.int32)
+            nested = np.frombuffer(coeff, np.float32).reshape(len(self.link), -1)
+            self.columns = np.empty(nested.shape[::-1], np.float32)
+            self.order = np.lexsort(exponents(self.degree).T[::-1])
+            self.columns[self.order] = nested.T
+        else:
+            self.degree, self.link, coeff = expand(blob)
+            self.columns = coeff.T.copy()
+            self.order = np.lexsort(exponents(self.degree).T[::-1])
+        depth, corner = [], []
+        cells, at = np.zeros((1, 3), np.int64), 0
+        while len(cells):  # level by level
+            depth.append(np.full(len(cells), len(depth), np.uint8))
+            corner.append(cells.astype(np.int16))
+            split = self.link[at : at + len(cells)] >= 0
+            at += len(cells)
             cells = (2 * cells[split][:, None] + OCTANTS).reshape(-1, 3)
-        # One contiguous row per coefficient, because queries read them in turn.
-        self.columns = np.concatenate(coeff).T.copy()
-        if not np.isfinite(self.columns).all():
-            raise ValueError("coefficients out of range")
-        self.link = np.concatenate(link).astype(np.int32)
-        self.depth = np.concatenate(depth).astype(np.uint8)
-        self.cell = np.concatenate(corner).astype(np.int16)
-        self.order = np.lexsort(exponents(self.degree).T[::-1])
+        self.depth, self.cell = np.concatenate(depth), np.concatenate(corner)
         self.top = np.zeros(1, np.int32)  # node of every cell TOP levels down
         axis = np.arange(2**TOP)
         fine = cube(axis) << (MAX_DEPTH - TOP)

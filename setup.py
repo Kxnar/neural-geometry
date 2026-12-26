@@ -42,6 +42,8 @@ extensions = [
     Extension(
         "neural_geometry._adaptive",
         sources=["neural_geometry/_adaptive.cpp"],
+        include_dirs=["cpp"],
+        depends=["cpp/adaptive_field.hpp"],
         language="c++",
         optional=True,
     ),
