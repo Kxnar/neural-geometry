@@ -136,7 +136,3 @@ The prespecified task `case0-seed271` was also trained again independently. Mode
 Working decoder: `neural_geometry/compact_field_v3.py` with its retained v1/v2 dependencies. Benchmark: `scripts/compact_field_campaign.py`. Independent evidence: [`independent-confirmation-audit.json`](independent-confirmation-audit.json), [`independent-training-replay.json`](independent-training-replay.json), [`independent-batch4-memory-attempt2.json`](independent-batch4-memory-attempt2.json) and all per-pair records. Reproduction wrapper/package checksums accompany the review bundle. Exact numerical replay is scoped to the recorded Python/CUDA/library/hardware environment; portable execution on a different device may require a separately identified comparison, never silent edits to the frozen evidence.
 
 [`demo.html`](demo.html) displays the actual retained native, compact and analytic meshes for every case/seed/checkpoint/grid, with shared rotation and zoom. It makes no field or analytic-label queries. [`summary.png`](summary.png) and [`summary.svg`](summary.svg) show the complete result. Finite mesh/probe checks establish this benchmark's structural preservation, not a proof of continuous topology or resolution-independent safety.
-
-## CV bullet
-
-Engineered a streamed int16 neural SDF decoder cutting deployed field storage by 47%, preserving all 47 baseline reconstruction successes across 12 new analytic shapes × 5 paired seeds, independently verified at two checkpoints and 192³/384³ mesh grids.

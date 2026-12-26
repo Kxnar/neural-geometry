@@ -79,6 +79,8 @@ Geometric means of RMS, near-surface RMS (`|f| < 0.05`) and maximum sampled erro
 
 Script: [`scripts/compare_meshes.py`](../scripts/compare_meshes.py), mesh and BVH utilities in [`neural_geometry/mesh_sdf.py`](../neural_geometry/mesh_sdf.py) and [`neural_geometry/_mesh_bvh.cpp`](../neural_geometry/_mesh_bvh.cpp).
 
+The default input directory is `~/.cache/neural-geometry/meshes`. Use `--mesh-dir` to point to a different location, with one subdirectory per scan.
+
 ### Sources, terms, SHA-256 and watertightness
 
 All three scans come from the [Stanford 3D Scanning Repository](https://graphics.stanford.edu/data/3Dscanrep/) (Stanford Computer Graphics Laboratory): free for research and scholarly use with credit, non-commercial; respectful renderings only for the Dragon. Files were kept outside the repository in separate data-only folders.

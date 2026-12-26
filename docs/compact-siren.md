@@ -49,7 +49,7 @@ Then open `http://127.0.0.1:8765/dist/`. The viewer compares saved reference and
 - [Cost measurement scope](../results/v4/cost-scope.html) — storage, scratch, and per-point-chunk accounting boundaries
 - [Allocation supplement](../results/v4/allocation-supplement.html) — post-release exposed allocation diagnostic (original route-A gates unchanged)
 - [Replay proof](../results/v4/package-replay-proof.html) — extracted prepared-core replay verification and scope
-- [Archival reproduction record](../results/v4/REPRODUCE.txt) — preserved verbatim from the pre-cleanup campaign (references pruned campaign scripts); use [scripts/export_compact.py](../scripts/export_compact.py) and [scripts/benchmark_v4.py](../scripts/benchmark_v4.py) for current export, verification, and benchmarking
+- [Archival reproduction record](../results/v4/REPRODUCE.txt) — [public copy](archive.md) with aliases for historical paths and references to pruned campaign scripts; use [scripts/export_compact.py](../scripts/export_compact.py) and [scripts/benchmark_v4.py](../scripts/benchmark_v4.py) for current export, verification, and benchmarking
 
 ## Train and evaluate a field
 

@@ -2,7 +2,7 @@
 
 The best qualifying tested method is **cycle-16384**. It retained observed persistent structure in **6/6** paired development trajectories, using **75.00% fewer point presentations** and **61.4% less measured training time** than the rerun dense control. This compares the additional 10,000-update recovery stage from shared 20,000-update checkpoints.
 
-Completed **3 new batches**, **72 checkpoints** and **144 grid evaluations**. Conservative run wall time plus the verification suite was **38.38 minutes**, below the two-hour allowance. No additional batch will be run under this goal. Fresh cases remain reserved.
+Completed **3 new batches**, **72 checkpoints** and **144 grid evaluations**. Conservative run wall time plus the verification suite was **38.38 minutes**, below the two-hour allowance. Fresh cases remain reserved.
 
 ![Sampling results](sampling-summary.png)
 
@@ -72,20 +72,20 @@ For cycle-16384, combined measured training plus evaluation is 0.553 times the d
 
 All 66 tests passed before the first run. The tests independently check ordinary-MSE updates, complete balanced cycles and exact Adam/model continuation across a cycle boundary. The batch-1 dense rerun reproduces historical model and Adam tensors and geometry metrics exactly at all 18 checkpoints. Audits regenerate pool coordinates, verify independent-set disjointness, stream hashes, parent chains, Adam steps, source snapshots and the fresh-case reservation hash.
 
-Missing meshes: 0/144. Every missing mesh is a structural failure. Full model/Adam/RNG checkpoints, pool and independent tensors, logs and frozen sources are retained under `C:\Users\knara\Documents\Codex\2026-10-03\https-github-com-chr4st-integrals-https\neural-geometry\runs\gap-sampling`. Compact exports and SHA-256 inventories are in this report directory.
+Missing meshes: 0/144. Every missing mesh is a structural failure. Full model/Adam/RNG checkpoints, pool and independent tensors, logs and frozen sources are retained under `runs/gap-sampling`. Compact exports and SHA-256 inventories are in this report directory.
 
 ## Limits and next research decision
 
 This is adaptively selected development evidence on one analytic geometry, one architecture and three seeds per original sampler. Reusing the same seeds across batches does not provide independent confirmation. The gate is a finite-resolution diagnostic; it does not certify continuous topology, all surface signs, or correctness between checkpoints. Pool-fit failures and independent near-surface errors remain. The unsquared sampled symmetric Chamfer is half the two directed means over 32,768 surface samples, not exact surface distance.
 
-Freeze cycle-16384 as the leading tested candidate. The next research decision is an order-robustness check on the existing development geometry: predeclare shifted and shuffled balanced-block schedules against the same dense control, with the same gates and compute accounting. Block order and phase were not varied in these three batches. If that check supports the candidate, freeze a separate held-out confirmation study before consuming any reserved cases; do not tune after viewing them. These are proposed follow-ups, not work performed in this capped goal.
+Freeze cycle-16384 as the leading tested candidate. The next research decision is an order-robustness check on the existing development geometry: predeclare shifted and shuffled balanced-block schedules against the same dense control, with the same gates and compute accounting. Block order and phase were not varied in these three batches. If that check supports the candidate, freeze a separate held-out confirmation study before consuming any reserved cases; do not tune after viewing them. These are proposed follow-ups, outside this experiment.
 
 ## Reproduction
 
 Use the original neural-geometry checkout and its existing `.venv`. Each batch report gives exact commands using a new output directory. Source snapshots, environment versions, parent checkpoint hashes, dataset hashes, protocols and every checkpoint measurement are retained. Reproduction requires the parent checkpoints and historical dense artifacts in that checkout; the compact export alone does not contain their binary tensors.
 
 ```powershell
-Set-Location 'C:\Users\knara\Documents\Codex\2026-10-03\https-github-com-chr4st-integrals-https\neural-geometry'
+# Run from the original repository root.
 .venv/Scripts/python.exe -m scripts.report_gap_sampling_campaign
 ```
 

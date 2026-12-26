@@ -4,7 +4,7 @@
     python -m scripts.compare_meshes run runs/meshes
     python -m scripts.compare_meshes report runs/meshes
 
-Meshes are expected outside the repository (default: ~/.cache/cv-push/neural-geometry/meshes),
+Meshes are expected outside the repository (default: ~/.cache/neural-geometry/meshes),
 each in its own data-only folder without scripts. Meshes are scaled uniformly into
 [-0.9, 0.9]^3. The reference signed distance field is tricubic B-spline interpolation
 of a 257^3 grid of exact triangle signed distances (computed once with an AABB BVH
@@ -46,7 +46,7 @@ from scripts.compare_codecs import (
     search_sz3,
 )
 
-DEFAULT_MESH_DIR = Path.home() / ".cache" / "cv-push" / "neural-geometry" / "meshes"
+DEFAULT_MESH_DIR = Path.home() / ".cache" / "neural-geometry" / "meshes"
 BUDGETS = (16384, 65536, 262144)
 METHODS = ("trilinear", "chebyshev", "sz3", "adaptive")
 

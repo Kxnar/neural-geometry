@@ -89,3 +89,39 @@ def test_gitignore_covers_critical_patterns():
     }
     for required in ("__pycache__/", ".pytest_cache/", "/runs/", "*.pt", "*.zip"):
         assert required in patterns, f"Missing required .gitignore rule: {required}"
+
+
+def test_public_archive_checksums():
+    """Hash the public files themselves and check the two nested inventories."""
+    import hashlib
+    import json
+
+    v4 = REPO_ROOT / "results/v4"
+    inventory = v4 / "integration/package-smoke/proof.json"
+    supplement = v4 / "allocation-supplement.json"
+    proof = json.loads(inventory.read_bytes())
+    allocation = json.loads(supplement.read_bytes())
+    def digests(obj):
+        if isinstance(obj, dict):
+            for value in obj.values():
+                yield from digests(value)
+        elif isinstance(obj, list):
+            for value in obj:
+                yield from digests(value)
+        elif isinstance(obj, str) and len(obj) == 64:
+            yield obj
+
+    receipt = set(digests(proof))
+    inputs = set(digests(allocation))
+    records = re.findall(
+        r"^\| .*?\]\(\.\./(results/[^)]+)\) \| `[0-9a-f]{64}` \| `([0-9a-f]{64})` \|$",
+        (REPO_ROOT / "docs/archive.md").read_text(encoding="utf8"), re.M,
+    )
+    assert len(records) == 11
+    for path, expected in records:
+        file = REPO_ROOT / path
+        assert hashlib.sha256(file.read_bytes()).hexdigest() == expected, path
+        if file not in (inventory, inventory.with_name("evidence-map.json")):
+            assert expected in receipt, path
+        if file.name in ("cost.json", "report.json"):
+            assert expected in inputs, path
