@@ -24,6 +24,6 @@ python -m scripts.plot_thin_gap runs/gap.png
 
 - [Accuracy and fitting cost](docs/field-results.md#the-adaptive-format) · The adaptive format uses millions of labels. With the global interpolant’s 15,625 labels, its RMS error was about twice as high.
 - [Grid compressors and real scans](docs/real-data.md) · SZ3 had lower whole-volume RMS error in 8 of 12 development families. Adaptive Chebyshev had the lowest near-surface RMS in all nine scan comparisons.
-- [Query speed](docs/field-results.md#query-speed) · On 1,024 warm torus queries, AVX2 was about 4× faster than optimised NumPy, or 12× with an optional block table. Those measurements predate the smaller table.
+- [Query speed](docs/field-results.md#query-speed) · On 1,024 warm torus queries, the AVX2 kernel was about 3× faster than optimised NumPy, or 17× with an optional block table (Ryzen 7 5700U, one thread).
 
 [How the proof works](docs/field-results.md) · [File format](docs/adaptive-format.md) · [Experiments](docs/experiments.md) · [Research history](docs/history.md)

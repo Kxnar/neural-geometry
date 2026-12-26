@@ -60,16 +60,18 @@ Faint octree leaf-face seams are visible on the adaptive render because each lea
 
 ## Query speed
 
-**About 4× to 12× faster than an optimised NumPy tensor contraction** for 1,024 warm queries in the historical torus benchmark. The AVX2 kernel alone gave 4.2× and the optional block table gave 12.4×. Against the original `chebval3d` call, the same runs gave about 147× and 432× respectively. The larger ratios include the change in algorithm.
+**About 3× faster than an optimised NumPy tensor contraction with the AVX2 kernel, and about 17× with the optional block table**, for 1,024 warm torus queries on one thread.
 
 | Evaluator | 1,024 points | 65,536 points |
 |---|---:|---:|
-| NumPy tensor contraction | 1.48 ms | 86.9 ms |
-| C++ kernel, AVX2 and FMA | 0.349 ms | 20.8 ms |
-| C++ kernel with block table | **0.119 ms** | **3.49 ms** |
-| Original `numpy.polynomial.chebyshev.chebval3d` | 51.4 ms | – |
+| NumPy tensor contraction | 0.97 / 1.03 ms | 53.3 / 58.4 ms |
+| C++ kernel, AVX2 and FMA | 0.298 / 0.299 ms | 19.1 / 19.0 ms |
+| C++ kernel with block table | **0.057 / 0.059 ms** | **3.01 / 2.97 ms** |
+| Original `numpy.polynomial.chebyshev.chebval3d` | 32.6 / 32.5 ms | – |
 
-These ratios depend on the CPU, batch size and cache state. The measurements used an Intel i9-10900K with MSVC, one thread, 25³ float32 coefficients and warm caches. Each entry is the median of 25 interleaved runs. The table needs extra working memory and its build time is excluded. These measurements predate the [smaller table](chebyshev-table.md). Run `python -m scripts.benchmark_chebyshev --warm` to measure the current implementation.
+Each cell gives the medians of two runs with 25 interleaved repeats. The machine was a Ryzen 7 5700U with Linux, GCC 16.2.1, 25³ float32 coefficients and warm caches, at a one-minute load of about 1.2 on 16 logical CPUs. At 65,536 points the gains were about 3× and 18× to 20×. Without AVX2 the C++ kernel is no faster than NumPy. These ratios depend on the CPU, batch size and cache state. The table took 16 to 17 ms to build and uses 7.6 MiB of working memory. Neither cost is in the ratios.
+
+Raw timings: [first run](../results/query-speed/ryzen-5700u-1.json), [second run](../results/query-speed/ryzen-5700u-2.json). Run `python -m scripts.benchmark_chebyshev --warm` to repeat the measurement. An earlier version with a larger table measured 4.2× and 12.4× on an Intel i9-10900K with MSVC.
 
 The table targets `5e-7` for discarded terms. Total error includes floating-point operations too. On eight development fields, 118 of 2,955,200 probes exceeded that absolute error against float64, with a maximum of `6.32e-7`. See the [boundary check](chebyshev-table.md#boundary-check).
 
