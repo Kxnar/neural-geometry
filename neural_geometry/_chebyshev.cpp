@@ -718,14 +718,20 @@ void dense_range(const Coeff& c, const Points& pts, float* out, float* grad, Py_
 // proven bound, not by sampling. A block that cannot meet the bound with 16 terms
 // per axis, and any point outside the cube, goes to the dense kernel.
 //
-// Kept terms form rows over z: for b, then a, with a + b <= top, lanes floats
-// each. Narrow blocks have a, b, c < 8 and wide blocks a, b, c < 16.
+// Kept terms form rows over z, one for each a + b <= top. In narrow blocks a and b
+// are below 8, a row holds 8 terms, and only 4 on the kOuter highest diagonals
+// a + b, where the terms are small already. In wide blocks a and b are below 16 and
+// each row holds 16 terms.
 // ---------------------------------------------------------------------------
 
 struct Block {
     const float* data;  // null: use the dense kernel
     int16_t top, lanes;
 };
+
+// Each kernel takes one shape: 0 to 14 are the values of `top` of narrow blocks.
+constexpr int kWide = 15, kDense = 16;
+inline int shape(const Block& b) { return !b.data ? kDense : b.lanes == 16 ? kWide : b.top; }
 
 struct Axis {
     int blocks = 0, terms = 0, n = 0;
@@ -738,11 +744,64 @@ struct Table {
     Axis axis[3];
     std::vector<Block> blocks;
     std::vector<Buffer<float>> slabs;
+    std::vector<uint32_t> rank, ranked;  // blocks ordered by shape: position of each, and the order
     bool gradient = false;
     int lanes = 8;
     size_t bytes = 0, wide = 0, dense = 0;
     double value_bound = 0, gradient_bound = 0;
 };
+
+constexpr int kOuter = 4;
+
+// Number of rows before row (b, a), for b and then a, with a + b <= top and a, b < lanes.
+constexpr int row_at(int top, int b, int a, int lanes = 8) {
+    int rows = 0;
+    for (int i = 0; i <= b && i < lanes; ++i) {
+        const int size = top - i < 0 ? 0 : top - i < lanes ? top - i + 1 : lanes;
+        rows += i < b || a > size ? size : a;
+    }
+    return rows;
+}
+
+// Position of row (b, a) of a narrow block: first the rows of 8, then those of 4.
+constexpr int narrow_at(int top, int b, int a) {
+    const int inner = row_at(top - kOuter, b, a);
+    return a + b <= top - kOuter ? 8 * inner
+                                 : 8 * row_at(top - kOuter, 8, 0) + 4 * (row_at(top, b, a) - inner);
+}
+
+constexpr int block_size(int top, int lanes) {
+    if (lanes == 16) return 16 * row_at(top, 16, 0, 16);
+    const int inner = row_at(top - kOuter, 8, 0);
+    return 8 * inner + 4 * (row_at(top, 8, 0) - inner);
+}
+
+// Call row(a, b, terms) for the rows of a block in the order they are stored.
+template <class Row>
+void each_row(int top, int lanes, const Row& row) {
+    const int inner = lanes == 16 ? top : top - kOuter;
+    for (int b = 0; b < lanes; ++b)
+        for (int a = 0; a < lanes && a + b <= inner; ++a) row(a, b, lanes);
+    for (int b = 0; b < lanes; ++b)
+        for (int a = std::max(0, inner + 1 - b); a < lanes && a + b <= top; ++a) row(a, b, 4);
+}
+
+// Sums of |c|, a^2 |c|, b^2 |c| and k^2 |c| over rows (a, b) of terms k, split by
+// [a or b >= 8][a + b][k < 4, k < 8, others].
+struct Sums {
+    double part[2][31][3][4];
+};
+
+void add_rows_portable(const double* rows, const uint8_t (*ab)[2], int count, int cols, Sums& sums) {
+    for (int r = 0; r < count; ++r, rows += cols) {
+        const int a = ab[r][0], b = ab[r][1];
+        for (int k = 0; k < cols; ++k) {
+            double* to = sums.part[a > 7 || b > 7][a + b][std::min(k / 4, 2)];
+            const double c = std::fabs(rows[k]);
+            to[0] += c; to[1] += a * a * c; to[2] += b * b * c; to[3] += k * k * c;
+        }
+    }
+}
 
 // c[m x cols] = a[m x n] b[n x cols], cols a multiple of 4.
 void product_portable(const double* a, size_t sa, const double* b, size_t sb, double* c, size_t sc,
@@ -758,100 +817,117 @@ void product_portable(const double* a, size_t sa, const double* b, size_t sb, do
     }
 }
 
-// Sums of |c| and k^2 |c| over the first and the last 8 of 16 terms.
-void row_sums(const double* c, double* s) {
-    for (int half = 0; half < 2; ++half) {
-        double plain = 0, square = 0;
-        for (int k = 8 * half; k < 8 * half + 8; ++k) {
-            plain += std::fabs(c[k]);
-            square += std::fabs(c[k]) * k * k;
-        }
-        s[2 * half] = plain;
-        s[2 * half + 1] = square;
-    }
-}
-
 #if NG_X64
 NG_AVX2 void product_avx2(const double* a, size_t sa, const double* b, size_t sb, double* c,
                           size_t sc, int m, int n, int cols) {
     int j = 0;
-    for (; j + 8 <= cols; j += 8) {
+    for (; j + 12 <= cols; j += 12) {
         int i = 0;
         for (; i + 4 <= m; i += 4) {
-            __m256d v[8];
-            __m256d p0 = _mm256_setzero_pd(), p1 = p0, q0 = p0, q1 = p0, r0 = p0, r1 = p0, s0 = p0, s1 = p0;
-            const double *a0 = a + i * sa, *a1 = a0 + sa, *a2 = a1 + sa, *a3 = a2 + sa;
-            for (int k = 0; k < n; ++k) {
-                const __m256d x = _mm256_loadu_pd(b + k * sb + j), y = _mm256_loadu_pd(b + k * sb + j + 4);
-                __m256d s = _mm256_broadcast_sd(a0 + k);
-                p0 = _mm256_fmadd_pd(s, x, p0); p1 = _mm256_fmadd_pd(s, y, p1);
-                s = _mm256_broadcast_sd(a1 + k);
-                q0 = _mm256_fmadd_pd(s, x, q0); q1 = _mm256_fmadd_pd(s, y, q1);
-                s = _mm256_broadcast_sd(a2 + k);
-                r0 = _mm256_fmadd_pd(s, x, r0); r1 = _mm256_fmadd_pd(s, y, r1);
-                s = _mm256_broadcast_sd(a3 + k);
-                s0 = _mm256_fmadd_pd(s, x, s0); s1 = _mm256_fmadd_pd(s, y, s1);
+            const __m256d zero = _mm256_setzero_pd();
+            __m256d p0 = zero, p1 = zero, p2 = zero, q0 = zero, q1 = zero, q2 = zero;
+            __m256d r0 = zero, r1 = zero, r2 = zero, s0 = zero, s1 = zero, s2 = zero;
+            const double *row = a + i * sa, *in = b + j;
+            for (int k = 0; k < n; ++k, ++row, in += sb) {
+                const __m256d x = _mm256_loadu_pd(in), y = _mm256_loadu_pd(in + 4), z = _mm256_loadu_pd(in + 8);
+                __m256d s = _mm256_broadcast_sd(row);
+                p0 = _mm256_fmadd_pd(s, x, p0); p1 = _mm256_fmadd_pd(s, y, p1); p2 = _mm256_fmadd_pd(s, z, p2);
+                s = _mm256_broadcast_sd(row + sa);
+                q0 = _mm256_fmadd_pd(s, x, q0); q1 = _mm256_fmadd_pd(s, y, q1); q2 = _mm256_fmadd_pd(s, z, q2);
+                s = _mm256_broadcast_sd(row + 2 * sa);
+                r0 = _mm256_fmadd_pd(s, x, r0); r1 = _mm256_fmadd_pd(s, y, r1); r2 = _mm256_fmadd_pd(s, z, r2);
+                s = _mm256_broadcast_sd(row + 3 * sa);
+                s0 = _mm256_fmadd_pd(s, x, s0); s1 = _mm256_fmadd_pd(s, y, s1); s2 = _mm256_fmadd_pd(s, z, s2);
             }
-            v[0] = p0; v[1] = p1; v[2] = q0; v[3] = q1; v[4] = r0; v[5] = r1; v[6] = s0; v[7] = s1;
-            for (int r = 0; r < 4; ++r) {
-                _mm256_storeu_pd(c + (i + r) * sc + j, v[2 * r]);
-                _mm256_storeu_pd(c + (i + r) * sc + j + 4, v[2 * r + 1]);
-            }
+            double* out = c + i * sc + j;
+            _mm256_storeu_pd(out, p0); _mm256_storeu_pd(out + 4, p1); _mm256_storeu_pd(out + 8, p2);
+            out += sc;
+            _mm256_storeu_pd(out, q0); _mm256_storeu_pd(out + 4, q1); _mm256_storeu_pd(out + 8, q2);
+            out += sc;
+            _mm256_storeu_pd(out, r0); _mm256_storeu_pd(out + 4, r1); _mm256_storeu_pd(out + 8, r2);
+            out += sc;
+            _mm256_storeu_pd(out, s0); _mm256_storeu_pd(out + 4, s1); _mm256_storeu_pd(out + 8, s2);
         }
         for (; i < m; ++i) {
-            __m256d x = _mm256_setzero_pd(), y = x;
+            __m256d x = _mm256_setzero_pd(), y = x, z = x;
             for (int k = 0; k < n; ++k) {
                 const __m256d s = _mm256_broadcast_sd(a + i * sa + k);
                 x = _mm256_fmadd_pd(s, _mm256_loadu_pd(b + k * sb + j), x);
                 y = _mm256_fmadd_pd(s, _mm256_loadu_pd(b + k * sb + j + 4), y);
+                z = _mm256_fmadd_pd(s, _mm256_loadu_pd(b + k * sb + j + 8), z);
             }
-            _mm256_storeu_pd(c + i * sc + j, x);
-            _mm256_storeu_pd(c + i * sc + j + 4, y);
+            double* out = c + i * sc + j;
+            _mm256_storeu_pd(out, x); _mm256_storeu_pd(out + 4, y); _mm256_storeu_pd(out + 8, z);
         }
     }
+    for (; j + 4 <= cols; j += 4)
+        for (int i = 0; i < m; ++i) {
+            __m256d x = _mm256_setzero_pd();
+            for (int k = 0; k < n; ++k)
+                x = _mm256_fmadd_pd(_mm256_broadcast_sd(a + i * sa + k), _mm256_loadu_pd(b + k * sb + j), x);
+            _mm256_storeu_pd(c + i * sc + j, x);
+        }
     _mm256_zeroupper();
-    if (j < cols) product_portable(a, sa, b + j, sb, c + j, sc, m, n, cols - j);
+}
+
+NG_AVX2 void add_rows_avx2(const double* rows, const uint8_t (*ab)[2], int count, int cols, Sums& sums) {
+    const __m256d sign = _mm256_set1_pd(-0.0);
+    const __m256d k0 = _mm256_setr_pd(0, 1, 4, 9), k1 = _mm256_setr_pd(16, 25, 36, 49);
+    const __m256d k2 = _mm256_setr_pd(64, 81, 100, 121), k3 = _mm256_setr_pd(144, 169, 196, 225);
+    for (int r = 0; r < count; ++r, rows += cols) {
+        const int a = ab[r][0], b = ab[r][1];
+        const __m256d weight = _mm256_setr_pd(1, a * a, b * b, 1);
+        double(*to)[4] = sums.part[a > 7 || b > 7][a + b];
+        const __m256d v0 = _mm256_andnot_pd(sign, _mm256_loadu_pd(rows));
+        const __m256d v1 = _mm256_andnot_pd(sign, _mm256_loadu_pd(rows + 4));
+        const __m256d v2 = _mm256_andnot_pd(sign, _mm256_loadu_pd(rows + 8));
+        const __m256d h0 = _mm256_hadd_pd(v0, _mm256_mul_pd(v0, k0)), h1 = _mm256_hadd_pd(v1, _mm256_mul_pd(v1, k1));
+        __m256d h2 = _mm256_hadd_pd(v2, _mm256_mul_pd(v2, k2));
+        if (cols == 16) {
+            const __m256d v3 = _mm256_andnot_pd(sign, _mm256_loadu_pd(rows + 12));
+            h2 = _mm256_add_pd(h2, _mm256_hadd_pd(v3, _mm256_mul_pd(v3, k3)));
+        }
+        // sum |c| and sum k^2 |c| of the first four terms, then of the next four
+        const __m256d low = _mm256_add_pd(_mm256_permute2f128_pd(h0, h1, 0x20), _mm256_permute2f128_pd(h0, h1, 0x31));
+        const __m256d high = _mm256_add_pd(h2, _mm256_permute2f128_pd(h2, h2, 0x01));
+        _mm256_storeu_pd(to[0], _mm256_fmadd_pd(_mm256_permute4x64_pd(low, 0x40), weight, _mm256_loadu_pd(to[0])));
+        _mm256_storeu_pd(to[1], _mm256_fmadd_pd(_mm256_permute4x64_pd(low, 0xEA), weight, _mm256_loadu_pd(to[1])));
+        _mm256_storeu_pd(to[2], _mm256_fmadd_pd(_mm256_permute4x64_pd(high, 0x40), weight, _mm256_loadu_pd(to[2])));
+    }
+    _mm256_zeroupper();
 }
 #endif
 
-// Smallest `top` for which everything outside a + b <= top and c < lanes stays
-// within the tolerances, or -1. bound receives the value and gradient bounds.
-int choose_top(const double* sums, const int* terms, const double* scale, const double* tail,
-               double value_tol, double gradient_tol, int lanes, double* bound) {
-    double diagonal[31][4] = {}, lost[4] = {tail[0], tail[1], tail[1], tail[1]};
-    for (int a = 0; a < terms[0]; ++a) {
-        for (int b = 0; b < terms[1]; ++b) {
-            const double* s = sums + 4 * (static_cast<size_t>(a) * terms[1] + b);
-            const bool inside = a < lanes && b < lanes;
-            const double x = scale[0] * a * a, y = scale[1] * b * b, z = scale[2];
-            double* kept = inside ? diagonal[a + b] : lost;
-            kept[0] += s[0]; kept[1] += x * s[0]; kept[2] += y * s[0]; kept[3] += z * s[1];
-            double* rest = lanes == 16 && inside ? kept : lost;
-            rest[0] += s[2]; rest[1] += x * s[2]; rest[2] += y * s[2]; rest[3] += z * s[3];
-        }
-    }
-    int top = 2 * (lanes - 1);
-    const auto fits = [&](const double* v) {
-        // 0.1 % covers the rounding of block edges and of the bound itself.
-        return 1.001 * v[0] <= value_tol &&
-               (gradient_tol <= 0 || 1.001 * std::max({v[1], v[2], v[3]}) <= gradient_tol);
+// Smallest `top` for which the terms outside the block stay within `limit`, or -1.
+// lost holds what is missing already and receives the total.
+int choose_top(const Sums& sums, int lanes, const double* limit, double* lost) {
+    const auto add = [](const double* from, double* to) {
+        for (int m = 0; m < 4; ++m) to[m] += from[m];
     };
+    const auto fits = [&](const double* v) {
+        return v[0] <= limit[0] && v[1] <= limit[1] && v[2] <= limit[2] && v[3] <= limit[3];
+    };
+    int top = 2 * (lanes - 1);
+    if (lanes == 8)
+        for (int d = 0; d < 31; ++d) {
+            for (int k = 0; k < 3; ++k) add(sums.part[1][d][k], lost);
+            add(sums.part[0][d][2], lost);
+            if (d > top - kOuter) add(sums.part[0][d][1], lost);
+        }
     if (!fits(lost)) return -1;
     for (; top > 0; --top) {
         double more[4];
-        for (int m = 0; m < 4; ++m) more[m] = lost[m] + diagonal[top][m];
+        std::copy(lost, lost + 4, more);
+        if (lanes == 8) {
+            add(sums.part[0][top][0], more);
+            if (top >= kOuter) add(sums.part[0][top - kOuter][1], more);
+        } else {
+            for (int m = 0; m < 6; ++m) add(sums.part[m / 3][top][m % 3], more);
+        }
         if (!fits(more)) break;
         std::copy(more, more + 4, lost);
     }
-    bound[0] = 1.001 * lost[0];
-    bound[1] = 1.001 * std::max({lost[1], lost[2], lost[3]});
     return top;
-}
-
-inline int row_count(int top, int lanes) {
-    int rows = 0;
-    for (int b = 0; b < lanes && b <= top; ++b) rows += std::min(lanes - 1, top - b) + 1;
-    return rows;
 }
 
 // Fill the table. Returns false if it would need more than max_bytes.
@@ -863,11 +939,16 @@ bool build_table(const Coeff& c, Table& table, double value_tol, double gradient
 #endif
         product_portable(a, sa, b, sb, out, sc, m, n, cols);
     };
+    auto add_rows = add_rows_portable;
+#if NG_X64
+    if (kHasAvx2) add_rows = add_rows_avx2;
+#endif
     const Axis &ax = table.axis[0], &ay = table.axis[1], &az = table.axis[2];
-    const int nx = c.n[0], ny = c.n[1], nz = c.n[2], terms[3] = {ax.terms, ay.terms, az.terms};
+    const int nx = c.n[0], ny = c.n[1], nz = c.n[2], cols = az.terms <= 12 ? 12 : 16;
     const size_t pad = (static_cast<size_t>(nz) + 3) & ~size_t(3), plane = ny * pad;
     const size_t qx = ax.terms, qy = ay.terms, rows = qx * qy;
-    Buffer<double> full(nx * plane), one(qx * plane), two(rows * pad), three(rows * 16), sums(rows * 4);
+    Buffer<double> full(nx * plane), one(qx * plane), two(rows * pad), used((rows + 3) * pad),
+        three((rows + 3) * 16);
     std::fill_n(full.get(), full.size(), 0.0);
     for (int i = 0; i < nx * ny; ++i)
         for (int k = 0; k < nz; ++k) full.get()[i * pad + k] = c.data[static_cast<size_t>(i) * nz + k];
@@ -879,6 +960,22 @@ bool build_table(const Coeff& c, Table& table, double value_tol, double gradient
             for (int t = 0; t < axis.terms; ++t) out[static_cast<size_t>(t) * axis.n + i] = in[16 * i + t];
     };
     std::vector<double> tx, ty;
+    // For each old z term, the largest sums of |new terms| and k^2 |new terms| in any block.
+    std::vector<double> spread(2 * pad, 0.0);
+    for (int k = 0; k < az.blocks; ++k)
+        for (int t = 0; t < nz; ++t) {
+            const double* in = az.change.data() + (static_cast<size_t>(k) * nz + t) * 16;
+            double plain = 0, square = 0;
+            for (int m = 0; m < 16; ++m) { plain += std::fabs(in[m]); square += m * m * std::fabs(in[m]); }
+            spread[t] = std::max(spread[t], plain);
+            spread[pad + t] = std::max(spread[pad + t], square * az.scale.get()[k]);
+        }
+    // 0.1 % covers the rounding of block edges and of the bound itself.
+    const double tol[4] = {value_tol / 1.001, gradient_tol / 1.001, gradient_tol / 1.001, gradient_tol / 1.001};
+    const int checked = gradient_tol > 0 ? 4 : 1;
+    std::vector<uint8_t> place_of(rows);
+    uint8_t ab[256][2];  // the rows (a, b) in use
+    Sums sums;
     std::vector<float> slab;
     std::vector<size_t> offsets;
     table.blocks.reserve(static_cast<size_t>(ax.blocks) * ay.blocks * az.blocks);
@@ -892,18 +989,66 @@ bool build_table(const Coeff& c, Table& table, double value_tol, double gradient
             for (size_t a = 0; a < qx; ++a)
                 product(ty.data(), ny, one.get() + a * plane, pad, two.get() + a * qy * pad, pad, ay.terms, ny,
                         static_cast<int>(pad));
+            // The highest diagonals a + b are far below the tolerance. Bound them once
+            // for all z blocks and leave them out while they stay below 2 % of it.
+            double high[31][4] = {};
+            for (size_t a = 0; a < qx; ++a)
+                for (size_t b = 0; b < qy; ++b) {
+                    const double* row = two.get() + (a * qy + b) * pad;
+                    double plain = 0, square = 0;
+                    for (size_t t = 0; t < pad; ++t) {
+                        plain += std::fabs(row[t]) * spread[t];
+                        square += std::fabs(row[t]) * spread[pad + t];
+                    }
+                    double* to = high[a + b];
+                    to[0] += plain; to[3] += square;
+                    to[1] += ax.scale.get()[i] * a * a * plain;
+                    to[2] += ay.scale.get()[j] * b * b * plain;
+                }
+            int diagonals = ax.terms + ay.terms - 1;
+            double skipped[4] = {};
+            for (; diagonals > 1; --diagonals) {
+                double more[4];
+                bool small = true;
+                for (int m = 0; m < 4; ++m) {
+                    more[m] = skipped[m] + high[diagonals - 1][m];
+                    small &= m >= checked || more[m] <= 0.02 * tol[m];
+                }
+                if (!small) break;
+                std::copy(more, more + 4, skipped);
+            }
+            size_t kept_count = 0;
+            for (size_t a = 0; a < qx; ++a)
+                for (size_t b = 0; b < qy && a + b < static_cast<size_t>(diagonals); ++b) {
+                    ab[kept_count][0] = static_cast<uint8_t>(a);
+                    ab[kept_count][1] = static_cast<uint8_t>(b);
+                    std::copy_n(two.get() + (a * qy + b) * pad, pad, used.get() + kept_count * pad);
+                    place_of[a * qy + b] = static_cast<uint8_t>(kept_count++);
+                }
+            // Whole groups of four rows are faster to multiply.
+            const size_t padded = (kept_count + 3) & ~size_t(3);
+            std::fill(used.get() + kept_count * pad, used.get() + padded * pad, 0.0);
             for (int k = 0; k < az.blocks; ++k) {
-                product(two.get(), pad, az.change.data() + static_cast<size_t>(k) * nz * 16, 16, three.get(), 16,
-                        static_cast<int>(rows), nz, 16);
-                for (size_t r = 0; r < rows; ++r) row_sums(three.get() + 16 * r, sums.get() + 4 * r);
-                const double scale[3] = {ax.scale.get()[i], ay.scale.get()[j], az.scale.get()[k]};
-                double tail[2], bound[2] = {0, 0};
-                for (int m = 0; m < 2; ++m)
-                    tail[m] = ax.tail[2 * i + m] + ay.tail[2 * j + m] + az.tail[2 * k + m];
-                int lanes = 8, top = choose_top(sums.get(), terms, scale, tail, value_tol, gradient_tol, 8, bound);
+                product(used.get(), pad, az.change.data() + static_cast<size_t>(k) * nz * 16, 16, three.get(), cols,
+                        static_cast<int>(padded), nz, cols);
+                std::memset(&sums, 0, sizeof sums);
+                add_rows(three.get(), ab, static_cast<int>(kept_count), cols, sums);
+                // The sums leave out the inverse half widths, so the limits do too.
+                const double scale[4] = {1, ax.scale.get()[i], ay.scale.get()[j], az.scale.get()[k]};
+                double start[4], lost[4], limit[4];
+                for (int m = 0; m < 4; ++m) {
+                    const int kind = m > 0;
+                    const double tail = ax.tail[2 * i + kind] + ay.tail[2 * j + kind] + az.tail[2 * k + kind];
+                    start[m] = (tail + skipped[m]) / scale[m];
+                    limit[m] = m < checked ? tol[m] / scale[m] : INFINITY;
+                }
+                int lanes = 8, top;
+                std::copy(start, start + 4, lost);
+                top = choose_top(sums, 8, limit, lost);
                 if (top < 0) {
                     lanes = 16;
-                    top = choose_top(sums.get(), terms, scale, tail, value_tol, gradient_tol, 16, bound);
+                    std::copy(start, start + 4, lost);
+                    top = choose_top(sums, 16, limit, lost);
                 }
                 offsets.push_back(slab.size());
                 if (top < 0) {
@@ -911,20 +1056,25 @@ bool build_table(const Coeff& c, Table& table, double value_tol, double gradient
                     table.blocks.push_back({nullptr, -1, 0});
                     continue;
                 }
-                table.value_bound = std::max(table.value_bound, bound[0]);
-                table.gradient_bound = std::max(table.gradient_bound, bound[1]);
+                table.value_bound = std::max(table.value_bound, 1.001 * lost[0]);
+                for (int m = 1; m < 4; ++m)
+                    table.gradient_bound = std::max(table.gradient_bound, 1.001 * lost[m] * scale[m]);
                 table.wide += lanes == 16;
                 table.lanes = std::max(table.lanes, lanes);
                 table.blocks.push_back({c.data, static_cast<int16_t>(top), static_cast<int16_t>(lanes)});
-                const size_t at = slab.size(), size = static_cast<size_t>(row_count(top, lanes)) * lanes;
+                // Rows of 8 need 32-byte alignment.
+                const size_t at = slab.size(), size = (static_cast<size_t>(block_size(top, lanes)) + 7) & ~size_t(7);
                 if ((at + size) * sizeof(float) + table.bytes > max_bytes) return false;
                 slab.resize(at + size, 0.0f);
                 float* out = slab.data() + at;
-                for (int b = 0; b < lanes && b <= top; ++b)
-                    for (int a = 0; a < lanes && a <= top - b; ++a, out += lanes)
-                        if (static_cast<size_t>(a) < qx && static_cast<size_t>(b) < qy)
-                            for (int m = 0; m < lanes; ++m)
-                                out[m] = static_cast<float>(three.get()[(a * qy + b) * 16 + m]);
+                each_row(top, lanes, [&](int a, int b, int terms) {
+                    // Terms that were not computed count as lost and stay 0.
+                    if (a < ax.terms && b < ay.terms && a + b < diagonals) {
+                        const double* row = three.get() + static_cast<size_t>(place_of[a * qy + b]) * cols;
+                        for (int m = 0; m < std::min(terms, cols); ++m) out[m] = static_cast<float>(row[m]);
+                    }
+                    out += terms;
+                });
             }
         }
         Buffer<float> kept(slab.size());
@@ -935,6 +1085,14 @@ bool build_table(const Coeff& c, Table& table, double value_tol, double gradient
         table.bytes += slab.size() * sizeof(float);
         table.slabs.push_back(std::move(kept));
     }
+    // Counting sort by shape.
+    uint32_t at[kDense + 2] = {};
+    for (const Block& block : table.blocks) ++at[shape(block) + 1];
+    for (int s = 0; s <= kDense; ++s) at[s + 1] += at[s];
+    table.rank.resize(table.blocks.size());
+    table.ranked.resize(table.blocks.size());
+    for (size_t b = 0; b < table.blocks.size(); ++b)
+        table.ranked[table.rank[b] = at[shape(table.blocks[b])]++] = static_cast<uint32_t>(b);
     for (Axis& axis : table.axis) {
         std::vector<double>().swap(axis.change);
         std::vector<double>().swap(axis.tail);
@@ -1003,12 +1161,13 @@ void point_portable(Group& g, const uint8_t* list, int count, bool gradient) {
         const float* c = g.data[p];
         float inner[L][L] = {}, slope[L][L] = {};
         const int last = std::min(L - 1, top);
-        for (int b = 0; b <= last; ++b)
-            for (int a = 0; a <= std::min(L - 1, top - b); ++a, c += L)
-                for (int k = 0; k < L; ++k) {
-                    inner[a][k] += c[k] * g.t[1][b][p];
-                    if (gradient) slope[a][k] += c[k] * g.d[1][b][p];
-                }
+        each_row(top, L, [&](int a, int b, int terms) {
+            for (int k = 0; k < terms; ++k) {
+                inner[a][k] += c[k] * g.t[1][b][p];
+                if (gradient) slope[a][k] += c[k] * g.d[1][b][p];
+            }
+            c += terms;
+        });
         float v = 0, x = 0, y = 0, z = 0;
         for (int a = last; a >= 0; --a) {
             float row = 0, row_y = 0, row_z = 0;
@@ -1106,24 +1265,25 @@ NG_AVX2 void basis_local_avx2(Group& g, int count, int lanes, bool gradient) {
     _mm256_zeroupper();
 }
 
-NG_AVX2 NG_INLINE void prefetch(const float* data, int rows) {
-    for (int r = 0; r < rows; r += 2) _mm_prefetch(reinterpret_cast<const char*>(data + 8 * r), _MM_HINT_T0);
+// Fetch the block of list[m], unless the point before it has the same block.
+NG_AVX2 NG_INLINE void prefetch(const Group& g, const uint8_t* list, int m, int count, int size) {
+    if (m >= count || g.data[list[m]] == g.data[list[m - 1]]) return;
+    const float* data = g.data[list[m]];
+    for (int at = 0; at < size; at += 16) _mm_prefetch(reinterpret_cast<const char*>(data + at), _MM_HINT_T0);
 }
 
-// Rows before row (b, a) of a narrow block.
-constexpr int row_at(int top, int b, int a) {
-    int rows = a;
-    for (int i = 0; i < b; ++i) rows += (top - i < 7 ? top - i : 7) + 1;
-    return rows;
+// Row (b, a) of a narrow block, zero beyond the terms it has.
+template <int Top, int B, int A>
+NG_AVX2 NG_INLINE __m256 row(const float* c) {
+    constexpr int at = narrow_at(Top, B, A);
+    if constexpr (A + B <= Top - kOuter) return _mm256_load_ps(c + at);
+    else return _mm256_zextps128_ps256(_mm_load_ps(c + at));
 }
 
 constexpr int kAhead = 3;  // points to prefetch ahead
 
 #define NG_TERM(A, B)                                                                             \
-    if constexpr (Top >= (A) + (B)) {                                                             \
-        constexpr int at = 8 * row_at(Top, B, A);                                                 \
-        r##A = _mm256_fmadd_ps(_mm256_load_ps(c + at), y, r##A);                                  \
-    }
+    if constexpr (Top >= (A) + (B)) r##A = _mm256_fmadd_ps(row<Top, B, A>(c), y, r##A);
 #define NG_COLUMN(B)                                                                              \
     if constexpr (Top >= (B)) {                                                                   \
         const __m256 y = _mm256_broadcast_ss(ty + (B)*kGroup);                                    \
@@ -1133,9 +1293,9 @@ constexpr int kAhead = 3;  // points to prefetch ahead
 
 template <int Top>
 NG_AVX2 void narrow_avx2(Group& g, const uint8_t* list, int count) {
-    constexpr int rows = row_at(Top, Top < 7 ? Top + 1 : 8, 0);
+    constexpr int size = block_size(Top, 8);
     for (int m = 0; m < count; ++m) {
-        if (m + kAhead < count) prefetch(g.data[list[m + kAhead]], rows);
+        prefetch(g, list, m + kAhead, count, size);
         const int p = list[m];
         const float *c = g.data[p], *tx = &g.t[0][0][p], *ty = &g.t[1][0][p];
         __m256 r0 = _mm256_setzero_ps(), r1 = r0, r2 = r0, r3 = r0, r4 = r0, r5 = r0, r6 = r0, r7 = r0;
@@ -1163,8 +1323,7 @@ NG_AVX2 void narrow_avx2(Group& g, const uint8_t* list, int count) {
 // Four a at a time: value rows r and d/dy rows s share each load.
 #define NG_TERM(A, I, B)                                                                          \
     if constexpr (Top >= First + (I) + (B)) {                                                     \
-        constexpr int at = 8 * row_at(Top, B, First + (I));                                       \
-        const __m256 v = _mm256_load_ps(c + at);                                                  \
+        const __m256 v = row<Top, B, First + (I)>(c);                                             \
         r##A = _mm256_fmadd_ps(v, y, r##A);                                                       \
         s##A = _mm256_fmadd_ps(v, e, s##A);                                                       \
     }
@@ -1208,9 +1367,9 @@ NG_AVX2 NG_INLINE void store_gradient(Group& g, int p, __m256 v, __m256 vx, __m2
 
 template <int Top>
 NG_AVX2 void narrow_gradient_avx2(Group& g, const uint8_t* list, int count) {
-    constexpr int rows = row_at(Top, Top < 7 ? Top + 1 : 8, 0);
+    constexpr int size = block_size(Top, 8);
     for (int m = 0; m < count; ++m) {
-        if (m + kAhead < count) prefetch(g.data[list[m + kAhead]], rows);
+        prefetch(g, list, m + kAhead, count, size);
         const int p = list[m];
         const float *tx = &g.t[0][0][p], *ty = &g.t[1][0][p], *dx = &g.d[0][0][p], *dy = &g.d[1][0][p];
         __m256 v = _mm256_setzero_ps(), vx = v, vy = v;
@@ -1289,6 +1448,135 @@ void place(Group& g, const Table& table, const LocalOps& ops, const Points& pts,
     }
 }
 
+// Evaluates points with the table and collects those for the dense kernel.
+struct TableRun {
+    const Table& table;
+    const LocalOps& ops;
+    const Points& pts;
+    float *out, *grad;
+    std::vector<Py_ssize_t> left;
+    Group g;
+    bool outside[kGroup];
+    Py_ssize_t source[kGroup];
+
+    // A constructor, because an aggregate would clear the whole group first.
+    TableRun(const Table& t, const LocalOps& o, const Points& p, float* values, float* gradient)
+        : table(t), ops(o), pts(p), out(values), grad(gradient) {}
+
+    size_t cell(int p) const {
+        return (static_cast<size_t>(g.index[0][p]) * table.axis[1].blocks + g.index[1][p]) * table.axis[2].blocks +
+               g.index[2][p];
+    }
+
+    // Evaluate the listed points of the group, which share a shape, and store the results.
+    void kernel(int which, const uint8_t* list, int count) {
+        if (which == kWide) ops.wide(g, list, count, grad != nullptr);
+        else (grad ? ops.narrow_gradient : ops.narrow)[which](g, list, count);
+        for (int m = 0; m < count; ++m) {
+            const int p = list[m];
+            out[source[p]] = g.value[p];
+            if (grad)
+                for (int a = 0; a < 3; ++a) grad[3 * source[p] + a] = g.gradient[p][a] * g.scale[a][p];
+        }
+    }
+
+    // Points in the order given: bucket each group by shape.
+    void in_order(Py_ssize_t start, Py_ssize_t end) {
+        for (; start < end; start += kGroup) {
+            const int count = static_cast<int>(std::min<Py_ssize_t>(kGroup, end - start)), padded = (count + 15) & ~15;
+            for (int p = 0; p < count; ++p) source[p] = start + p;
+            place(g, table, ops, pts, source, count, outside);
+            uint8_t bucket[kGroup], list[kGroup];
+            int sizes[kDense + 1] = {}, at[kDense + 1] = {};
+            for (int p = 0; p < count; ++p) {
+                const Block& block = table.blocks[cell(p)];
+                g.data[p] = block.data;
+                g.top[p] = block.top;
+                bucket[p] = static_cast<uint8_t>(outside[p] ? kDense : shape(block));
+                ++sizes[bucket[p]];
+            }
+            for (int b = 1; b <= kDense; ++b) at[b] = at[b - 1] + sizes[b - 1];
+            for (int p = 0; p < count; ++p) list[at[bucket[p]]++] = static_cast<uint8_t>(p);
+            for (int a = 0; a < 3; ++a) {
+                const float *mid = table.axis[a].mid.get(), *scale = table.axis[a].scale.get();
+                for (int p = 0; p < padded; ++p) {
+                    g.mid[a][p] = mid[g.index[a][p]];
+                    g.scale[a][p] = scale[g.index[a][p]];
+                }
+            }
+            ops.basis(g, padded, sizes[kWide] ? 16 : 8, grad != nullptr);
+            int from = 0;
+            for (int b = 0; b < kDense; from += sizes[b++])
+                if (sizes[b]) kernel(b, list + from, sizes[b]);
+            for (; from < count; ++from) left.push_back(source[list[from]]);
+        }
+    }
+
+    // Many points: visit them block by block, so that a block is fetched from
+    // memory once per chunk instead of once per point, and blocks by shape, so
+    // that a group runs through one kernel.
+    void by_block(Py_ssize_t start, Py_ssize_t end) {
+        constexpr Py_ssize_t kChunk = 1 << 17;
+        const size_t most = static_cast<size_t>(std::min(kChunk, end - start)), blocks = table.ranked.size();
+        std::vector<uint32_t> key(most), order(most), last(blocks + 2);
+        uint8_t list[kGroup];
+        for (int p = 0; p < kGroup; ++p) list[p] = static_cast<uint8_t>(p);
+        for (; start < end; start += kChunk) {
+            const Py_ssize_t size = std::min(kChunk, end - start);
+            std::fill(last.begin(), last.end(), 0);
+            for (Py_ssize_t base = 0; base < size; base += kGroup) {
+                const int count = static_cast<int>(std::min<Py_ssize_t>(kGroup, size - base));
+                for (int p = 0; p < count; ++p) source[p] = start + base + p;
+                place(g, table, ops, pts, source, count, outside);
+                for (int p = 0; p < count; ++p) {
+                    const uint32_t k = outside[p] ? static_cast<uint32_t>(blocks) : table.rank[cell(p)];
+                    key[base + p] = k;
+                    ++last[k + 1];
+                }
+            }
+            for (size_t b = 0; b <= blocks; ++b) last[b + 1] += last[b];
+            for (Py_ssize_t i = 0; i < size; ++i) order[last[key[i]]++] = static_cast<uint32_t>(i);
+            // last[b] is now the end of block b in `order`.
+            int count = 0, now = 0;
+            const auto flush = [&] {
+                if (!count) return;
+                const int padded = (count + 15) & ~15;
+                for (int a = 0; a < 3; ++a)
+                    for (int p = count; p < padded; ++p) g.x[a][p] = g.mid[a][p] = g.scale[a][p] = 0.0f;
+                ops.basis(g, padded, now == kWide ? 16 : 8, grad != nullptr);
+                kernel(now, list, count);
+                count = 0;
+            };
+            uint32_t i = 0;
+            for (size_t b = 0; b < blocks; ++b) {
+                if (i == last[b]) continue;
+                const size_t id = table.ranked[b], ky = table.axis[1].blocks, kz = table.axis[2].blocks;
+                const size_t index[3] = {id / kz / ky, id / kz % ky, id % kz};
+                const Block& block = table.blocks[id];
+                if (shape(block) != now) flush();
+                now = shape(block);
+                if (now == kDense) break;
+                while (i < last[b]) {
+                    if (count == kGroup) flush();
+                    const int stop = static_cast<int>(std::min<uint32_t>(kGroup, count + (last[b] - i)));
+                    for (int a = 0; a < 3; ++a) {
+                        std::fill(g.mid[a] + count, g.mid[a] + stop, table.axis[a].mid.get()[index[a]]);
+                        std::fill(g.scale[a] + count, g.scale[a] + stop, table.axis[a].scale.get()[index[a]]);
+                    }
+                    for (; count < stop; ++count) {
+                        const Py_ssize_t s = source[count] = start + order[i++];
+                        for (int a = 0; a < 3; ++a) g.x[a][count] = pts.at(s, a);
+                        g.data[count] = block.data;
+                        g.top[count] = block.top;
+                    }
+                }
+            }
+            flush();
+            for (; i < size; ++i) left.push_back(start + order[i]);
+        }
+    }
+};
+
 // Evaluate points [start, end) with the table.
 void table_range(const Coeff& c, const Table& table, const Points& pts, float* out, float* grad,
                  Py_ssize_t start, Py_ssize_t end, bool avx2) {
@@ -1297,76 +1585,10 @@ void table_range(const Coeff& c, const Table& table, const Points& pts, float* o
 #else
     const LocalOps& ops = kPortableLocal;
 #endif
-    Group g;
-    bool outside[kGroup];
-    Py_ssize_t source[kGroup];
-    const size_t ky = table.axis[1].blocks, kz = table.axis[2].blocks, blocks = table.blocks.size();
-    const auto block_of = [&](int p) { return (g.index[0][p] * ky + g.index[1][p]) * kz + g.index[2][p]; };
-    std::vector<Py_ssize_t> left;  // points for the dense kernel
-
-    // Visit large batches block by block, so that a block is fetched from memory
-    // once per chunk instead of once per point.
-    constexpr Py_ssize_t kChunk = 1 << 17;
-    const bool sorted = end - start >= static_cast<Py_ssize_t>(blocks / 2);
-    std::vector<uint32_t> key, order, first;
-    if (sorted) {
-        const size_t most = static_cast<size_t>(std::min(kChunk, end - start));
-        key.resize(most);
-        order.resize(most);
-    }
-    for (Py_ssize_t chunk = start; chunk < end; chunk += kChunk) {
-        const Py_ssize_t size = std::min(kChunk, end - chunk);
-        if (sorted) {
-            first.assign(blocks + 1, 0);
-            for (Py_ssize_t base = 0; base < size; base += kGroup) {
-                const int count = static_cast<int>(std::min<Py_ssize_t>(kGroup, size - base));
-                for (int p = 0; p < count; ++p) source[p] = chunk + base + p;
-                place(g, table, ops, pts, source, count, outside);
-                for (int p = 0; p < count; ++p) ++first[(key[base + p] = static_cast<uint32_t>(block_of(p))) + 1];
-            }
-            for (size_t b = 0; b < blocks; ++b) first[b + 1] += first[b];
-            for (Py_ssize_t i = 0; i < size; ++i) order[first[key[i]]++] = static_cast<uint32_t>(i);
-        }
-        for (Py_ssize_t base = 0; base < size; base += kGroup) {
-            const int count = static_cast<int>(std::min<Py_ssize_t>(kGroup, size - base));
-            for (int p = 0; p < count; ++p) source[p] = chunk + (sorted ? order[base + p] : base + p);
-            place(g, table, ops, pts, source, count, outside);
-            // Bucket the points by block shape: each kernel then runs over a list.
-            uint8_t bucket[kGroup], list[kGroup];
-            int sizes[17] = {}, at[17] = {};
-            for (int p = 0; p < count; ++p) {
-                const Block& block = table.blocks[block_of(p)];
-                g.data[p] = block.data;
-                g.top[p] = block.top;
-                bucket[p] = static_cast<uint8_t>(outside[p] || !block.data ? 16 : block.lanes == 16 ? 15 : block.top);
-                ++sizes[bucket[p]];
-            }
-            for (int b = 1; b < 17; ++b) at[b] = at[b - 1] + sizes[b - 1];
-            const int first_dense = at[16];
-            for (int p = 0; p < count; ++p) list[at[bucket[p]]++] = static_cast<uint8_t>(p);
-            const int padded = (count + 15) & ~15;
-            for (int a = 0; a < 3; ++a) {
-                const float *mid = table.axis[a].mid.get(), *scale = table.axis[a].scale.get();
-                for (int p = 0; p < padded; ++p) {
-                    g.mid[a][p] = mid[g.index[a][p]];
-                    g.scale[a][p] = scale[g.index[a][p]];
-                }
-            }
-            ops.basis(g, padded, table.lanes, grad != nullptr);
-            for (int b = 0, from = 0; b < 16; from += sizes[b++]) {
-                if (!sizes[b]) continue;
-                if (b == 15) ops.wide(g, list + from, sizes[b], grad != nullptr);
-                else (grad ? ops.narrow_gradient : ops.narrow)[b](g, list + from, sizes[b]);
-            }
-            for (int m = 0; m < first_dense; ++m) {
-                const int p = list[m];
-                out[source[p]] = g.value[p];
-                if (grad)
-                    for (int a = 0; a < 3; ++a) grad[3 * source[p] + a] = g.gradient[p][a] * g.scale[a][p];
-            }
-            for (int m = first_dense; m < count; ++m) left.push_back(source[list[m]]);
-        }
-    }
+    TableRun run(table, ops, pts, out, grad);
+    if (end - start >= static_cast<Py_ssize_t>(table.blocks.size() / 2)) run.by_block(start, end);
+    else run.in_order(start, end);
+    const std::vector<Py_ssize_t>& left = run.left;
     if (left.empty()) return;
     const Py_ssize_t count = static_cast<Py_ssize_t>(left.size());
     std::vector<float> where(3 * left.size()), value(left.size()), slope(grad ? 3 * left.size() : 0);

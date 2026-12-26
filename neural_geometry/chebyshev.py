@@ -137,17 +137,15 @@ def block_axis(coeff, axis, blocks, value_tol, gradient_tol):
     angle = np.pi * (np.arange(n) + 0.5) / n
     fit = np.cos(np.outer(np.arange(n), angle)) * 2 / n
     fit[0] /= 2
-    others = np.moveaxis(coeff, axis, 0).reshape(n, -1).astype(np.float64)
-    degree = np.arange(n)
-    steepest = max(size - 1 for size in coeff.shape) ** 2
-    change = np.empty((blocks, n, n))
-    value, slope = np.empty((blocks, n)), np.empty((blocks, n))
-    for b in range(blocks):
-        nodes = mid[b] + np.cos(angle) / float(scale[b])
-        change[b] = fit @ chebyshev_basis(nodes, n).T
-        total = np.abs(change[b] @ others).sum(1)
-        value[b] = total
-        slope[b] = total * np.maximum(degree**2 * float(scale[b]), steepest)
+    nodes = mid[:, None] + np.cos(angle) / scale[:, None].astype(np.float64)
+    basis = chebyshev_basis(nodes.ravel(), n).reshape(n, blocks, n)
+    change = fit @ basis.transpose(1, 2, 0)
+    # Sum over the other axes first: a little looser than bounding every new
+    # coefficient, but the terms beyond the last one kept are tiny either way.
+    size = np.abs(np.moveaxis(coeff, axis, 0).reshape(n, -1)).sum(1, dtype=np.float64)
+    value = np.abs(change) @ size
+    steepest = max(terms - 1 for terms in coeff.shape) ** 2
+    slope = value * np.maximum(np.arange(n) ** 2 * scale[:, None].astype(np.float64), steepest)
     # tail[..., q] bounds what is lost by keeping q terms.
     tail = np.zeros((blocks, n + 1, 2))
     tail[:, :n] = np.stack((value, slope), -1)[:, ::-1].cumsum(1)[:, ::-1]
@@ -216,7 +214,7 @@ class ChebyshevField:
         """Re-expand the field on small blocks to speed up later point queries.
 
         The table is working memory, not part of the stored representation: about
-        13 MB for n = 25 against 62.5 kB of coefficients. Truncation changes no value
+        8 MB for n = 25 against 62.5 kB of coefficients. Truncation changes no value
         by more than value_tol and, with gradient=True, no partial derivative by more
         than gradient_tol, anywhere in the cube. table_info reports the bounds that
         were reached. Returns False, and leaves the field as it was, when there is no
