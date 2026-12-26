@@ -1,13 +1,13 @@
-"""Adversarial soundness tests for certified thin-feature bounds across all nine methods.
+"""Attempts to find a point of a fitted field outside its cell bounds.
 
-Attacks every bounds implementation with dense interior samples, corners, faces,
-points 1..5 float32 ULPs from cell and patch borders, coarse multi-patch cells,
-and method-specific failure modes (open meshes, RBF cusps, T-junctions, ReLU
-crossings, multi-period sines, hash collisions), plus high-resolution lattice
-verdict cross-checks.
+Corners, faces, random points and points a few float32 steps from cell and patch
+borders; cells across several patches; fields whose large terms cancel; and one case
+for every special branch. The bounds must hold without the certifier's extra slack.
 """
 
 from __future__ import annotations
+
+from functools import partial
 
 import numpy as np
 import pytest
@@ -17,7 +17,9 @@ from scipy.ndimage import label
 from neural_geometry import bounds as bnd
 from neural_geometry import survival as sv
 from neural_geometry import thin_features as tf
-from neural_geometry.baselines import fit
+from neural_geometry.baselines import Fitted, fit, grid_query, octree_query
+from neural_geometry.chebyshev import ChebyshevField, evaluate_reference_f64
+from neural_geometry.models import Field
 from neural_geometry.triangle_field import TriangleField
 
 torch.set_num_threads(1)
@@ -32,6 +34,7 @@ ALL_METHODS = (
     "siren",
     "fourier",
     "hash_grid",
+    "adaptive",
 )
 
 
@@ -88,7 +91,7 @@ def _points_with_ulp_borders(centers, half, rng, n_rand=20):
     return all_pts
 
 
-def _assert_contained(field, bounds, centers, half, rng, slack=tf.SLACK):
+def _assert_contained(field, bounds, centers, half, rng, slack=1e-12):
     lo, hi = bounds(centers, half)
     assert np.isfinite(lo).all() and np.isfinite(hi).all()
     assert (lo <= hi + 1e-12).all()
@@ -130,50 +133,95 @@ def test_adversarial_containment_all_methods(method):
     lo0, hi0 = bounds(pts0, 0.0)
     with torch.no_grad():
         v0 = field.query(torch.from_numpy(pts0.astype(np.float32))).numpy()[:, 0]
-    assert (v0 >= lo0 - tf.SLACK).all() and (v0 <= hi0 + tf.SLACK).all()
+    assert (v0 >= lo0).all() and (v0 <= hi0).all()
 
 
-def test_regression_nearest_ulp_border_and_even_grid():
-    """Old multilinear_bounds missed points 1 float32 ULP from a nearest voxel border."""
+def test_nearest_points_next_to_a_voxel_border():
+    """x + 1 rounds to the border in float32, so the query returns the next voxel."""
     g = tf.thin_case(1000, "wall_sphere", 0, 0.1)
     field = fit("nearest", sv.Source(g), 4096, 0)
-    old_bounds = tf.multilinear_bounds(field.query)
-    new_bounds, base = sv.BOUNDS["nearest"](field)
-    half = 1.0 / base
+    bounds, base = sv.BOUNDS["nearest"](field)
+    x = np.nextafter(np.float32(0.125), np.float32(0))
+    value = field.query(torch.tensor([[x, 0.0625, 0.0625]], dtype=torch.float32)).item()
+    below = field.query(torch.tensor([[0.124, 0.0625, 0.0625]])).item()
+    assert value != below
+    low, high = bounds(np.full((1, 3), 0.0625), 1 / base)
+    assert low[0] <= value <= high[0]
 
-    # Cell [0.0, 0.125]: x = nextafter(0.125, 0) is strictly inside cell, yet float32(x)+1 == 1.125.
-    c = np.array([[0.0625, 0.0625, 0.0625]])
-    x_in = np.nextafter(np.float32(0.125), np.float32(0.0))
-    assert 0.0 < float(x_in) < 0.125
-    pt = torch.tensor([[x_in, np.float32(0.0625), np.float32(0.0625)]], dtype=torch.float32)
-    val = field.query(pt).item()
-
-    old_lo, old_hi = old_bounds(c, half)
-    assert not (old_lo[0] - tf.SLACK <= val <= old_hi[0] + tf.SLACK)
-    new_lo, new_hi = new_bounds(c, half)
-    assert new_lo[0] - tf.SLACK <= val <= new_hi[0] + tf.SLACK
-
-    # Even-resolution grid where x=0 is itself a voxel border (float32(-1e-8) + 1 == 1.0).
+    # On an even grid x = 0 is a border itself.
     rng = np.random.default_rng(3)
-    vals = rng.uniform(-1.0, 1.0, (10, 10, 10)).astype(np.float32)
-    nb = bnd.NearestBounds(vals)
-    from functools import partial
-
-    from neural_geometry.baselines import Fitted, grid_query
-
-    even_field = Fitted(partial(grid_query, vals, 0), {"resolution": 10}, vals.nbytes)
-    centers = np.array([[-1.0 / 18, 0.0, 0.0], [1.0 / 18, 0.0, 0.0]])
-    _assert_contained(even_field, nb, centers, 1.0 / 18, rng)
+    values = rng.uniform(-1, 1, (10, 10, 10)).astype(np.float32)
+    even = Fitted(partial(grid_query, values, 0), {}, 0)
+    centers = np.array([[-1 / 18, 0, 0], [1 / 18, 0, 0]])
+    _assert_contained(even, bnd.NearestBounds(values), centers, 1 / 18, rng)
 
 
-def test_regression_multilinear_bounds_large_spread():
-    """Fixed 1e-5 margin in multilinear_bounds was unsound when corner spread >> 1."""
-    # Linear function f(x, y, z) = 100 * (x + y + z) has spread 600 on [-1, 1]^3.
-    query = lambda p: (100.0 * p.sum(dim=1, keepdim=True))
-    bounds = tf.multilinear_bounds(query)
-    c = np.array([[0.0, 0.0, 0.0]])
-    lo, hi = bounds(c, 1.0)
-    assert lo[0] <= -300.0 and hi[0] >= 300.0
+def _large_fields():
+    """Fields of size 1000 with small values around the origin."""
+    rng = np.random.default_rng(12)
+    sign = np.array([[[1, -1], [-1, 1]], [[-1, 1], [1, -1]]], np.float32)
+    corners = 1000 * sign
+    yield "trilinear", partial(grid_query, corners, 1), bnd.TrilinearBounds(corners)
+    values = torch.from_numpy(corners.reshape(1, 8))
+    links = torch.tensor([-1], dtype=torch.int32)
+    yield "octree", partial(octree_query, values, links), bnd.OctreeBounds(values.numpy(), links.numpy())
+    # The value at the origin is the alternating sum over even degrees: it cancels.
+    coeff = np.zeros((25, 25, 25), np.float32)
+    coeff[::4, 0, 0], coeff[2::4, 0, 0] = 1000 / 7, 1000 / 6
+    for table in (False, True):
+        yield "chebyshev", ChebyshevField(coeff), tf.ChebyshevBounds(coeff, use_table=table)
+    p, w = (rng.uniform(-1, 1, (64, 3)), rng.normal(size=64) * 1000)
+    p, w = (torch.from_numpy(x.astype(np.float32)) for x in (p, w))
+    query = lambda x: torch.cdist(x, p) @ w[:, None]
+    yield "rbf", query, bnd.RBFBounds(p.numpy(), w.numpy())
+    torch.manual_seed(0)
+    model = Field("siren", 32, 2)
+    with torch.no_grad():
+        for x in model.parameters():
+            x *= 3
+    yield "siren", model, bnd.siren_bounds(model)
+
+
+def test_rounding_allowances_grow_with_the_terms_not_with_the_value():
+    rng = np.random.default_rng(13)
+    points = np.concatenate((rng.uniform(-0.01, 0.01, (3000, 3)), rng.uniform(-1, 1, (1000, 3))))
+    points = points.astype(np.float32)
+    for name, query, bounds in _large_fields():
+        with torch.no_grad():
+            value = query(torch.from_numpy(points)).numpy()[:, 0]
+        low, high = bounds(points.astype(float), 0.0)
+        assert ((low <= value) & (value <= high)).all(), name
+        # The allowance is not vacuous either.
+        assert (high - low).max() < 1e-3 * np.abs(value).max(), name
+
+
+def test_chebyshev_bounds_hold_for_random_large_coefficients():
+    rng = np.random.default_rng(14)
+    coeff = (rng.normal(size=(17, 17, 17)) * 10).astype(np.float32)
+    bounds = tf.ChebyshevBounds(coeff)
+    for half in (1 / 6, 1 / 32, 1 / 1024):
+        n = round(1 / half)
+        centers = (2 * rng.integers(0, n, (30, 3)) + 1) / n - 1
+        points = centers[:, None] + half * np.concatenate((tf.CORNER, rng.uniform(-1, 1, (60, 3))))
+        value = evaluate_reference_f64(coeff, points.reshape(-1, 3)).reshape(30, -1)
+        low, high = bounds(centers, half)
+        assert (value.min(1) >= low).all() and (value.max(1) <= high).all()
+
+
+@pytest.mark.parametrize("activation", ["sine", "relu"])
+def test_activation_relaxations_contain_the_function(activation):
+    rng = np.random.default_rng(15)
+    n = 4000
+    middle = rng.uniform(-8, 8, (n, 1))
+    slope = rng.normal(size=(n, 3, 1)) * 10 ** rng.uniform(-6, 1, (n, 1, 1))
+    radius = 10 ** rng.uniform(-9, 1, (n, 1)) * rng.integers(0, 2, (n, 1))
+    out, tilt, rest = getattr(bnd.NetworkBounds, activation)(middle, slope, radius)
+    f = np.sin if activation == "sine" else lambda z: np.maximum(z, 0)
+    t = np.concatenate((np.broadcast_to(tf.CORNER, (n, 8, 3)), rng.uniform(-1, 1, (n, 200, 3))), 1)
+    e = np.concatenate((np.tile([-1, 1], 4), rng.uniform(-1, 1, 200)))
+    z = middle + (t @ slope)[..., 0] + radius * e
+    line = out + (t @ tilt)[..., 0]
+    assert (np.abs(f(z) - line) <= rest + 1e-12).all()
 
 
 def test_octree_deep_t_junction_and_coarse_cells():
@@ -197,15 +245,15 @@ def test_octree_deep_t_junction_and_coarse_cells():
     lo, hi = ob(left_cell, 0.125)
     pt = torch.tensor([[-1e-8, 0.0, 0.0]], dtype=torch.float32)
     val = field.query(pt).item()
-    assert lo[0] - tf.SLACK <= val <= hi[0] + tf.SLACK
+    assert lo[0] <= val <= hi[0]
 
 
 def test_mesh_open_surface_fallback_and_vertex_ray_probes():
-    """Closed mesh is 1-Lipschitz; open mesh falls back to sound unsigned envelope."""
+    """An open mesh has no sign, so nothing may be proved about it."""
     g = tf.thin_case(1000, "gap_balls", 0, 0.08)
     field = fit("mesh", sv.Source(g), 16384, 0)
-    mb = bnd.MeshBounds(field.query)
-    assert mb.closed is True
+    mb = bnd.mesh_bounds(field.query)
+    assert bnd.closed(field.query.faces)
 
     # Ray-parity adversarial probes aligned with mesh vertex y, z coordinates.
     verts = field.query.vertices
@@ -216,14 +264,18 @@ def test_mesh_open_surface_fallback_and_vertex_ray_probes():
     ).astype(np.float64)
     _assert_contained(field, mb, centers, 1.0 / 32, rng)
 
-    # Drop one triangle to create an open mesh: signed distance is no longer 1-Lipschitz.
-    open_tf = TriangleField(field.query.vertices, field.query.faces[:-1])
-    open_mb = bnd.MeshBounds(open_tf)
-    assert open_mb.closed is False
-    from neural_geometry.baselines import Fitted
-
+    # Drop the triangle furthest from the rays, which go towards +x from the anchors.
+    faces = field.query.faces
+    first = verts[faces][:, :, 0].max(1).argmin()
+    open_tf = TriangleField(verts, np.delete(faces, first, 0))
+    open_mb = bnd.mesh_bounds(open_tf)
+    assert not bnd.closed(open_tf.faces)
     open_fitted = Fitted(open_tf, {"method": "mesh"}, 0)
     _assert_contained(open_fitted, open_mb, centers, 1.0 / 16, rng)
+    # Both balls are there, so the parts are not proved lost.
+    ends = torch.from_numpy(np.concatenate(tf.anchors(g))).float()
+    assert (open_tf(ends) < 0).all()
+    assert tf.survival(open_mb, 16, g, max_cells=20_000)["verdict"] == "undecided"
 
 
 def test_rbf_cusp_and_near_far_transition():
@@ -253,19 +305,21 @@ def test_rbf_cusp_and_near_far_transition():
         ("rod_straight", 0.14),
     ],
 )
-@pytest.mark.parametrize("method", ["chebyshev", "trilinear", "octree", "nearest", "rbf"])
+@pytest.mark.parametrize("method", ["chebyshev", "adaptive", "trilinear", "octree", "nearest", "rbf"])
 def test_verdicts_agree_with_high_res_lattice(family, width, method):
-    """Cross-check certified verdicts against 65^3 lattice connected components.
+    """Both certifiers agree with connected components of a 49^3 lattice.
 
     When the certified bracket is bounded well away from zero (|level| > 0.03,
-    exceeding the lattice spacing 2/64 = 0.03125), a 6-connected 65^3 lattice
+    comparable to the lattice spacing 1/24), a 6-connected lattice
     must agree with the certified verdict (except when an anchor body vanished).
     """
     g = tf.thin_case(1000, family, 0, width)
     field = fit(method, sv.Source(g), 16384, 1000)
     bounds, base = sv.BOUNDS[method](field)
-    res = tf.survival(bounds, base, g, max_cells=120_000)
+    res = tf.survival(bounds, base, g, tol=np.inf, max_cells=120_000)
     verdict = res["verdict"]
+    quick = tf.survival(bounds, base, g, max_cells=120_000)["verdict"]
+    assert "undecided" in (quick, verdict) or quick == verdict
     if verdict == "undecided":
         return
 

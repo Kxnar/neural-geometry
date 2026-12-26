@@ -85,19 +85,8 @@ def test_nearest_bounds_are_exact():
     assert lo_b[0] - tf.SLACK <= val <= hi_b[0] + tf.SLACK
 
 
-def test_all_nine_methods_registered_in_bounds():
-    expected = {
-        "nearest",
-        "trilinear",
-        "octree",
-        "chebyshev",
-        "rbf",
-        "mesh",
-        "siren",
-        "fourier",
-        "hash_grid",
-    }
-    assert expected <= set(sv.BOUNDS)
+def test_every_method_has_bounds():
+    assert set(sv.BOUNDS) == set(sv.TIERS) - {"oracle"}
 
 
 def test_half_width_recovers_a_known_curve():

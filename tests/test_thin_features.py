@@ -8,6 +8,7 @@ import torch
 
 from neural_geometry import thin_features as tf
 from neural_geometry.baselines import fit
+from neural_geometry.survival import BOUNDS
 
 
 class Source:
@@ -83,8 +84,7 @@ def test_cell_bounds_contain_dense_samples(method):
     if method == "chebyshev":
         bounds = tf.ChebyshevBounds(field.query.coeff, blocks=8)
     else:
-        bounds = tf.multilinear_bounds(field.query)
-        base = field.metadata.get("resolution", 33) - 1
+        bounds, base = BOUNDS[method](field)
     for scale in (1, 4):
         half = 1 / (base * scale)
         centers = cells(rng, 400, half)
@@ -179,6 +179,18 @@ def test_joined_gives_up_at_its_limits():
     for limits in ({"max_cells": 6000}, {"max_depth": 1}):
         answer, used, _ = tf.joined(bounds, 16, *tf.anchors(g), **limits)
         assert answer is None and used <= limits.get("max_cells", np.inf)
+
+
+def test_an_uncertain_anchor_is_not_proved_lost():
+    g = tf.thin_case(5, "gap_balls", 0, 0.1)
+    exact = tf.lipschitz_bounds(Source(g))
+
+    def vague(centers, half):
+        low, high = exact(centers, half)
+        return (low, high) if half else (low - 1, high + 1)
+
+    assert tf.survival(exact, 32, g)["verdict"] == "survived"
+    assert tf.survival(vague, 32, g)["verdict"] == "undecided"
 
 
 def test_a_missing_body_counts_as_lost():

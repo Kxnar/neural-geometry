@@ -44,60 +44,24 @@ class Source:
         return tf.thin_sdf(points.double(), self.g).float()
 
 
-def _chebyshev(field):
-    return tf.ChebyshevBounds(field.query.coeff), 32
-
-
-def _nearest(field):
-    return bnd.NearestBounds(field.query.args[0]), 2 * (field.metadata["resolution"] - 1)
-
-
-def _trilinear(field):
-    return bnd.TrilinearBounds(field.query.args[0]), field.metadata["resolution"] - 1
-
-
-def _octree(field):
-    values, links = field.query.args[0], field.query.args[1]
-    ob = bnd.OctreeBounds(values.numpy(), links.numpy())
-    base = max(4, min(32, 2 ** ob.max_depth))
-    return ob, base
-
-
-def _mesh(field):
-    return bnd.MeshBounds(field.query), 16
-
-
-def _rbf(field):
-    centers, weights = field.query.args[0], field.query.args[1]
-    return bnd.RBFBounds(centers.numpy(), weights.numpy()), 16
-
-
-def _siren(field):
-    return bnd.SirenBounds(field.query), 32
-
-
-def _fourier(field):
-    return bnd.FourierBounds(field.query), 32
-
-
-def _hash_grid(field):
-    base = int(field.query.resolutions.max().item())
-    return bnd.HashGridBounds(field.query), base
+def _octree(f):
+    bounds = bnd.OctreeBounds(*(x.numpy() for x in f.query.args))
+    return bounds, 2 ** int(np.clip(bounds.depth.max(), 2, 5))
 
 
 # method -> (cell bounds, cells per axis of the first level). Later levels halve the
 # cells, so a first level aligned with the method's own grid keeps each in one patch.
 BOUNDS = {
     "adaptive": lambda f: (AdaptiveBounds(f.query), 32),
-    "chebyshev": _chebyshev,
-    "nearest": _nearest,
-    "trilinear": _trilinear,
+    "chebyshev": lambda f: (tf.ChebyshevBounds(f.query.coeff), 32),
+    "nearest": lambda f: (bnd.NearestBounds(f.query.args[0]), 2 * (f.metadata["resolution"] - 1)),
+    "trilinear": lambda f: (bnd.TrilinearBounds(f.query.args[0]), f.metadata["resolution"] - 1),
     "octree": _octree,
-    "mesh": _mesh,
-    "rbf": _rbf,
-    "siren": _siren,
-    "fourier": _fourier,
-    "hash_grid": _hash_grid,
+    "mesh": lambda f: (bnd.mesh_bounds(f.query), 16),
+    "rbf": lambda f: (bnd.RBFBounds(*(x.numpy() for x in f.query.args)), 16),
+    "siren": lambda f: (bnd.siren_bounds(f.query), 32),
+    "fourier": lambda f: (bnd.fourier_bounds(f.query), 32),
+    "hash_grid": lambda f: (bnd.hash_grid_bounds(f.query), int(f.query.resolutions.max())),
 }
 
 
