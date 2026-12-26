@@ -20,7 +20,7 @@ The graph argument requires valid bounds on every closed cube. The floating-poin
 
 An octree splits space where splitting pays for its bytes. Each node stores a polynomial as the quantised difference to its parent, and an integer entropy coder (rANS) packs the result. One Lagrange multiplier sets splits and step sizes until the file just fits the limit. Damaged or hostile files raise an error. The [byte layout](adaptive-format.md) is specified, and a test reads files with a second decoder written from that page. The code is in [`adaptive_chebyshev.py`](../neural_geometry/adaptive_chebyshev.py).
 
-It builds on known ideas, above all [hierarchical hp-adaptive signed distance fields](https://diglib.eg.org/items/4eedbcec-2b31-4fb0-a1b6-50b43a15bd57/full) (Koschier, Deul and Bender, 2016). This implementation adds a byte-exact coder, a search over how to spend the bytes, and connectivity tests.
+It builds on known ideas, above all [hierarchical hp-adaptive signed distance fields](https://animation.rwth-aachen.de/publication/052/) (Koschier, Deul and Bender, 2016). This implementation adds a byte-exact coder, a search over how to spend the bytes, and connectivity tests.
 
 What each part contributes, on development shapes at 64 KiB. Each entry is the RMS of the 25³ interpolant divided by the RMS of that row’s method, aggregated as a geometric mean over two shapes per family. Values above one favour the row’s method.
 
