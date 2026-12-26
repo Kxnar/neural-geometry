@@ -762,6 +762,24 @@ def compress(labels, available, settings=None):
 # Decoded field
 
 
+@lru_cache
+def _restriction_entries(degree):
+    # Parent index first, so repeated destinations accumulate in file order.
+    matrix = restriction(degree).transpose(1, 0, 2)
+    source, child, dest = np.nonzero(matrix)
+    return source, child * len(matrix) + dest, matrix[source, child, dest]
+
+
+def _expand_children(parents, degree):
+    # einsum can fuse multiply-add on some CPUs. The format requires two
+    # roundings. Materialize only nonzero products, one parent at a time.
+    source, dest, factor = _restriction_entries(degree)
+    children = np.zeros((len(parents), 8 * parents.shape[1]))
+    for row, parent in zip(children, parents):
+        np.add.at(row, dest, parent[source] * factor)
+    return children.reshape(-1, parents.shape[1])
+
+
 def expand(blob):
     """Degree, first child of each node (or -1), and coefficients, one row per node."""
     levels, degree, step, growth = decode(blob)
@@ -775,8 +793,8 @@ def expand(blob):
         child[split] = end + 8 * np.arange(split.sum())
         link.append(child)
         end += 8 * split.sum()
-        built = np.einsum("ni,kij->nkj", built[split], restriction(degree))
-        built = built.reshape(-1, coeff[0].shape[1])
+        if split.any():
+            built = _expand_children(built[split], degree)
     coeff = np.concatenate(coeff)
     if not np.isfinite(coeff).all():
         raise ValueError("coefficients out of range")

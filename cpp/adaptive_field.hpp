@@ -33,6 +33,13 @@ struct Status {
 
 namespace detail {
 
+// The format rounds the product before adding it. Keep that rounding even
+// when a caller builds this header with FMA contraction enabled.
+inline double rounded_product(double a, double b) {
+    volatile double product = a * b;
+    return product;
+}
+
 constexpr int kMaxDegree = 12, kMaxDepth = 10, kLimit = 31, kSymbols = 2 * kLimit + 1;
 constexpr int kClasses = 12, kFine = 8, kPrecision = 14, kHeader = 24;
 constexpr std::int64_t kRootActivity = std::int64_t(1) << 20;
@@ -397,7 +404,8 @@ private:
                 if (!depth) continue;
                 const double* from = &above[up * terms];
                 double* to = &here[m * terms];
-                for (const auto& entry : space.restrict_[m % 8]) to[entry.to] += from[entry.from] * entry.factor;
+                for (const auto& entry : space.restrict_[m % 8])
+                    to[entry.to] += rounded_product(from[entry.from], entry.factor);
             }
             const double base = step * std::pow(2.0, growth * depth);
             for (int d = 0; d <= degree; ++d) {
@@ -408,7 +416,7 @@ private:
                     const double unit = base / (1 << fine[m]);
                     for (int i = space.shell[d]; i < space.shell[d + 1]; ++i) {
                         const std::int64_t q = read.next(context);
-                        here[m * terms + i] += static_cast<double>(q) * unit;
+                        here[m * terms + i] += rounded_product(static_cast<double>(q), unit);
                         own[m] += q < 0 ? -q : q;
                     }
                 }
