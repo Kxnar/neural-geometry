@@ -16,12 +16,12 @@ For each shape and a byte ceiling of 65,536 bytes:
 - Sample a uniform `n^3` float32 grid (`n` from 17 to 257).
 - Search the codec tolerance or quantisation step so the compressed stream plus all headers needed to decode (5 bytes for ZFP on top of its self-describing header, 8 bytes for SZ3 storing grid size/dtype/interpolation, 16 bytes for 3D block DCT) fits in 65,536 bytes.
 - Decode from the byte stream and evaluate both trilinear (`order=1`) and tricubic B-spline (`order=3`) interpolation.
-- Pick the `(n, mode, tolerance, interpolation)` combination with the lowest RMS error on the 50,000 evaluation points for each shape. This per-shape oracle selection favours the grid baselines over the fixed-settings global and adaptive Chebyshev methods.
+- Pick the tested `(n, mode, tolerance, interpolation)` combination with the lowest whole-volume RMS error on the 50,000 evaluation points for each shape. The same points select and score the winner. This gives grid codecs extra labels, and selects for whole-volume error even when reporting near-surface metrics. Each search tries a finite list of resolutions and brackets one parameter per mode. It can miss a better configuration. Only stored bytes are matched. Label counts for grid winners count the selected grid alone, excluding discarded trials and selection labels.
 
 Modes tested:
 
-- **ZFP (`zfpy`)**: fixed-accuracy (`tolerance`), fixed-precision (`1..32`), and fixed-rate (`>= 1` bit/value; lower rates crash `zfpy` C bindings).
-- **SZ3 (`pysz`)**: `INTERP` and `INTERP_LORENZO` with absolute error bound (`ABS`, single-threaded `openmp=False`). `LORENZO_REG` was tested separately and ran ~20x worse on smooth fields.
+- **ZFP (`zfpy`)**: fixed-accuracy (`tolerance`), fixed-precision (`1..32`), and fixed-rate (search restricted to at least 1 bit/value).
+- **SZ3 (`pysz`)**: `INTERP` and `INTERP_LORENZO` with absolute error bound (`ABS`, single-threaded `openmp=False`).
 - **3D block DCT (`dct3d`)**: `8^3` and `16^3` orthonormal DCT-II blocks, uniform quantisation, frequency-shell ordering with trailing zero-shell trimming, ZigZag byte-plane shuffle, and `zstd` (level 3; falls back to `zlib` when `zstandard` is not installed).
 
 Shapes: all 8 benchmark families and the 4 development thin-feature families, seeds 1000 to 1004 (60 shapes, 50,000 uniform evaluation points per shape).
@@ -31,17 +31,21 @@ python -m scripts.compare_codecs run runs/codecs --budget 65536 --seeds 1000 100
 python -m scripts.compare_codecs report runs/codecs
 ```
 
+Use a fresh output directory for each budget and point count. The reporter requires the same shapes for all methods. Older rows lack point counts and can be reported separately.
+
 ### Overall summary (60 shapes, 64 KiB)
 
-Geometric means of RMS, near-surface RMS (`|f| < 0.05`) and maximum error across all 60 shapes, with median stored bytes, single-configuration build time, full oracle search time, and 50,000-point query time:
+These tables record the original development run at `ae39469`. That search stopped trying larger ZFP grids when no candidate fit or when the block count exceeded the byte budget. Neither condition rules out a more compressible grid. The current code tests all listed resolutions. The original ZFP figures below have not been recomputed with that change. The original query timer also charged tricubic prefiltering to queries even though it was included in decode time. The current timer moves that work outside the query. Query and search times are omitted here because setup and shared grid caching differed across methods.
 
-| Method | GeoRMS | GeoNear | GeoMax | MedBytes | MedBuild | MedSearch | MedQuery (50k) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `chebyshev` (25³ float32) | 6.19e-4 | 1.75e-3 | 1.28e-2 | 62,538 | 0.00s | 0.00s | 16.6 ms |
-| `zfp` | 3.96e-4 | 7.01e-4 | 8.57e-3 | 61,849 | 0.03s | 3.42s | 21.1 ms |
-| `dct3d` (B=8/16 + zstd) | 1.19e-4 | 2.57e-4 | 3.01e-3 | 65,069 | 0.68s | 11.12s | 14.5 ms |
-| `sz3` (INTERP / LORENZO) | 5.87e-5 | 1.21e-4 | 1.80e-3 | 65,071 | 1.17s | 15.00s | 17.4 ms |
-| `adaptive` | 2.61e-5 | 2.73e-5 | 6.14e-4 | 65,270 | 4.18s | 4.18s | 1.4 ms |
+Geometric means of RMS, near-surface RMS (`|f| < 0.05`) and maximum sampled error across all 60 shapes, with median stored bytes.
+
+| Method | GeoRMS | GeoNear | GeoMax | MedBytes |
+|---|---:|---:|---:|---:|
+| `chebyshev` (25³ float32) | 6.19e-4 | 1.75e-3 | 1.28e-2 | 62,538 |
+| `zfp` | 3.96e-4 | 7.01e-4 | 8.57e-3 | 61,849 |
+| `dct3d` (B=8/16 + zstd) | 1.19e-4 | 2.57e-4 | 3.01e-3 | 65,069 |
+| `sz3` (INTERP / INTERP_LORENZO) | 5.87e-5 | 1.21e-4 | 1.80e-3 | 65,071 |
+| `adaptive` | 2.61e-5 | 2.73e-5 | 6.14e-4 | 65,270 |
 
 ### Per-family mean RMS and near-surface RMS (5 seeds each)
 
@@ -60,11 +64,7 @@ Geometric means of RMS, near-surface RMS (`|f| < 0.05`) and maximum error across
 | `wall_sphere` | 3.09e-3 | 5.56e-4 | 3.16e-4 | **1.72e-4** | 3.40e-4 | **3.85e-4** | 6.80e-4 |
 | `rod_straight` | 7.12e-4 | 2.89e-4 | 8.32e-5 | 1.92e-5 | **1.87e-5** | 1.75e-4 | **4.70e-5** |
 
-### Where the adaptive format loses on synthetic fields
-
-- **Global RMS on kinked SDFs**: With per-shape oracle selection of `n` (129 to 257), SZ3 beats `adaptive` on full-volume RMS on 8 of 12 families and ties `rod_straight`. On wide-area thin sheets (`gap_plates`, `wall_sphere`, `shell`), SZ3 also beats `adaptive` on near-surface RMS and maximum error.
-- **Encoding time**: For a known `(n, tol)`, SZ3 compresses a grid in 0.25 to 3.2 s (median 1.17 s), whereas `adaptive` fits in 2.8 to 12.2 s (median 4.18 s). Including the grid/mode search, SZ3 takes longer (median 15.0 s).
-- **Where adaptive wins**: Smooth and implicit fields (6x to 2,170x lower RMS than SZ3), near-surface RMS on localized shapes (2x to 4x lower), query speed (1.4 ms vs 17.4 ms trilinear and ~250 ms tricubic for 50k points), resident memory (~1 MiB vs 29 to 68 MiB for decoded `193^3`–`257^3` float32 grids), and certified bounds. ZFP is limited to `n=64` by its 4x4x4 block overhead under 64 KiB.
+**SZ3 had lower whole-volume RMS error in 8 of 12 shape families.** These are arithmetic means over five seeds. Adaptive Chebyshev had lower means on ellipsoid, periodic, smooth and straight rods. The periodic family alone gave it a roughly 2,170-fold advantage over SZ3, which helps explain the geometric mean across shapes. SZ3 also had lower near-surface RMS on shells, plate gaps and spherical walls.
 
 ## 2. Real scanned meshes
 
@@ -88,6 +88,8 @@ Each mesh is centered and uniformly scaled into `[-0.9, 0.9]^3`. The reference s
 python -m scripts.compare_meshes run runs/meshes --budgets 16384 65536 262144 --points 50000 --surface-n 193
 python -m scripts.compare_meshes report runs/meshes
 ```
+
+SZ3 used the same whole-volume selection rule as above for each scan and budget. Errors compare to the interpolated grid, which itself differs from direct queries on the processed triangles. Build times are historical measurements for one selected configuration and exclude the search. All methods store fields in normalized coordinates.
 
 Surface metrics (`SurfMean`, `SurfP95`) are two-sided point-to-triangle distances between marching-cubes surfaces extracted at 193³ (100,000 area-uniform samples per surface, exact triangle BVH distance).
 
@@ -132,13 +134,13 @@ Surface metrics (`SurfMean`, `SurfP95`) are two-sided point-to-triangle distance
 
 ### Where the adaptive format loses on real scans
 
-- **Full-volume RMS and maximum error**: SZ3 beats `adaptive` by 1.5x to 1.9x on full-volume RMS and 1.5x to 2.3x on maximum error across all nine `(mesh, budget)` pairs, because `adaptive` focuses bytes near `f = 0` while SZ3 enforces a uniform absolute error bound across `[-1, 1]^3`.
+- **Full-volume RMS and maximum error**: SZ3 beats `adaptive` by 1.5x to 1.9x on full-volume RMS and 1.4x to 2.3x on maximum sampled error across all nine `(mesh, budget)` pairs. SZ3 applies its absolute error bound at grid nodes. Interpolation adds error between nodes.
 - **Encoding time**: Fitting `adaptive` takes 2 to 19 s vs 0.07 to 0.54 s for SZ3 once `(n, tol)` is known.
 - **Discontinuous leaf seams**: Because each octree leaf carries an independent polynomial, faint seams appear across leaf faces under direct sphere-traced normal shading (visible in [`docs/images/real-scan.png`](images/real-scan.png)).
 
 ### Where the adaptive format wins on real scans
 
-- **Surface accuracy**: Across all 9 `(mesh, budget)` cases, `adaptive` achieves the lowest near-surface RMS, lowest two-sided mean surface distance, and lowest 95% surface distance—up to 1.8x tighter p95 than oracle-tuned SZ3 (Armadillo at 64 KiB) and 11x to 19x tighter than global Chebyshev or uncompressed trilinear grids.
+- **Surface accuracy**: Across all 9 `(mesh, budget)` cases, `adaptive` achieves the lowest near-surface RMS, lowest two-sided mean surface distance, and lowest 95% surface distance. The largest p95 ratio against SZ3 is about 1.8 on Armadillo at 64 KiB.
 
 ## 3. Figure and CLI
 

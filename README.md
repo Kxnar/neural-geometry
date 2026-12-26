@@ -5,24 +5,24 @@ How much 3D geometry fits in 64 KiB, and does a small average error mean that th
 This project stores signed distance fields under a fixed byte limit and compares grids, meshes, polynomials and neural networks on the same points. It contains three tools of its own:
 
 - a **compressed adaptive Chebyshev format** with a real byte layout,
-- a **certifier** that proves whether a thin gap, wall or rod survived in the stored field,
+- a **connectivity test** for thin gaps, walls and rods, based on bounds over cubes,
 - a **fast evaluator** for Chebyshev fields in C++ (AVX2) with a NumPy fallback.
 
 ![Two plates 0.05 apart. The global polynomial joins them although its RMS error is 0.0033. The adaptive format keeps them apart.](docs/images/thin-gap.png)
 
-Both reconstructions fit in 64 KiB and both have a low root-mean-square (RMS) error. The one in the middle closed the gap.
+Both reconstructions fit in 64 KiB. The middle one closed the gap despite a root-mean-square (RMS) error of just 0.0033 on 65,536 uniform samples. An [exact arithmetic test](tests/test_gap_witness.py) verifies a path through the solid between the two plates. It treats the stored polynomial coefficients and the path vertices as exact binary fractions, then bounds the polynomial on each segment with Bernstein coefficients. This proves closure for this development example (seed 1002, index 2, width 0.05).
 
 ## Why RMS is not enough
 
 An earlier search over nine methods picked a 25³ Chebyshev interpolant as the most accurate field below 64 KiB. All 240 of its held-out attempts passed the RMS limit of 0.05. A gap of width `w` fills a volume of order `w`, though, so closing it hardly changes the RMS.
 
-The certifier asks whether the two sides of the feature are still separate (or, for a rod, still connected) in the stored field. It covers space with cubes and computes a lower and an upper bound of the field on each. A chain of cubes that are surely inside proves a connection. If no chain of possibly inside cubes links the two sides, they are proven apart. Otherwise the cubes on the doubtful chains are divided. The result is `survived`, `lost` or, at a limit on the number of cubes, `undecided`. A maximum error below `w/2` guarantees survival. No RMS value does. See [`thin_features.py`](neural_geometry/thin_features.py).
+The connectivity test asks whether the two sides of the feature are still separate (or, for a rod, still connected) in the stored field. It covers space with cubes and computes a lower and an upper bound of the field on each. A chain of cubes that are surely inside proves a connection. If no chain of possibly inside cubes links the two sides, they are proven apart. Otherwise the cubes on the doubtful chains are divided. The result is `survived`, `lost` or, at a limit on the number of cubes, `undecided`. The graph argument requires valid bounds on every closed cube. The floating-point [Chebyshev bounds](neural_geometry/thin_features.py) use an empirical roundoff allowance. They have no general forward-error proof. The exact path test above is independent of that allowance.
 
 ## The adaptive format
 
 An octree splits space where splitting pays for its bytes. Each node stores a polynomial as the quantised difference to its parent, and an integer entropy coder (rANS) packs the result. One Lagrange multiplier sets splits and step sizes until the file just fits the limit. Damaged or hostile files raise an error. The [byte layout](docs/adaptive-format.md) is specified, and a test reads files with a second decoder written from that page. The code is in [`adaptive_chebyshev.py`](neural_geometry/adaptive_chebyshev.py).
 
-It builds on known ideas, above all [hierarchical hp-adaptive signed distance fields](https://diglib.eg.org/items/4eedbcec-2b31-4fb0-a1b6-50b43a15bd57/full) (Koschier, Deul and Bender, 2016). The additions here are the byte-exact coder, the search for the best use of the bytes, and the proofs.
+It builds on known ideas, above all [hierarchical hp-adaptive signed distance fields](https://diglib.eg.org/items/4eedbcec-2b31-4fb0-a1b6-50b43a15bd57/full) (Koschier, Deul and Bender, 2016). The additions here are the byte-exact coder, the search for the best use of the bytes, and the connectivity tests.
 
 What each part contributes, on development shapes at 64 KiB. Entries say how many times lower the RMS error is than that of the 25³ interpolant (geometric means, two shapes per family):
 
@@ -36,33 +36,44 @@ What each part contributes, on development shapes at 64 KiB. Entries say how man
 | Same, at most 125,000 labels | 124,146 | 3.7 | 7.1 | 3.0 |
 | Same, at most 15,625 labels | 14,647 | 0.45 | 0.35 | 0.52 |
 
-The gain is a gain per stored byte, and it is paid for with labels and fitting time: seconds instead of milliseconds. With the interpolant's own 15,625 labels the adaptive format is about two times *worse*.
+The adaptive format spends more labels and fitting time to reduce error per stored byte. With the interpolant's own 15,625 labels the adaptive format is about two times *worse*.
 
-A test on unseen shapes is registered in [the protocol](results/survival/PROTOCOL.md) and has not been run yet.
+The [protocol for unseen shapes](results/survival/PROTOCOL.md) is a draft. The settings have not been frozen and the confirmation has not run.
 
 ## Grid compressors and real scans
 
-Two checks outside the synthetic polynomial baselines (details and commands in [real-data.md](docs/real-data.md)):
+**SZ3 had lower whole-volume RMS error in 8 of 12 shape families** at 64 KiB, comparing arithmetic means over five development seeds per family. It also had lower near-surface RMS on shells, plate gaps and spherical walls. Adaptive Chebyshev had the lower geometric mean across all 60 shapes, helped by a large advantage on periodic fields.
 
-- **Off-the-shelf 3D grid compressors at 64 KiB**: ZFP (`zfpy`), SZ3 (`pysz`) and 3D block DCT (`zstd`/`zlib`) were compared on 60 development shapes (8 benchmark + 4 thin families, seeds 1000–1004), giving each grid codec its best grid size (`17` to `257`), mode, tolerance and trilinear/tricubic interpolation per shape by RMS error. Across all 60 shapes, geometric mean RMS / near-surface RMS is `6.19e-4 / 1.75e-3` (global Chebyshev), `3.96e-4 / 7.01e-4` (ZFP), `1.19e-4 / 2.57e-4` (3D DCT+zstd), `5.87e-5 / 1.21e-4` (SZ3), and `2.61e-5 / 2.73e-5` (adaptive). Oracle-tuned SZ3 beats the adaptive format on full-volume RMS on 8 of 12 families and on both RMS and near-surface RMS on wide thin sheets (`gap_plates`, `wall_sphere`, `shell`), while adaptive wins by 6x to 2,170x on smooth/implicit fields, by 2x to 4x on near-surface RMS for localized shapes, and by ~12x on 50k-point query time (1.4 ms vs 17.4 ms trilinear).
-- **Real 3D scans**: On the Stanford Bunny, Armadillo and Dragon (Stanford Computer Graphics Laboratory, scaled into `[-0.9, 0.9]^3`, exact 257³ SDF reference verified on 10,000 random points) at 16, 64 and 256 KiB, adaptive beats global Chebyshev, trilinear grids and oracle-tuned SZ3 on near-surface RMS and two-sided mean and 95% surface distance in all 9 cases, while SZ3 stays 1.5x to 1.9x lower on full-volume RMS and faster to encode.
+| Method | Whole-volume RMS | Near-surface RMS |
+|---|---:|---:|
+| Chebyshev 25³ | 6.19e-4 | 1.75e-3 |
+| ZFP | 3.96e-4 | 7.01e-4 |
+| Block DCT + zstd | 1.19e-4 | 2.57e-4 |
+| SZ3 | 5.87e-5 | 1.21e-4 |
+| Adaptive Chebyshev | 2.61e-5 | 2.73e-5 |
 
-![Stanford Armadillo at 64 KiB, sphere traced offline from the four fields: reference 257³ exact SDF, global Chebyshev, SZ3, and adaptive Chebyshev.](docs/images/real-scan.png)
+These are development results from the [original codec search](docs/real-data.md). Each grid codec used the tested configuration with the lowest whole-volume RMS on the same 50,000 points used for scoring. Near-surface error uses the subset with `|f| < 0.05`. The search gave the grid methods access to evaluation labels and did not optimize for surface error. The ZFP search has since been extended.
+
+On the Stanford Bunny, Armadillo and Dragon at 16, 64 and 256 KiB, SZ3 had 1.5–1.9 times lower whole-volume RMS than adaptive Chebyshev. Adaptive had the lowest near-surface RMS and two-sided mean and 95th-percentile surface distances in all nine comparisons. The reference was a tricubic interpolant of a 257³ signed-distance grid from the processed meshes. [Scan preparation and results](docs/real-data.md#2-real-scanned-meshes).
+
+![Stanford Armadillo at 64 KiB, sphere traced offline from the four fields: reference 257³ interpolated SDF, global Chebyshev, SZ3, and adaptive Chebyshev.](docs/images/real-scan.png)
 
 Faint octree leaf-face seams are visible on the adaptive render because each leaf stores an independent polynomial.
 
 ## Query speed
 
-One thread, float32, 25³ coefficients, median of 25 interleaved runs with a warm cache:
+Historical torus benchmark on an Intel i9-10900K with MSVC, one thread, 25³ float32 coefficients and warm caches. Each entry is the median of 25 interleaved runs.
 
 | Evaluator | 1,024 points | 65,536 points |
 |---|---:|---:|
-| `numpy.polynomial.chebyshev.chebval3d` (float64) | 51.4 ms | – |
+| `numpy.polynomial.chebyshev.chebval3d` (original call) | 51.4 ms | – |
 | NumPy tensor contraction | 1.48 ms | 86.9 ms |
 | C++ kernel, AVX2 and FMA | 0.349 ms | 20.8 ms |
 | C++ kernel with block table | **0.119 ms** | **3.49 ms** |
 
-The fair comparison is the plain NumPy contraction: the kernel is 12 to 25 times faster than that. The factor of 433 over `chebval3d` mostly shows how slow the original call was. The block table is optional. It takes about 25 ms to build and 3 to 15 MiB of memory while the field is in use. Its error against float64 stayed below 4.4 × 10⁻⁷, relative to the largest value where that exceeds 1. The query times above predate the current table, which was 4 to 8 % faster in one quiet comparison ([notes](docs/chebyshev-table.md)). Reproduce the table with `python -m scripts.benchmark_chebyshev --warm`.
+At 1,024 points the AVX2 kernel was about 4.2× faster than the NumPy contraction. With the optional block table it was about 12× faster. The table needs extra working memory and its build time is excluded. These measurements predate the [smaller table](docs/chebyshev-table.md). Run `python -m scripts.benchmark_chebyshev --warm` to measure the current implementation.
+
+The table targets `5e-7` for discarded terms. Total error includes floating-point operations too. On eight development fields, 118 of 2,955,200 probes exceeded that absolute error against float64, with a maximum of `6.32e-7`. See the [boundary check](docs/chebyshev-table.md#boundary-check).
 
 ## Earlier held-out results at 64 KiB
 
@@ -75,7 +86,7 @@ Two searches chose the 25³ interpolant (62,538 bytes) before 80 unseen shapes w
 | New implicit shapes | 0.000959 | 0.000724–0.001219 |
 | Periodic implicit fields | 2.297 × 10⁻⁷ | 9.297 × 10⁻⁸–3.900 × 10⁻⁷ |
 
-Implicit fields use formula-specific units, so their errors are not distances. The networks in that campaign were trained for only 100 steps. A sine network (SIREN) of the same size trained for 20,000 steps on a GPU beats the 25³ interpolant, so these results do not show that polynomials beat neural networks. Of 19,440 development attempts, 8,913 missed the threshold or produced no usable field.
+Implicit fields use formula-specific units, so their errors are not distances. The networks in that campaign were trained for only 100 steps. A sine network (SIREN) of the same size trained for 20,000 steps achieved lower error on development examples. The earlier ranking depends on the training budget. Of 19,440 development attempts, 8,913 missed the threshold or produced no usable field.
 
 [Campaign report](results/campaign/REPORT.md) · [Summary data](results/campaign/overview.json) · [Frozen selections](results/campaign/confirmation-lock.json) · [Signed-distance explorer](results/campaign/search-exact_sdf-42-2/index.html) · [Implicit-field explorer](results/campaign/search-implicit-42-2/index.html)
 
@@ -101,8 +112,10 @@ for method in ("chebyshev", "adaptive"):
 
 ```text
 chebyshev 62538 lost
-adaptive 65240 survived
+adaptive 65087 survived
 ```
+
+The adaptive byte count can vary with the numerical libraries. Both fields must fit in 65,536 bytes.
 
 Files in the adaptive format can be read without Python. [`cpp/adaptive_field.hpp`](cpp/adaptive_field.hpp) is a single C++17 header with no dependencies, and [`cpp/sample.cpp`](cpp/sample.cpp) shows its use:
 

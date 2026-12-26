@@ -6,7 +6,7 @@ All timings: one thread, Intel i9-10900K (32 KB L1, 256 KB L2, 20 MB L3), MSVC, 
 
 ## What changed
 
-1. **Smaller rows.** A row holds the z terms of one pair of x and y degrees (a, b). On the four highest diagonals a + b it now keeps 4 terms instead of 8. The terms left out count towards the proven bound, so the tolerances are the same as before: 5 × 10⁻⁷ for values and 10⁻⁴ for gradients.
+1. **Smaller rows.** A row holds the z terms of one pair of x and y degrees (a, b). On the four highest diagonals a + b it now keeps 4 terms instead of 8. The estimated contribution of omitted terms counts towards targets of 5 × 10⁻⁷ for values and 10⁻⁴ for gradients.
 2. **Faster build.** Rows that are far below the tolerance are bounded once for all z blocks and then skipped. The bound on each axis sums over the other two axes first, which needed at most one more term in the seven fields tested.
 3. **Visiting order.** Large batches walk the blocks in order of kernel shape. Each point is looked up once instead of twice, and a block is fetched once per run of points.
 
@@ -47,3 +47,13 @@ No. With all points in one block, so that everything is in the L1 cache, the con
 ## Not done
 
 Scaling over 1, 2, 4 and 8 threads has not been measured. The kernel was compiled only with MSVC here; the sanitizer builds with g++ and clang++ run in CI.
+
+## Boundary check
+
+The targets cover discarded terms. The change of basis, coordinate mapping, storage and evaluation also introduce rounding error. The reported truncation estimate does not account for all those operations.
+
+On the eight benchmark families (seed 777, index 0, 25³ float32 coefficients, value-only table, AVX2 on Linux), the maximum absolute error was `6.3209232e-7` against the polynomial evaluated in float64. Of 2,955,200 evaluations, 118 exceeded `5e-7`. This check used the smaller table, separate from the historical query timings. These counts depend on the build.
+
+For each field the check used the same 65,536 uniform points, 238,328 vertex probes and 65,536 face probes. The vertex set was the Cartesian cube of the 21 cosine edges rounded to float32, their immediate float32 neighbors clipped to the domain and zero, with duplicates removed. The face probes cycle through axes, replacing one uniform coordinate by a random member of that set. NumPy's `default_rng(310520)` generated the uniform batch, the second batch and the replacement coordinates in that order.
+
+One reproducible discrepancy on the ellipsoid was at `(-0.9876883029937744, 0.9876883029937744, 0.9999999403953552)`. The table returned `2.3376474380493164`. Float64 Clenshaw evaluation gave `2.3376468059569953`.

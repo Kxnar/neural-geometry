@@ -716,7 +716,7 @@ void dense_range(const Coeff& c, const Points& pts, float* out, float* grad, Py_
 // Chebyshev polynomials of the block's own coordinates u in [-1, 1]. High local
 // degrees are then tiny. |T_k(u)| <= 1 and |T_k'(u)| <= k^2 bound the effect of
 // each dropped term everywhere in the block, so the terms to keep are chosen by a
-// proven bound, not by sampling. A block that cannot meet the bound with 16 terms
+// truncation estimate. A block that cannot meet the target with 16 terms
 // per axis, and any point outside the cube, goes to the dense kernel.
 //
 // Kept terms form rows over z, one for each a + b <= top. In narrow blocks a and b

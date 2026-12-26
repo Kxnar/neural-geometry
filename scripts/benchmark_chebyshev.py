@@ -116,7 +116,7 @@ def bench_points(family, sizes, args, slow=True):
     for name, info in built.items():
         print(
             f"{family:10s} {name}: built in {info['build_ms']:.0f} ms, "
-            f"{info['bytes'] / 2**20:.1f} MiB, proven bound {info['value_bound']:.1e}"
+            f"{info['bytes'] / 2**20:.1f} MiB, estimated truncation {info['value_bound']:.1e}"
         )
     return rows, {family: built}
 

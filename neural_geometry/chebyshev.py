@@ -214,10 +214,11 @@ class ChebyshevField:
         """Re-expand the field on small blocks to speed up later point queries.
 
         The table is working memory, not part of the stored representation: about
-        8 MB for n = 25 against 62.5 kB of coefficients. Truncation changes no value
-        by more than value_tol and, with gradient=True, no partial derivative by more
-        than gradient_tol, anywhere in the cube. table_info reports the bounds that
-        were reached. Returns False, and leaves the field as it was, when there is no
+        8 MB for n = 25 against 62.5 kB of coefficients. value_tol and gradient_tol
+        target the estimated contribution of discarded terms. table_info reports
+        those estimates. Total error also includes transforms, float32 storage
+        and evaluation roundoff and may exceed the targets.
+        Returns False, and leaves the field as it was, when there is no
         compiled kernel, when the field is too small to gain, or when the table would
         exceed max_bytes.
         """
