@@ -58,6 +58,21 @@ jobs:
           files=($(ls tests/test_*.py | awk "NR % 2 == ${{ matrix.shard }}"))
           python -m pytest -q --durations=10 "${files[@]}"
 
+  codecs:
+    name: Grid codec comparisons
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]" zfpy==1.0.1.post0 pysz==1.1.1 zstandard==0.26.0
+      - run: python -c "from scripts.compare_codecs import available_codecs; assert all(available_codecs().values())"
+      - run: python -m pytest -q tests/test_compare_codecs.py
+
   fallback:
     name: No compiler
     runs-on: ubuntu-latest
