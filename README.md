@@ -51,7 +51,7 @@ One thread, float32, 25³ coefficients, median of 25 interleaved runs with a war
 | C++ kernel, AVX2 and FMA | 0.349 ms | 20.8 ms |
 | C++ kernel with block table | **0.119 ms** | **3.49 ms** |
 
-The fair comparison is the plain NumPy contraction: the kernel is 12 to 25 times faster than that. The factor of 433 over `chebval3d` mostly shows how slow the original call was. The block table is optional. It takes about 50 ms to build and 4 to 15 MiB of memory while the field is in use. Its error against float64 stayed below 4.0 × 10⁻⁷. Reproduce the table with `python -m scripts.benchmark_chebyshev --warm`.
+The fair comparison is the plain NumPy contraction: the kernel is 12 to 25 times faster than that. The factor of 433 over `chebval3d` mostly shows how slow the original call was. The block table is optional. It takes about 25 ms to build and 3 to 15 MiB of memory while the field is in use. Its error against float64 stayed below 4.4 × 10⁻⁷, relative to the largest value where that exceeds 1. The query times above predate the current table, which was 4 to 8 % faster in one quiet comparison ([notes](docs/chebyshev-table.md)). Reproduce the table with `python -m scripts.benchmark_chebyshev --warm`.
 
 ## Earlier held-out results at 64 KiB
 
@@ -99,6 +99,7 @@ Draw the figure above with `python -m scripts.plot_thin_gap gap.png`, and run th
 
 - [The adaptive format, byte by byte](docs/adaptive-format.md)
 - [Running the experiments](docs/experiments.md): comparisons, convergence sweeps, the procedural benchmark and budgeted search
+- [Chebyshev block table](docs/chebyshev-table.md): how the fast point queries work, what helped and what did not
 - [Compact SIREN decoder](docs/compact-siren.md): row-wise int16 weights, 47% smaller than float32, with an [offline mesh viewer](docs/compact-siren.md#interactive-offline-demo--v4-results)
 - [Research history](docs/history.md): earlier stages with their negative results
 - [AGENTS.md](AGENTS.md): rules for contributors and coding agents

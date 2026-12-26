@@ -183,10 +183,27 @@ def test_table_with_few_blocks_uses_wide_and_dense_blocks(coefficients):
 
 
 @native
-def test_table_sends_outside_points_to_the_dense_kernel(coefficients):
+@pytest.mark.parametrize("family", FAMILIES)
+def test_table_bounds_hold_where_truncation_exceeds_rounding(coefficients, family):
+    coeff = coefficients(family=family)
+    points = probes(25, 6000)
+    reference, gradient = evaluate_reference_f64(coeff, points), gradient_reference(coeff, points)
+    for tol in (1e-5, 1e-3):
+        field = ChebyshevField(coeff)
+        assert field.build_table(gradient=True, value_tol=tol, gradient_tol=100 * tol)
+        value, slope = field.value_and_gradient_numpy(points)
+        error, slope_error = np.abs(value - reference).max(), np.abs(slope - gradient).max()
+        assert error <= field.table_info["value_bound"] + limit(reference) <= tol + limit(reference)
+        assert slope_error <= field.table_info["gradient_bound"] + 5 * limit(gradient)
+        assert error > 0.01 * tol  # the tolerance is used, not ignored
+
+
+@native
+@pytest.mark.parametrize("count", [40, 6000])  # in the order given, and block by block
+def test_table_sends_outside_points_to_the_dense_kernel(coefficients, count):
     plain, field = (ChebyshevField(coefficients()) for _ in range(2))
     assert field.build_table()
-    points = probes(25, 40)
+    points = probes(25, count)
     points[3] = [1.01, 0, 0]
     points[5, 1] = np.nan
     points[7, 2] = np.inf
