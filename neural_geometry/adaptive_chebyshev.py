@@ -56,6 +56,8 @@ class Settings:
     border: float = 0.1  # share of the error weight on corners, edges and faces
     min_depth: int = 2  # always look this deep: coarse samples can alias
     max_depth: int = 8
+    audits: int = 3  # rounds of sign checks near the decoded surface
+    spacing: float = 0.01  # of the points used for that
     max_labels: int = 0  # stop splitting when this many are spent; 0 for no limit
     patience: float = 200.0  # bits an error must be worth before a split is tried
 
@@ -440,6 +442,7 @@ class Tree:
                     "weight": np.empty((0, len(self.points)), np.float32),
                     "child": np.empty(0, np.int64),
                     "fine": np.empty(0, np.int64),
+                    "force": np.empty(0, bool),
                 }
             )
         store = self.levels[level]
@@ -455,6 +458,7 @@ class Tree:
             "exact": value.astype(float) @ self.project,
             "weight": (weight * self.mass).astype(np.float32),
             "child": np.full(len(cells), -1),
+            "force": np.zeros(len(cells), bool),
             "fine": np.clip(fine, 0, FINE - 1),
         }
         first = len(store["cells"])
@@ -490,7 +494,7 @@ def initial_costs(degree):
 
 
 def trial(tree, multiplier, bits, crowd):
-    """Best levels, step and weighted squared error for one multiplier.
+    """Best levels, step, weighted squared error and tree nodes for one multiplier.
 
     Returns None as soon as more than crowd nodes of one level want to split.
     """
@@ -517,7 +521,7 @@ def trial(tree, multiplier, bits, crowd):
         if passes:
             # The children's labels also show what their parents miss.
             seen = distortion_of(predicted, label, weight).reshape(-1, 8).sum(1)
-            passes[-1][2][passes[-1][-1]] = seen
+            passes[-1][2][passes[-1][5]] = seen
         context, own = contexts_of(values, rescaled(above, inherited, fine), s.degree)
         rate = bits[context, np.clip(values, -LIMIT, LIMIT) + LIMIT].sum(1)
         rate += bits[fine_context(s.degree, inherited), fine + LIMIT]
@@ -526,7 +530,8 @@ def trial(tree, multiplier, bits, crowd):
             grow = np.zeros(len(index), bool)
         else:
             # Eight children cost at least a few bits, so small errors stay.
-            grow = distortion > multiplier * s.patience
+            forced = store["force"][index]
+            grow = (distortion > multiplier * s.patience) | forced
             if depth < s.min_depth:
                 grow[:] = True
             if grow.sum() > crowd:
@@ -536,7 +541,7 @@ def trial(tree, multiplier, bits, crowd):
                 new = np.flatnonzero(grow & (store["child"][index] < 0))
                 grow[new[np.argsort(-distortion[new], kind="stable")[afford:]]] = False
         known = np.where(grow, 0, distortion)  # grown nodes: see above
-        passes.append([values, fine, known, rate, flag, grow])
+        passes.append([values, fine, known, rate, flag, grow, index])
         if not grow.any():
             break
         first = tree.children(depth, index[grow])
@@ -544,8 +549,9 @@ def trial(tree, multiplier, bits, crowd):
         predicted = np.einsum("ni,kij->nkj", built[grow], restrict).reshape(-1, built.shape[1])
         above, inherited = np.repeat(own[grow], 8), np.repeat(fine[grow], 8)
     splits, best = [], None
-    for _, _, known, rate, flag, grow in reversed(passes):
+    for depth, (_, _, known, rate, flag, grow, index) in reversed([*enumerate(passes)]):
         leaf = known / multiplier + flag[:, 0]
+        leaf[tree.levels[depth]["force"][index] & grow] = np.inf
         total, split = leaf.copy(), np.zeros(len(leaf), bool)
         if best is not None:
             divided = best.reshape(-1, 8).sum(1) + flag[grow, 1]
@@ -553,15 +559,16 @@ def trial(tree, multiplier, bits, crowd):
             total[split] = divided[split[grow]]
         best = total + rate
         splits.append(split)
-    levels, keep, error = [], np.ones(1, bool), 0.0
-    for (values, fine, known, _, _, grow), split in zip(passes, reversed(splits)):
+    levels, keep, error, nodes = [], np.ones(1, bool), 0.0, []
+    for (values, fine, known, _, _, grow, index), split in zip(passes, reversed(splits)):
         split = split & keep
         levels.append((values[keep], split[keep], fine[keep]))
         error += known[keep & ~split].sum()
+        nodes.append(index[keep])
         if not split.any():
             break
         keep = np.repeat(split[grow], 8)
-    return levels, step, error
+    return levels, step, error, nodes
 
 
 def recost(levels, degree):
@@ -581,18 +588,27 @@ def recost(levels, degree):
     return bit_costs(freq), size + 3 * count.any(1).sum() + HEADER.size + 154
 
 
-def search(tree, available, rounds=16, close=0.997):
-    """Largest encoding found that fits in available bytes and its error, or None.
+@dataclass
+class Found:
+    blob: bytes
+    error: float
+    nodes: list  # per level, tree index of every coded node
+    log: float  # logarithm of the multiplier
+    bits: np.ndarray  # symbol costs
+
+
+def search(tree, available, rounds=16, close=0.997, start=None):
+    """Largest encoding found that fits in available bytes, or None.
 
     Size falls roughly as a power of the multiplier, so the search extrapolates
     in log-log until it brackets the budget and then interpolates, halving the
     bracket whenever interpolation keeps hitting the same side.
     """
     settings = tree.s
-    bits = initial_costs(settings.degree)
-    best, reached, low, high = None, None, None, None  # low: too large, high: fits
+    bits = start.bits if start else initial_costs(settings.degree)
+    best, low, high = None, None, None  # low: too large, high: fits
     goal, side = np.log((1 + close) / 2 * available), 0
-    log, bottom = np.log(1e-2 / available), 2 * np.log(FINEST / settings.step)
+    log, bottom = start.log if start else np.log(1e-2 / available), 2 * np.log(FINEST / settings.step)
     crowd = max(64, available // 25)  # an encoded node takes about 20 bytes
     for _ in range(rounds):
         for _ in range(2):
@@ -600,14 +616,14 @@ def search(tree, available, rounds=16, close=0.997):
             if found is None:
                 size = 4 * available
                 break
-            levels, step, error = found
+            levels, step, error, nodes = found
             bits, size = recost(levels, settings.degree)
-        if size < 1.1 * available and (best is None or size > 0.98 * len(best)) or log <= bottom:
+        if size < 1.1 * available and (best is None or size > 0.98 * len(best.blob)) or log <= bottom:
             blob = encode(levels, settings.degree, step, settings.growth)
             held = sum(values.size for values, _, _ in levels)
             size = 4 * available if crowded(held, len(blob)) else len(blob)
-            if size <= available and (best is None or size > len(best)):
-                best, reached = blob, error
+            if size <= available and (best is None or size > len(best.blob)):
+                best = Found(blob, error, nodes, log, bits)
         fits = size <= available
         if fits and (size >= close * available or log <= bottom):
             break
@@ -628,7 +644,62 @@ def search(tree, available, rounds=16, close=0.997):
             if not repeated and low[1] > high[1]:
                 share = np.clip((goal - high[1]) / (low[1] - high[1]), 0.05, 0.95)
             log = high[0] + share * (low[0] - high[0])
-    return None if best is None else (best, reached)
+    return best
+
+
+def audit(labels, blob, s):
+    """Leaves with a wrong sign near the decoded surface, and the number of misses.
+
+    A gap that clips a small part of a large leaf can fall between all labels of
+    that leaf. Where the decoded field closes such a gap it is close to zero, so
+    it is sampled densely, which needs no labels, and only points with small
+    values are labelled. Nothing here depends on the kind of shape.
+    """
+    field = AdaptiveField(blob)
+    leaves = np.flatnonzero(field.link < 0)
+    wrong = np.zeros(len(field.link), np.int64)
+    rng = np.random.default_rng(0)
+    for depth in np.unique(field.depth[leaves]):
+        chosen = leaves[field.depth[leaves] == depth]
+        side = 2.0 ** (1 - int(depth))
+        n = int(np.clip(np.ceil(side / s.spacing), 2, 32))
+        lattice = cube(np.arange(n))
+        for part in np.array_split(chosen, max(1, len(chosen) * n**3 // 200_000)):
+            shift = rng.random((len(part), len(lattice), 3))
+            p = (field.cell[part][:, None] + (lattice + shift) / n) * side - 1
+            p = torch.from_numpy(p.reshape(-1, 3).astype(np.float32))
+            value = field(p)[:, 0]
+            near = torch.nonzero(value.abs() < 1.5 * s.spacing)[:, 0]
+            if len(near):
+                truth = labels(p[near])[:, 0]
+                miss = ((truth < 0) != (value[near] < 0)) & (truth.abs() > s.spacing / 10)
+                owner = part[near.numpy()[miss.numpy()] // len(lattice)]
+                np.add.at(wrong, owner, 1)
+    return wrong
+
+
+def repair(tree, found, available):
+    """Split leaves that fail the audit while that reduces the number of misses.
+
+    Many failing leaves mean that the budget is too small for the feature, which
+    further splits cannot change, so those fields are left alone.
+    """
+    s = tree.s
+    wrong = audit(tree.labels, found.blob, s)
+    for _ in range(s.audits):
+        if not 0 < (wrong > 0).sum() <= max(8, len(wrong) // 20):
+            break
+        ends = np.cumsum([len(n) for n in found.nodes])[:-1]
+        for store, nodes, w in zip(tree.levels[: s.max_depth], found.nodes, np.split(wrong, ends)):
+            store["force"][nodes[w > 0]] = True
+        fresh = search(tree, available, 8, 0.99, found)
+        if fresh is None:
+            break
+        after = audit(tree.labels, fresh.blob, s)
+        if after.sum() >= wrong.sum():
+            break
+        found, wrong = fresh, after
+    return found
 
 
 KINKED = Settings()
@@ -647,11 +718,13 @@ def compress(labels, available, settings=None):
     if settings is None and probe >= 1000:
         smooth = Tree(labels, SMOOTH)
         first, second = (search(t, probe, 8, 0.9) for t in (tree, smooth))
-        if first and second and second[1] < first[1]:
+        if first and second and second.error < first.error:
             tree = smooth
         del smooth
     found = search(tree, available)
-    return found and found[0]
+    if found and tree.s.audits and not tree.s.max_labels:
+        found = repair(tree, found, available)
+    return found and found.blob
 
 
 # Decoded field
