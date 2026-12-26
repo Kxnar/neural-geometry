@@ -272,6 +272,24 @@ def _valid_bounds(low, high):
     return np.isfinite(low).all() and np.isfinite(high).all() and np.all(np.asarray(low) <= high)
 
 
+def _cell_bounds(bounds, cells, n):
+    """Enclose each closed grid cell even when 1/n is not representable."""
+    n = int(n)
+    if n & (n - 1) == 0:
+        half = 1 / n
+        return bounds((2 * cells + 1) * half - 1, half)
+
+    # A single division rounds the exact center by at most 2^-54 in [-1, 1].
+    # Round the radius up on a 2^-52 lattice and add one unit for that
+    # displacement and endpoint arithmetic. Then 1 - half is exact, so the
+    # boundary cells can be centered on the domain without leaving a gap.
+    unit = 1 << 52
+    half = ((unit + n - 1) // n + 1) / unit
+    centers = (2 * cells + 1 - n) / n
+    np.clip(centers, half - 1, 1 - half, out=centers)
+    return bounds(centers, half)
+
+
 def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
     """Bracket the merge level between point sets a and b in [-1,1]^3.
 
@@ -288,15 +306,14 @@ def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
     n = base
     offsets = np.stack(np.meshgrid(*[[0, 1]] * 3, indexing="ij"), -1).reshape(-1, 3)
     dense = True
-    for _ in range(max_depth + 1):
-        half = 1 / n
+    for depth in range(max_depth + 1):
         if dense:
             keys = np.arange(len(cells), dtype=np.int64)
         else:
             keys = (cells[:, 0] * n + cells[:, 1]) * n + cells[:, 2]
             order = np.argsort(keys)
             cells, keys = cells[order], keys[order]
-        low, high = bounds((2 * cells + 1) * half - 1, half)
+        low, high = _cell_bounds(bounds, cells, n)
         if not _valid_bounds(low, high):
             return Bracket(-math.inf, math.inf, total + len(cells), n)
         low, high = np.asarray(low, float) - SLACK, np.asarray(high, float) + SLACK
@@ -410,7 +427,7 @@ def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
             ),
         )
         decided = lower > 0 or upper < 0
-        if decided and upper - lower <= tol:
+        if depth == max_depth or (decided and upper - lower <= tol):
             break
         merged = high <= lower
         active = ~merged & (low <= upper)
@@ -526,8 +543,7 @@ def joined(bounds, base, a, b, max_cells=1_500_000, max_depth=8):
         value = np.zeros(len(fresh), np.int8)
         for d in np.unique(depth[fresh]):
             some = np.flatnonzero(depth[fresh] == d)
-            half = 1 / (base << int(d))
-            low, high = bounds((2 * cell[fresh[some]] + 1) * half - 1, half)
+            low, high = _cell_bounds(bounds, cell[fresh[some]], base << int(d))
             if not _valid_bounds(low, high):
                 return None, used + len(fresh), base << int(depth.max())
             value[some] = np.where(low > SLACK, 0, np.where(high < -SLACK, 2, 1))
@@ -595,7 +611,7 @@ def joined(bounds, base, a, b, max_cells=1_500_000, max_depth=8):
         node, cost = node[chosen], cost[chosen]
         if depth[node[0]] == max_depth:
             return None, used, finest
-        room = (max_cells - used) // 8
+        room = max(0, (max_cells - used) // 8)
         if len(node) > room:
             node = node[np.argsort(cost, kind="stable")[:room]]
         if not len(node):
