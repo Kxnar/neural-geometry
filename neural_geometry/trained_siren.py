@@ -8,6 +8,7 @@ rounded to int16 per output row, which buys a wider network for the same bytes.
 
 import argparse
 import json
+from functools import partial
 from pathlib import Path
 from time import perf_counter
 
@@ -19,7 +20,7 @@ from .baselines import Fitted
 from .compact_field import canonical
 from .confirmation import accuracy
 from .models import Field
-from .survival import NEAR, sampled_verdict
+from .survival import NEAR, patient, sampled_verdict
 
 OMEGA = 30.0
 VARIANTS = {
@@ -164,7 +165,7 @@ def main(argv=None):
                 row = {
                     **{k: g[k] for k in ("geometry_id", "family", "kind", "width") if k in g},
                     "manifest": plan["sha256"], "method": name, "budget_bytes": args.budget,
-                    "train_s": seconds, **measure(field, g),
+                    "train_s": seconds, **patient(partial(measure, field, g)),
                 }
                 print(json.dumps(row, allow_nan=False), file=stream, flush=True)
         print(f"{start + len(group)}/{len(cases)} {seconds:.1f} s per network", flush=True)
