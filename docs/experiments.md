@@ -221,6 +221,7 @@ CUDA_VISIBLE_DEVICES="" python -m neural_geometry.allocation confirm runs/pilot 
 ```
 
 The examples above use small settings to check execution. The [campaign report](../results/campaign/REPORT.md) covers 126 policy replays, two live timing checks and isolated process measurements. Process peaks include libraries. The recorded experiments used commit `ebbc64f`. Later source changes invalidate its manifest hashes, so register a fresh design when running the current code.
+
 ### Benchmark Chebyshev queries
 
 Time `chebval3d`, the NumPy contraction and the compiled kernels on one CPU thread, with errors against `float64`:
@@ -228,3 +229,17 @@ Time `chebval3d`, the NumPy contraction and the compiled kernels on one CPU thre
 ```bash
 python -m scripts.benchmark_chebyshev --grids 129
 ```
+
+### Compare the adaptive format with the global polynomial
+
+Every action below reads development geometries only (seeds 1000 to 1019), appends one JSON line per fit and skips finished ones when restarted:
+
+```bash
+export OPENBLAS_NUM_THREADS=1   # keeps a process below 1 GB of committed memory
+python -m scripts.compare_adaptive accuracy runs/adaptive --geometries 5
+python -m scripts.compare_adaptive ablation runs/adaptive --geometries 2 --points 20000
+python -m scripts.compare_adaptive timing runs/adaptive
+python -m scripts.compare_adaptive report runs/adaptive
+```
+
+`accuracy` compares errors, bytes, labels and the jumps between cells. `ablation` separates the ingredients: a coded global polynomial, equal cells, an adaptive tree with plain `float32` coefficients, and the full format with at most 15,625 or 125,000 labels. For the first three, the report keeps the best of several sizes, which favours them. `--shard i/n` splits the work over processes. Certified survival has its own command, `python -m neural_geometry.survival`.

@@ -24,7 +24,8 @@ from scipy.fft import dctn
 from neural_geometry import adaptive_chebyshev as codec
 from neural_geometry import benchmark, thin_features
 from neural_geometry.adaptive_chebyshev import AdaptiveBounds, AdaptiveField
-from neural_geometry.baselines import fit, lattice, polynomial
+from neural_geometry.baselines import fit, lattice
+from neural_geometry.chebyshev import ChebyshevField
 
 METHODS = ("chebyshev", "adaptive")
 # What each ingredient contributes. All but the first two are for study only.
@@ -111,7 +112,7 @@ def global_coded(labels, available, n):
             best = (value * step).reshape(coeff.shape).astype(np.float32), total
         else:
             low = (low + high) / 2
-    return partial(polynomial, best[0]), best[1]
+    return ChebyshevField(best[0]), best[1]
 
 
 def uniform_coded(labels, available, depth):
@@ -200,7 +201,7 @@ def capped(labels, available, limit):
 # Sizes tried for the ablations; the report keeps the one with the lowest RMS,
 # which favours the ablation over the full method.
 CHOICES = {
-    "global_coded": (global_coded, (33, 41, 49)),
+    "global_coded": (global_coded, (33, 49, 65, 81, 97)),
     "uniform_coded": (uniform_coded, (3, 4)),
     "tree_float32": (tree_float32, (3, 5)),
     "labels_15625": (capped, (15625,)),
@@ -314,27 +315,56 @@ def survival(args):
 
 
 def timing(args):
-    """Interleaved query times on one thread, in microseconds per point."""
+    """Interleaved query times in ns per point and decoding times in ms, one thread."""
     torch.set_num_threads(1)
-    g = geometry(1000, "torus")
-    models = {m: fit(m, Source(g), args.budget, 0).query for m in METHODS}
 
-    def job():
-        out = {}
-        for batch in (1, 1024, 65536):
-            p = torch.rand(batch, 3, generator=torch.Generator().manual_seed(batch)) * 2 - 1
-            times = {m: [] for m in METHODS}
-            for _ in range(args.repeats):
-                for method, query in models.items():
-                    start = perf_counter()
-                    query(p)
-                    times[method].append((perf_counter() - start) / batch * 1e6)
-            for method, t in times.items():
-                quarter = np.percentile(t, [25, 50, 75])
-                out[f"{method}_{batch}"] = [float(v) for v in (*quarter, min(t))]
-        return out
+    def spread(times, scale):
+        low, middle, high = np.percentile(times, [25, 50, 75]) * scale
+        return [round(float(v), 3) for v in (low, middle, high, min(times) * scale)]
 
-    yield ["torus", args.budget, args.repeats], job
+    def clock(calls, unit):
+        times = {name: [] for name in calls}
+        for _ in range(args.repeats):
+            for name, call in calls.items():
+                start = perf_counter()
+                call()
+                times[name].append(perf_counter() - start)
+        return {name: spread(t, unit) for name, t in times.items()}
+
+    def plain(blob):
+        """Decode, and later evaluate, without the compiled kernel."""
+        native, codec._native = codec._native, None
+        try:
+            return AdaptiveField(blob)
+        finally:
+            codec._native = native
+
+    # The torus uses cells of degree 5, the periodic field cells of degree 8.
+    for family in ("torus", "periodic"):
+
+        def job(family=family):
+            g = geometry(1000, family)
+            blob = codec.compress(Source(g), args.budget - 128)
+            fields = {
+                "chebyshev": fit("chebyshev", Source(g), args.budget, 0).query,
+                "adaptive": AdaptiveField(blob),
+                "adaptive_numpy": plain(blob),
+            }
+            out = {"kernel": codec._native is not None, "resident_bytes": {}}
+            for name in ("adaptive", "adaptive_numpy"):
+                out["resident_bytes"][name] = fields[name].resident_bytes
+            for batch in (1, 1024, 65536):
+                generator = torch.Generator().manual_seed(batch)
+                p = torch.rand(batch, 3, generator=generator) * 2 - 1
+                calls = {name: partial(query, p) for name, query in fields.items()}
+                out[f"query_ns_{batch}"] = clock(calls, 1e9 / batch)
+            out["decode_ms"] = clock(
+                {"adaptive": partial(AdaptiveField, blob), "adaptive_numpy": partial(plain, blob)},
+                1e3,
+            )
+            return out
+
+        yield [family, args.budget, args.repeats], job
 
 
 def load(directory, action):
@@ -397,7 +427,7 @@ def report(directory):
         ]
         print(*key, "|", "  ".join(cells))
     for r in load(directory, "timing"):
-        print("timing, us per point, 25/50/75% and minimum:", json.dumps(r))
+        print("timing, 25/50/75% and minimum:", json.dumps(r))
 
 
 ACTIONS = {
