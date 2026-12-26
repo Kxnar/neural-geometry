@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
+  MPLBACKEND: Agg
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.8
+      - run: ruff check .
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.13"]
+        shard: [0, 1]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - name: The compiled kernel must be present
+        run: |
+          python -c "from neural_geometry.chebyshev import extension_info as e; print(e()); assert e()"
+          python -c "from neural_geometry.adaptive_chebyshev import _native; assert _native is not None"
+      - name: Test
+        run: |
+          files=($(ls tests/test_*.py | awk "NR % 2 == ${{ matrix.shard }}"))
+          python -m pytest -q --durations=10 "${files[@]}"
+
+  codecs:
+    name: Grid codec comparisons
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]" zfpy==1.0.1.post0 pysz==1.1.1 zstandard==0.26.0
+      - run: python -c "from scripts.compare_codecs import available_codecs; assert all(available_codecs().values())"
+      - run: python -m pytest -q tests/test_compare_codecs.py
+
+  fallback:
+    name: No compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: CC=/bin/false CXX=/bin/false pip install -e ".[dev]"
+      - run: python -c "from neural_geometry.chebyshev import extension_available as e; assert not e()"
+      - run: python -m pytest -q tests/test_chebyshev.py tests/test_compare.py tests/test_adaptive_kernel.py
+
+  sanitize:
+    name: Kernel under ${{ matrix.cxx }} sanitizers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cc: gcc, cxx: g++, runtime: libasan.so, shared: "" }
+          - { cc: clang, cxx: clang++, runtime: libclang_rt.asan-x86_64.so, shared: -shared-libasan }
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      CFLAGS: -g -fsanitize=address,undefined -fno-sanitize-recover=undefined ${{ matrix.shared }}
+      CXXFLAGS: -g -fsanitize=address,undefined -fno-sanitize-recover=undefined ${{ matrix.shared }}
+      LDFLAGS: -g -fsanitize=address,undefined -fno-sanitize-recover=undefined ${{ matrix.shared }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - name: The kernel must be built and instrumented
+        run: |
+          for kernel in _chebyshev _adaptive; do
+            nm -D neural_geometry/$kernel*.so | grep -q __asan_report
+          done
+      - name: Kernel tests
+        # Python and torch leak by design at exit, so only errors are reported.
+        run: |
+          export ASAN_OPTIONS=detect_leaks=0
+          LD_PRELOAD=$($CC -print-file-name=${{ matrix.runtime }}) python -c "from neural_geometry.adaptive_chebyshev import _native; assert _native is not None"
+          LD_PRELOAD=$($CC -print-file-name=${{ matrix.runtime }}) python -m pytest -q tests/test_chebyshev.py tests/test_adaptive_kernel.py
+          LD_PRELOAD=$($CC -print-file-name=${{ matrix.runtime }}) python -m pytest -q tests/test_cpp_reader.py -k "agree or damaged"
+
+  reader:
+    name: C++ reader and fuzzing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: python -m scripts.fuzz_seeds seeds
+      - name: The example builds without warnings and needs no Python
+        run: |
+          for cxx in g++ clang++; do
+            $cxx -std=c++17 -O2 -Wall -Wextra -Werror cpp/sample.cpp -o sample
+            for file in seeds/*; do ./sample "$file"; done
+          done
+      - name: Fuzz for 60 seconds
+        run: |
+          clang++ -std=c++17 -O1 -g -fsanitize=fuzzer,address,undefined,float-cast-overflow \
+            -fno-sanitize-recover=all tests/fuzz_adaptive.cpp -o fuzz
+          mkdir corpus
+          ./fuzz -max_total_time=60 -max_len=4096 -timeout=10 -print_final_stats=1 corpus seeds

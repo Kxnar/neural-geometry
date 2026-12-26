@@ -225,8 +225,9 @@ def test_source_hashes_use_relative_python_paths_and_sha256():
     hashes = source_hashes()
     assert isinstance(hashes, dict)
     assert "neural_geometry/geometry.py" in hashes
+    assert "neural_geometry/_chebyshev.cpp" in hashes
     for path, digest in hashes.items():
-        assert re.fullmatch(r"neural_geometry/[^/\\]+\.py", path)
+        assert re.fullmatch(r"neural_geometry/[^/\\]+\.(?:py|cpp)", path)
         assert re.fullmatch(r"[0-9a-f]{64}", digest)
 
 
