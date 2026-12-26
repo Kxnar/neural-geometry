@@ -14,7 +14,7 @@ from time import perf_counter
 
 import torch
 
-from . import benchmark
+from . import benchmark, study_contract as contract
 from . import thin_features as tf
 from .baselines import Fitted
 from .compact_field import canonical
@@ -61,8 +61,18 @@ def round_rows(w):
 
 
 def train(
-    labels, width, depth, quantised, steps=20000, batch=4096, pool=1_000_000,
-    near=0.5, lr=1e-3, frequency=OMEGA, seed=0, device="cuda",
+    labels,
+    width,
+    depth,
+    quantised,
+    steps=20000,
+    batch=4096,
+    pool=1_000_000,
+    near=0.5,
+    lr=1e-3,
+    frequency=OMEGA,
+    seed=0,
+    device="cuda",
 ):
     """One network per label function. Returns stacked weights and biases.
 
@@ -75,7 +85,12 @@ def train(
     close = [(t.abs() < NEAR).nonzero()[:, 0] for t in target]
     length = max(1, *(len(c) for c in close))
     close = torch.stack(
-        [c[torch.arange(length, device=device) % len(c)] if len(c) else torch.arange(length, device=device) for c in close]
+        [
+            c[torch.arange(length, device=device) % len(c)]
+            if len(c)
+            else torch.arange(length, device=device)
+            for c in close
+        ]
     )
     with torch.random.fork_rng(devices=[]):
         torch.random.default_generator.manual_seed(seed)
@@ -83,14 +98,19 @@ def train(
     layers = [[m.net[i].linear for i in range(depth)] + [m.net[depth]] for m in models]
     weights = [torch.stack([m[i].weight.detach().T for m in layers]).to(device) for i in range(depth + 1)]
     weights = [w.requires_grad_() for w in (weights[0] * frequency / OMEGA, *weights[1:])]
-    biases = [torch.stack([m[i].bias.detach()[None] for m in layers]).to(device).requires_grad_() for i in range(depth + 1)]
+    biases = [
+        torch.stack([m[i].bias.detach()[None] for m in layers]).to(device).requires_grad_()
+        for i in range(depth + 1)
+    ]
     optimizer = torch.optim.Adam(weights + biases, lr=lr, fused=True)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, steps, lr / 100)
     many, extra = len(labels), int(near * batch)
     for _ in range(steps):
         index = torch.randint(pool, (many, batch), generator=generator, device=device)
         if extra:
-            index[:, :extra] = close.gather(1, torch.randint(length, (many, extra), generator=generator, device=device))
+            index[:, :extra] = close.gather(
+                1, torch.randint(length, (many, extra), generator=generator, device=device)
+            )
         optimizer.zero_grad(set_to_none=True)
         error = forward(weights, biases, points[index]) - target.gather(1, index)
         # Summed over networks: each one sees exactly its own mean squared error.
@@ -126,49 +146,97 @@ def measure(field, g):
     return {**row, **sampled_verdict(field.query, g)} if "width" in g else row
 
 
+def train_group(group, spec, manifest, device="cuda"):
+    """The complete ordered group is the unit of work, even after an OOM."""
+    depth, quantised = VARIANTS[spec["variant"]]
+    width = widest(spec["budget"], depth, quantised)
+    labels = [lambda p, g=g: exact(p.double(), g).float() for g in group]
+    options = {k: spec[k] for k in ("steps", "batch", "pool", "near", "lr", "frequency", "seed")}
+    clock = perf_counter()
+    stack = train(labels, width, depth, quantised, device=device, **options)
+    if device == "cuda":
+        torch.cuda.synchronize()
+    seconds = (perf_counter() - clock) / len(group)
+    rows = []
+    for m, g in enumerate(group):
+        field = single(*stack, m, width, depth, quantised)
+        row = {k: g[k] for k in ("geometry_id", "family", "kind", "width") if k in g}
+        row.update(
+            manifest=manifest,
+            method="siren",
+            budget_bytes=spec["budget"],
+            train_s=seconds,
+            seed=spec["seed"],
+            settings=spec,
+            group=contract.group_id(group, spec),
+            fit_labels=spec["pool"],
+            evidence="sampled",
+        )
+        try:
+            row.update(measure(field, g), status="ok")
+        except FloatingPointError as error:
+            row.update(status="error", error=str(error))
+            if "width" in g:
+                row["estimate"] = "lost"
+        rows.append(row)
+    return rows
+
+
+def run_groups(plan, spec, out, *, resume=False, device="cuda", limit=None):
+    """Write checkpoints only after whole groups. Never regroup a partial run."""
+    contract.verify(plan)
+    cases = plan["cases"]
+    rows = []
+    if out.exists():
+        if not resume:
+            raise FileExistsError("a confirmation restart needs a new run directory")
+        rows = [json.loads(line) for line in out.read_text().splitlines()]
+    done = len(rows)
+    if done > len(cases) or (done != len(cases) and done % spec["together"]):
+        raise ValueError("incomplete training group")
+    if rows:
+        # A prefix still belongs to the original manifest.
+        contract.validate(plan, rows, ["siren"], network=spec, prefix=done)
+    for group in contract.groups(cases[done:], spec):
+        if limit is not None and len(rows) >= limit:
+            break
+        rows.extend(patient(partial(train_group, group, spec, plan["sha256"], device)))
+        contract.validate(plan, rows, ["siren"], network=spec, prefix=len(rows))
+        tmp = out.with_suffix(".tmp")
+        with tmp.open("w", encoding="utf8") as stream:
+            for row in rows:
+                print(json.dumps(row, allow_nan=False), file=stream)
+        tmp.replace(out)
+        print(f"{len(rows)}/{len(cases)} networks", flush=True)
+    return rows
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("study", type=Path, help="directory registered with neural_geometry.survival")
-    parser.add_argument("--variant", choices=VARIANTS, default="int16-depth2")
-    parser.add_argument("--budget", type=int, default=65536)
-    parser.add_argument("--steps", type=int, default=20000)
-    parser.add_argument("--near", type=float, default=0.5, help="share of samples near the surface")
-    parser.add_argument("--lr", type=float, default=1e-3)
-    parser.add_argument("--frequency", type=float, default=OMEGA, help="of the initial first layer")
-    parser.add_argument("--together", type=int, default=12, help="networks trained at once")
-    parser.add_argument("--limit", type=int, help="stop after this many shapes")
+    parser.add_argument("study", type=Path)
+    parser.add_argument("--variant", choices=VARIANTS)
+    for name in ("budget", "steps", "near", "lr", "frequency", "together", "batch", "pool", "seed"):
+        parser.add_argument("--" + name, type=type(contract.SIREN[name]))
+    parser.add_argument("--limit", type=int, help="development only, rounds up to whole groups")
     args = parser.parse_args(argv)
     plan = json.loads((args.study / "manifest.json").read_text(encoding="utf8"))
-    if plan["frozen"] and any(vars(args)[k] != v for k, v in plan["frozen"]["siren"].items()):
-        parser.error(f"the freeze fixes these settings: {plan['frozen']['siren']}")
-    depth, quantised = VARIANTS[args.variant]
-    width = widest(args.budget, depth, quantised)
-    name = f"siren-{args.variant}-near{args.near:g}-lr{args.lr:g}-w{args.frequency:g}-{args.steps}"
-    out = args.study / f"{name}.jsonl"
-    done = set()
-    if out.exists():
-        done = {(r["geometry_id"], r.get("width")) for r in map(json.loads, out.read_text().splitlines())}
-    cases = [g for g in plan["cases"][: args.limit] if (g["geometry_id"], g.get("width")) not in done]
-    for start in range(0, len(cases), args.together):
-        group = cases[start : start + args.together]
-        clock = perf_counter()
-        labels = [lambda p, g=g: exact(p.double(), g).float() for g in group]
-        stack = train(
-            labels, width, depth, quantised, args.steps,
-            near=args.near, lr=args.lr, frequency=args.frequency,
-        )
-        torch.cuda.synchronize()
-        seconds = (perf_counter() - clock) / len(group)
-        with out.open("a", encoding="utf8") as stream:
-            for m, g in enumerate(group):
-                field = single(*stack, m, width, depth, quantised)
-                row = {
-                    **{k: g[k] for k in ("geometry_id", "family", "kind", "width") if k in g},
-                    "manifest": plan["sha256"], "method": name, "budget_bytes": args.budget,
-                    "train_s": seconds, **patient(partial(measure, field, g)),
-                }
-                print(json.dumps(row, allow_nan=False), file=stream, flush=True)
-        print(f"{start + len(group)}/{len(cases)} {seconds:.1f} s per network", flush=True)
+    contract.verify(plan)
+    supplied = {k: vars(args)[k] for k in contract.SIREN if vars(args)[k] is not None}
+    if plan["frozen"]:
+        from .confirmation import checked_plans
+
+        if plan not in checked_plans(args.study.parent):
+            parser.error("unexpected manifest")
+        spec = plan["frozen"]["siren"]
+        if args.limit is not None or any(spec[k] != v for k, v in supplied.items()):
+            parser.error("the freeze fixes the entire network panel")
+        name = "siren-sampled"
+    else:
+        spec = {**contract.SIREN, "steps": 20000, "lr": 0.001, **supplied}
+        if any(g["family"] not in tf.DEVELOPMENT_FAMILIES for g in plan["cases"]):
+            parser.error("only development families may use an unfrozen study")
+        name = "siren-" + benchmark.fingerprint(spec)[:16]
+    run_groups(plan, spec, args.study / (name + ".jsonl"), resume=not plan["frozen"], limit=args.limit)
 
 
 if __name__ == "__main__":

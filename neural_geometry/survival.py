@@ -24,6 +24,7 @@ from scipy.stats import spearmanr
 
 from . import bounds as bnd
 from . import thin_features as tf
+from . import recheck
 from .adaptive_chebyshev import AdaptiveBounds
 from .baselines import TIERS, Infeasible, fit
 from .benchmark import fingerprint
@@ -78,17 +79,23 @@ def sampled_verdict(query, g, cells=None):
     y, z = torch.meshgrid(axis, axis, indexing="ij")
     sheet = torch.stack((torch.zeros_like(y), y, z), -1).reshape(-1, 3)
     shift = torch.tensor([1.0, 0, 0], dtype=torch.float64)
+    def inside(points):
+        values = query(points.float())
+        if not torch.isfinite(values).all():
+            raise FloatingPointError("nonfinite network or lattice value")
+        return side * values < 0
+
     parts = [
-        side * query(torch.cat([sheet + x * shift for x in part]).float())[:, 0] < 0
+        inside(torch.cat([sheet + x * shift for x in part]))[:, 0]
         for part in axis.split(max(1, 262_144 // cells**2))
     ]
     label, _ = ndimage.label(torch.cat(parts).numpy().reshape((cells,) * 3))
     ends = tf.anchors(g)
     a, b = (
-        set(label[tuple(np.clip(((p + 1) * cells / 2).astype(int), 0, cells - 1).T)]) - {0}
+        set(label[tuple(tf._anchor_cells(p, cells).T)]) - {0}
         for p in ends
     )
-    present = (side * query(torch.from_numpy(np.concatenate(ends)).float()) < 0).all().item()
+    present = inside(torch.from_numpy(np.concatenate(ends))).all().item()
     joined = bool(a & b)
     return {"estimate": "survived" if present and joined == (g["kind"] == "rod") else "lost"}
 
@@ -107,7 +114,7 @@ def register(config, frozen=None):
     )
     if config["spread"] and config["seed"] != DEVELOPMENT_SEEDS.start:
         raise ValueError("spread uses the whole development seed range")
-    if not development and frozen is None:
+    if not development and (not frozen or frozen.get("config") != config or not frozen.get("selection")):
         raise ValueError("confirmation shapes need a frozen method (--freeze and --sha256)")
     plan = {
         "schema": "thin-survival-1",
@@ -140,7 +147,9 @@ def free_bytes():
 
 
 def out_of_memory(exc):
-    return isinstance(exc, MemoryError) or "not enough memory" in str(exc)
+    return isinstance(exc, (MemoryError, torch.OutOfMemoryError)) or any(
+        msg in str(exc).lower() for msg in ("not enough memory", "out of memory", "cannot allocate memory")
+    )
 
 
 def patient(work, tries=60, pause=20):
@@ -154,10 +163,17 @@ def patient(work, tries=60, pause=20):
         sleep(pause)
 
 
-def guarded(job, reserve):
+def wait_for_memory(reserve):
     """Hold the next attempt until reserve bytes are free."""
-    while reserve and (free_bytes() or reserve) < reserve:
+    while reserve:
+        available = free_bytes()
+        if available is None or available >= reserve:
+            break
         sleep(5)
+
+
+def guarded(job, reserve):
+    wait_for_memory(reserve)
     return patient(partial(attempt, job))
 
 
@@ -186,7 +202,7 @@ def attempt(job):
         finally:
             row.update(build_ns=perf_counter_ns() - start, fit_labels=labels.count)
         with torch.no_grad():
-            truth = Source(g)(points)
+            truth = tf.thin_sdf(points.double(), g) if config.get("recheck") else Source(g)(points)
             field.query(points[:1024])
             start = perf_counter_ns()
             field.query(points[:1024])
@@ -207,7 +223,11 @@ def attempt(job):
             if method in BOUNDS:
                 bounds, base = BOUNDS[method](field)
                 row.update(tf.survival(bounds, base, g, max_cells=config["max_cells"]))
-                if row["verdict"] == "undecided":
+                if config.get("recheck"):
+                    row["recheck"] = recheck.audit(method, field, g, row["verdict"])
+                    if row["recheck"] == "conflict":
+                        row["verdict"] = "undecided"
+                elif row["verdict"] == "undecided":
                     row.update(sampled_verdict(field.query, g))
             else:
                 row["verdict"] = "undecided"
@@ -217,9 +237,12 @@ def attempt(job):
     except Infeasible as exc:
         row.update(status="infeasible", error=str(exc))
     except Exception as exc:  # noqa: BLE001 - every failed attempt stays in the record
-        if out_of_memory(exc):
+        if out_of_memory(exc) or (config.get("recheck") and "storage" in row):
             raise
         row.update(error=f"{type(exc).__name__}: {exc}", verdict="lost")
+    if config.get("recheck"):
+        row["certified"] = False
+        row["evidence"] = "conditional" if row["status"] == "ok" else "fit_failure"
     return row
 
 
@@ -412,6 +435,8 @@ def main(argv=None):
                 parser.error("package sources differ from the freeze")
             if not set(args["methods"]) <= set(frozen["methods"]):
                 parser.error("method is not part of the freeze")
+        if frozen and frozen.get("schema") == "survival-freeze-2":
+            parser.error("use the paired confirmation registrar for a frozen study")
         plan = register(args, frozen)
         root.mkdir(parents=True, exist_ok=True)
         with path.open("x", encoding="utf8") as stream:

@@ -15,7 +15,30 @@ python -m scripts.plot_survival runs/thin runs/thin/survival.png
 
 `register` draws one random width per shape unless `--widths` is given, and writes the shapes with a hash. `run` appends one JSON line per attempt to `attempts.jsonl` and continues where it stopped. Set `OPENBLAS_NUM_THREADS=1` before starting many processes, otherwise each one reserves over 1 GB of memory for unused thread buffers. If a GPU is present, `python -m neural_geometry.trained_siren runs/thin` trains a SIREN of the same size for every registered shape. Its verdicts come from a lattice of samples and are not proofs.
 
-[`confirmation.py`](../neural_geometry/confirmation.py) holds the registered comparison: `freeze` records settings and source hashes, `register` refuses to start if they differ, and `report` computes the paired tests.
+### Preparing the comparison
+
+The [protocol](../results/survival/PROTOCOL.md) separates development work from the unseen comparison. Neither preparation command below freezes a method or registers unseen shapes. Use a fresh output directory, the compiled CPU extensions and one thread per numerical library. Set `OMP_NUM_THREADS`, `MKL_NUM_THREADS` and `OPENBLAS_NUM_THREADS` to 1 before starting Python.
+
+Run the CPU rehearsal from the repository root.
+
+```bash
+python -m neural_geometry.confirmation rehearse runs/rehearsal --processes 1 --reserve-mb 4352
+```
+
+This uses the four development families at widths 0.01, 0.05 and 0.16 (seed 1014, one distinct index per width) and one instance of each earlier benchmark family (seed 1015). The 60 fits use the study budget, evaluation count, three-million-cell cap and independent checks. The report splits the four development families into two groups to exercise the paired analysis. There is no confirmation claim. The memory option waits before starting a fit and does not cap its peak usage.
+
+On the verified GPU host only, recover the complete original selection roster before running the next command. The old sweep inputs are external to this repository. Place a JSON object with these two arrays in `runs/development-roster.json`.
+
+- `cases` contains all 48 development descriptors in the recorded order. Each has `family`, `seed` (1000–1019), `index` and `width`. Use `null` for a width originally drawn from the seed. Compare the resulting IDs and widths against the original manifest.
+- `candidates` contains every original setting in order. Each has `variant` (`int16-depth2`, `int16-depth3`, `float32-depth2` or `float32-depth3`), `steps`, `lr`, `near` and `frequency`. Include the provisional and previous settings in the protocol. The program can validate structure and required entries but cannot infer a missing historical candidate. Stop if the original panel cannot be recovered.
+
+```bash
+python -m neural_geometry.select_siren runs/development-roster.json runs/development-selection
+```
+
+This [selector](../neural_geometry/select_siren.py) repeats the comparison, writes candidate rows and `selection.json`, then rehearses both CPU and GPU panels with the winning configuration on the same development fixtures. Completed training groups can be reused on restart if their membership, settings, sources and runtime still match. Preserve any partial CPU rehearsal and use a new directory if it crashed. Inspect `rehearsal.json`, account for every failed or inconclusive case and record the winning settings and reason in the protocol before any separate freeze decision.
+
+Only after review, [confirmation.py](../neural_geometry/confirmation.py) requires the complete selection directory via `freeze FILE --selection DIR`. Registration requires the committed digest. Production CPU and sampled network runs are separate, and reporting requires all four panels. The production run is one-shot and must follow the crash rules in the protocol.
 
 ## CPU comparison baselines
 
