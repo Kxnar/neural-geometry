@@ -121,15 +121,6 @@ def sample_grid(fn, n: int, batch_slices: int = 4) -> np.ndarray:
     return out
 
 
-def interpolate_grid(volume: np.ndarray, points: np.ndarray, order: int) -> np.ndarray:
-    """Evaluate a cubic n^3 grid on [-1, 1]^3 using trilinear (1) or tricubic (3)."""
-    coords = (points.T.astype(np.float32) + 1.0) * ((volume.shape[0] - 1) / 2.0)
-    if order == 3:
-        coeffs = spline_filter(volume, order=3, mode="nearest", output=np.float32)
-        return map_coordinates(coeffs, coords, order=3, mode="nearest", prefilter=False)
-    return map_coordinates(volume, coords, order=1, mode="nearest")
-
-
 class GridInterpolator:
     """Callable query wrapper matching neural_geometry field conventions."""
 
@@ -422,8 +413,11 @@ def _score_decoded(vol: np.ndarray, pts: np.ndarray, truth: np.ndarray, near_mas
     """Evaluate both trilinear (1) and tricubic (3) on a decoded grid."""
     out = {}
     for order in (1, 3):
+        # The spline prefilter is part of decode_seconds. Charge it once,
+        # outside the query timer, as for other prepared query objects.
+        query = GridInterpolator(vol, order)
         t0 = perf_counter()
-        pred = interpolate_grid(vol, pts, order)
+        pred = query(pts).numpy()[:, 0]
         query_s = perf_counter() - t0
         err = np.abs(pred.astype(np.float64) - truth.astype(np.float64))
         out[order] = {
@@ -449,10 +443,9 @@ def search_zfp(
     t_search = perf_counter()
     best = None
     for n in grids:
-        # Quick feasibility bound: each 4x4x4 ZFP block needs >= ~1 byte in accuracy/precision modes
+        # Block count sets the fixed-rate budget. Variable-length modes can
+        # use less than one byte per block, especially on sparse fields.
         blocks = ((n + 3) // 4) ** 3
-        if blocks > budget:
-            break
         vol = get_grid(n)
         candidates: list[tuple[str, float | int, bytes]] = []
 
@@ -488,13 +481,10 @@ def search_zfp(
             rate = min(32.0, max_rate)
             blob = encode_zfp(vol, "rate", rate, 1)
             while len(blob) > budget and rate > 1.0:
-                rate *= 0.95
+                rate = max(1.0, rate * 0.95)
                 blob = encode_zfp(vol, "rate", rate, 1)
             if len(blob) <= budget:
                 candidates.append(("rate", float(rate), blob))
-
-        if not candidates:
-            break
 
         for mode, param, blob in candidates:
             dec, _ = decode_zfp(blob)
@@ -741,11 +731,28 @@ def load_rows(directory: Path) -> list[dict]:
     return rows
 
 
+def _check_panel(rows: list[dict]) -> None:
+    """Do not pool budgets, sample counts, duplicates or unpaired shapes."""
+    panels = {}
+    settings = {(r["budget"], r.get("eval_points")) for r in rows}
+    if len(settings) > 1:
+        raise ValueError("mixed budgets or evaluation counts: report each run separately")
+    for r in rows:
+        shapes = panels.setdefault(r["method"], set())
+        shape = (r["seed"], r["family"])
+        if shape in shapes:
+            raise ValueError(f"duplicate result for {shape} and {r['method']}")
+        shapes.add(shape)
+    if len({frozenset(shapes) for shapes in panels.values()}) > 1:
+        raise ValueError("methods cover different shapes: complete the comparison before reporting")
+
+
 def summarize(directory: Path) -> None:
     rows = load_rows(directory)
     if not rows:
         print(f"No results found in {directory}")
         return
+    _check_panel(rows)
     methods_present = [m for m in ALL_METHODS if any(r["method"] == m for r in rows)]
     by_family: dict[str, dict[str, list[dict]]] = {}
     by_method: dict[str, list[dict]] = {}
@@ -832,7 +839,10 @@ def main(argv=None):
 
     args.directory.mkdir(parents=True, exist_ok=True)
     out_path = args.directory / "codecs-0of1.jsonl"
-    done = {(r["seed"], r["family"], r["method"], r["budget"]) for r in load_rows(args.directory)}
+    previous = load_rows(args.directory)
+    if any(r["budget"] != args.budget or r.get("eval_points") != args.points for r in previous):
+        raise ValueError("budget or evaluation count differs or is unknown: use a fresh directory")
+    done = {(r["seed"], r["family"], r["method"], r["budget"]) for r in previous}
 
     with torch.no_grad(), out_path.open("a", encoding="utf-8") as stream:
         for family in args.families:
@@ -847,6 +857,7 @@ def main(argv=None):
                         "seed": seed,
                         "family": family,
                         "budget": args.budget,
+                        "eval_points": args.points,
                         "method": m,
                         "width": g.get("width"),
                         **metrics,
