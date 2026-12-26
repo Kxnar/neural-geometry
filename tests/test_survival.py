@@ -56,7 +56,7 @@ def test_run_resume_and_report(tmp_path):
         elif r["method"] == "siren":
             assert r["certified"] and r["verdict"] in ("survived", "lost", "undecided")
             if r["verdict"] == "undecided":
-                assert "sampled_level" in r
+                assert r["estimate"] in ("survived", "lost")
         else:
             assert r["verdict"] == ("survived" if r["width"] == 0.3 else "lost")
     groups = json.loads((study / "summary.json").read_text())["groups"]
@@ -157,28 +157,42 @@ def test_report_errors_and_figure(tmp_path):
 
 
 @pytest.mark.parametrize("family", tf.DEVELOPMENT_FAMILIES)
-def test_sampled_level_matches_the_graph_search(family):
-    g = tf.thin_case(1001, family, 1, 0.08)
+def test_sampled_verdict_matches_the_graph_search(family):
+    seen = set()
+    for ripple in (0, 0.02, 0.06, 0.12):
+        g = tf.thin_case(1001, family, 1, 0.08)
 
-    def query(p):
-        ripple = torch.sin(40 * p[:, :1]) * torch.cos(31 * p[:, 1:2])
-        return tf.thin_sdf(p.double(), g).float() + 0.01 * ripple
+        def query(p):
+            wave = torch.sin(40 * p[:, :1]) * torch.cos(31 * p[:, 1:2])
+            return tf.thin_sdf(p.double(), g).float() + ripple * wave
 
-    def values(centers, _):
-        v = query(torch.from_numpy(centers.astype(np.float32))).numpy()[:, 0]
-        return v, v
+        def values(centers, _):
+            v = query(torch.from_numpy(centers.astype(np.float32))).numpy()[:, 0]
+            return v, v
 
-    bounds = tf.negated(values) if g["kind"] == "wall" else values
-    expected = tf.merge_level(bounds, 24, *tf.anchors(g), max_depth=0).lower
-    assert sv.sampled_level(query, g, 24) == expected
+        bounds = tf.negated(values) if g["kind"] == "wall" else values
+        level = tf.merge_level(bounds, 48, *tf.anchors(g), max_depth=0).lower
+        kept = level + tf.SLACK < 0 if g["kind"] == "rod" else level + tf.SLACK >= 0
+        side = -1 if g["kind"] == "wall" else 1
+        ends = torch.from_numpy(np.concatenate(tf.anchors(g))).float()
+        kept &= bool((side * query(ends) < 0).all())
+        assert sv.sampled_verdict(query, g, 48)["estimate"] == ("survived" if kept else "lost")
+        seen.add(kept)
+    assert seen == {True, False}
+
+
+@pytest.mark.parametrize("family", tf.DEVELOPMENT_FAMILIES)
+def test_sampled_verdict_keeps_thin_features_of_exact_fields(family):
+    for index in range(3):
+        g = tf.thin_case(1001, family, index, 0.02)
+        assert sv.sampled_verdict(sv.Source(g), g)["estimate"] == "survived"
 
 
 def test_sampled_verdict_notices_a_missing_part():
     g = tf.thin_case(1001, "gap_balls", 1, 0.08)
-    assert sv.sampled_verdict(lambda p: tf.thin_sdf(p.double(), g).float(), g, 48)["estimate"] == "survived"
     # Everything outside: nothing joins the balls, but there are no balls either.
     empty = sv.sampled_verdict(lambda p: torch.full((len(p), 1), 0.1), g, 48)
-    assert empty["estimate"] == "lost" and empty["sampled_level"] > 0
+    assert empty["estimate"] == "lost"
 
 
 def test_memory_shortage_is_retried_and_never_recorded(monkeypatch):

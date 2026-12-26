@@ -27,7 +27,7 @@ Widths are drawn log-uniformly from 0.01 to 0.16. Position, rotation and proport
 
 The byte ceiling is 65,536 including metadata. The comparison is between the published winner (`chebyshev`) and one new representation with one fixed configuration, chosen on development shapes. `trilinear` is a reference without a test.
 
-The earlier campaign trained its networks for 100 steps. That is far too few to judge them, so the confirmation adds a second reference without a test: a SIREN of at most 65,536 bytes trained on the GPU for 20,000 steps with the settings fixed in the freeze. Its verdicts come from a lattice estimate unless a certified bound decides them, and the two are reported separately. Before the confirmation, `results/survival/freeze.json` records the method, its configuration, the package source hashes and the Git commit, and its SHA-256 is written below. The new representation sees only point labels, never the family, the width or the anchors.
+The earlier campaign trained its networks for 100 steps. That is far too few to judge them, so the confirmation adds a second reference without a test: a SIREN of at most 65,536 bytes trained on the GPU for 20,000 steps with the settings fixed in the freeze. Its verdicts come from a lattice estimate unless a certified bound decides them, and the two are reported separately. The lattice has cubes of side `w/√3`, the coarsest size at which every exact field passes. Before the confirmation, `results/survival/freeze.json` records the method, its configuration, the package source hashes and the Git commit, and its SHA-256 is written below. The new representation sees only point labels, never the family, the width or the anchors.
 
 ## Analysis
 
@@ -39,7 +39,7 @@ The registered code is [`confirmation.py`](../../neural_geometry/confirmation.py
 - survival by family and by width third, with Wilson 95% intervals
 - geometric mean of the paired ratio of uniform RMS and of near-surface RMS (`|distance| < 0.05`), with 95% intervals from resampling shapes, per family
 - share of attempts with RMS at most 0.05 whose feature was lost
-- new representation against the trained SIREN: paired error ratios and the number of shapes on which only one of them keeps the feature. The verdicts for the network come from a lattice, which can miss a narrow contact, so they err in its favour.
+- new representation against the trained SIREN: paired error ratios and the number of shapes on which only one of them keeps the feature. The verdicts for the network come from a lattice. It can miss a contact or a cut narrower than a cube, so for gaps and walls it errs in the network's favour, and for rods it can err either way.
 - stored bytes, number of labels read, build time and query time
 
 The new representation reads far more labels than `chebyshev` (millions against 15,625) and takes seconds to fit. The comparison is at equal bytes, not at equal labels or fitting time, and every report of the result has to say so. On development shapes with at most 15,625 labels, the new representation is about 2 times worse in RMS than `chebyshev`.
@@ -61,3 +61,4 @@ Not frozen yet.
 
 - 25 December 2026, before the freeze and before any fit on confirmation shapes: added the trained SIREN as a reference. Development runs showed that it beats the 25³ Chebyshev interpolant on RMS when trained for 20,000 steps.
 - 26 December 2026, before the freeze and before any fit on confirmation shapes: the verdict is now settled by the sign alone instead of a bracket around the merge level. On development shapes the bracket ran into its cell limit and left thin gaps undecided. A part counts as missing only if the bounds prove it. The width at which half of the features survive is no longer reported, because survival by width third says the same with fewer assumptions. Labels, the memory rule and the cell limit were added.
+- 26 December 2026, before the freeze and before any fit on confirmation shapes: the lattice estimate had 160 cells per axis for the network and 96 for undecided rows, whatever the width. That is too coarse for the thinnest features: with 160 cells it called 2 of 3 *exact* gaps of width 0.01 between plates lost, which is unfair to the network. The lattice now follows the width.

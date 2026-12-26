@@ -123,7 +123,7 @@ def exact(p, g):
 def measure(field, g):
     row = accuracy(field, g, exact)
     # The earlier families have no feature of known width.
-    return {**row, **sampled_verdict(field.query, g, 160)} if "width" in g else row
+    return {**row, **sampled_verdict(field.query, g)} if "width" in g else row
 
 
 def main(argv=None):
