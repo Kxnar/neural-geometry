@@ -1,6 +1,6 @@
 # The adaptive format, byte by byte
 
-Back to the [README](../README.md). The code is [`adaptive_chebyshev.py`](../neural_geometry/adaptive_chebyshev.py): `encode` writes these bytes, `decode` reads them, `compress` chooses what to write. All numbers are little-endian.
+Back to the [README](../README.md). The code is [`adaptive_chebyshev.py`](../neural_geometry/adaptive_chebyshev.py): `encode` writes these bytes, `decode` reads them, `compress` chooses what to write. [`adaptive_field.hpp`](../cpp/adaptive_field.hpp) reads the format in C++ without Python. All numbers are little-endian.
 
 ## The field
 
@@ -18,7 +18,7 @@ A child does not store its polynomial. It takes the parent's polynomial, rewritt
 c = (parent's polynomial on this child) + q · step · 2^(growth · d) · 2^-fine
 ```
 
-`step` and `growth` hold for the whole file, `fine` (0 to 7) for one node. The root's parent is zero. Coefficients are built in float64 and rounded to float32 once at the end. Rewriting a polynomial for a child uses `T_k((t ± 1) / 2)` written in `T_0(t) ... T_k(t)`. These numbers are fractions with a power of two below the line, exact in float64 up to degree 12. Compute them exactly, for example with `2 t T_l = T_(l+1) + T_|l-1|`; a numerical solver changes the last bits of the result.
+`step` and `growth` hold for the whole file, `fine` (0 to 7) for one node. The root's parent is zero. Coefficients are built in float64 and rounded to float32 once at the end. Rewriting a polynomial for a child uses `T_k((t ± 1) / 2)` written in `T_0(t) ... T_k(t)`. These numbers are fractions with a power of two below the line, exact in float64 up to degree 12. Compute them exactly, for example with `2 t T_l = T_(l+1) + T_|l-1|`; a numerical solver changes the last bits of the result. To match the Python reader bit for bit, sum over the parent's coefficients in file order, without fused multiply-add.
 
 ## Layout
 

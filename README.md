@@ -93,6 +93,13 @@ chebyshev 62538 lost
 adaptive 65240 survived
 ```
 
+Files in the adaptive format can be read without Python. [`cpp/adaptive_field.hpp`](cpp/adaptive_field.hpp) is a single C++17 header with no dependencies, and [`cpp/sample.cpp`](cpp/sample.cpp) shows its use:
+
+```bash
+c++ -std=c++17 -O2 cpp/sample.cpp -o sample
+./sample shape.ngac slice.pgm    # shape.ngac: the bytes returned by adaptive_chebyshev.compress
+```
+
 Draw the figure above with `python -m scripts.plot_thin_gap gap.png`, and run the tests with `pytest`.
 
 ## More
@@ -107,6 +114,7 @@ Draw the figure above with `python -m scripts.plot_thin_gap gap.png`, and run th
 | Path | Contents |
 |---|---|
 | `neural_geometry/` | Package: formats, evaluators, certifier, baselines, training and statistics |
+| `cpp/` | Reader for the adaptive format without Python, with an example |
 | `scripts/` | Benchmarks, figures and export tools |
 | `tests/` | Unit and integration tests, also run under address and undefined-behaviour sanitizers |
 | `results/` | Reports and small result files of finished studies |
