@@ -45,6 +45,12 @@ extensions = [
         language="c++",
         optional=True,
     ),
+    Extension(
+        "neural_geometry._mesh_bvh",
+        sources=["neural_geometry/_mesh_bvh.cpp"],
+        language="c++",
+        optional=True,
+    ),
 ]
 
 setup(
