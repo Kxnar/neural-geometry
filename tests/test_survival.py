@@ -9,11 +9,21 @@ from neural_geometry import thin_features as tf
 
 
 def config(**changes):
-    base = dict(
-        families=["gap_balls"], methods=["trilinear", "siren"], widths=[0.04, 0.3],
-        budgets=[4096], seeds=[0], seed=1000, spread=False, threshold=0.05, shapes=1,
-        points=512, steps=2, batch=16, max_cells=60_000,
-    )
+    base = {
+        "families": ["gap_balls"],
+        "methods": ["trilinear", "siren"],
+        "widths": [0.04, 0.3],
+        "budgets": [4096],
+        "seeds": [0],
+        "seed": 1000,
+        "spread": False,
+        "threshold": 0.05,
+        "shapes": 1,
+        "points": 512,
+        "steps": 2,
+        "batch": 16,
+        "max_cells": 60_000,
+    }
     return {**base, **changes}
 
 
@@ -43,7 +53,9 @@ def test_run_resume_and_report(tmp_path):
         if r["budget_bytes"] == 64:
             assert r["status"] == "infeasible" and r["verdict"] == "lost"
         elif r["method"] == "siren":
-            assert r["verdict"] == "undecided" and not r["certified"]
+            assert r["certified"] and r["verdict"] in ("survived", "lost", "undecided")
+            if r["verdict"] == "undecided":
+                assert "sampled_level" in r
         else:
             assert r["verdict"] == ("survived" if r["width"] == 0.3 else "lost")
     groups = json.loads((study / "summary.json").read_text())["groups"]
@@ -54,10 +66,27 @@ def test_nearest_bounds_are_exact():
     g = tf.thin_case(1000, "wall_sphere", 0, 0.1)
     field = sv.fit("nearest", sv.Source(g), 4096, 0)
     bounds, base = sv.BOUNDS["nearest"](field)
-    axis = (2 * np.arange(base) + 1) / base - 1
-    centers = np.stack(np.meshgrid(axis, axis, axis, indexing="ij"), -1).reshape(-1, 3)
-    low, high = bounds(centers, 1 / base)
-    assert np.max(high - low) <= 2.1e-5
+    # Cells strictly inside one voxel are exact constants (zero width).
+    n = field.metadata["resolution"]
+    voxel_centers = np.linspace(-1, 1, n)
+    centers = np.stack(
+        np.meshgrid(voxel_centers, voxel_centers, voxel_centers, indexing="ij"), -1
+    ).reshape(-1, 3)
+    low, high = bounds(centers, 0.25 / base)
+    assert np.max(high - low) == 0.0
+    # Cells touching a voxel boundary include both adjacent voxels so float32
+    # points 1 ulp from the border remain contained.
+    c = np.array([[0.0625, 0.0625, 0.0625]])
+    lo_b, hi_b = bounds(c, 1 / base)
+    x_in = np.nextafter(np.float32(0.125), np.float32(0.0))
+    val = field.query(
+        sv.torch.tensor([[x_in, np.float32(0.0625), np.float32(0.0625)]])
+    ).item()
+    assert lo_b[0] - tf.SLACK <= val <= hi_b[0] + tf.SLACK
+
+
+def test_every_method_has_bounds():
+    assert set(sv.BOUNDS) == set(sv.TIERS) - {"oracle"}
 
 
 def test_half_width_recovers_a_known_curve():
@@ -69,6 +98,71 @@ def test_half_width_recovers_a_known_curve():
     assert sv.half_width([0.01, 0.1, 0.01, 0.1], [1, 0, 1, 0]) is None
     assert sv.wilson(0, 10)[0] == pytest.approx(0, abs=1e-12)
     assert sv.wilson(10, 10)[1] == pytest.approx(1)
+
+
+def test_report_near_rms_max_error_and_figure(tmp_path):
+    plan = sv.register(
+        config(
+            methods=["nearest", "trilinear", "chebyshev"],
+            widths=[0.02, 0.08, 0.16],
+            shapes=2,
+        )
+    )
+    rows = []
+    for idx, g in enumerate(plan["cases"]):
+        for m, rms, near, mx, surv_w in (
+            ("nearest", 0.04, 0.06, 0.25, 0.16),
+            ("trilinear", 0.02, 0.03, 0.12, 0.08),
+            ("chebyshev", 0.005, 0.008, 0.04, 0.02),
+        ):
+            rows.append(
+                {
+                    "geometry_id": g["geometry_id"],
+                    "family": g["family"],
+                    "kind": g["kind"],
+                    "width": g["width"],
+                    "manifest": plan["sha256"],
+                    "method": m,
+                    "budget_bytes": 4096,
+                    "seed": 0,
+                    "status": "ok",
+                    "certified": True,
+                    "verdict": "survived" if g["width"] >= surv_w else "lost",
+                    "rms": rms + 1e-4 * idx,
+                    "near_rms": near + 1e-4 * idx,
+                    "max_error": mx + 1e-3 * idx,
+                }
+            )
+    summary = sv.report(plan, rows, draws=50)
+    assert summary["rms_survival_spearman"] == pytest.approx(-1.0)
+    assert summary["near_rms_survival_spearman"] == pytest.approx(-1.0)
+    assert summary["max_error_survival_spearman"] == pytest.approx(-1.0)
+    by_m = {g["method"]: g for g in summary["groups"]}
+    assert by_m["nearest"]["mean_near_rms"] == pytest.approx(0.06, abs=1e-2)
+    assert by_m["nearest"]["worst_max_error"] >= 0.25
+    assert by_m["nearest"]["passed_rms_lost_share"] == pytest.approx(2 / 3)
+    assert by_m["chebyshev"]["passed_rms_lost_share"] == 0.0
+
+    # Test fixed-width figure and log-uniform (no by_width) figure.
+    fig1 = sv.plot_report(summary, tmp_path / "fixed.png")
+    assert fig1.exists() and fig1.stat().st_size > 1000
+    summary_draws = dict(
+        summary,
+        groups=[dict(g, by_width=None) for g in summary["groups"]],
+    )
+    fig2 = sv.plot_report(summary_draws, tmp_path / "draws.png")
+    assert fig2.exists() and fig2.stat().st_size > 1000
+
+    # CLI report subcommand writes both summary.json and survival.png.
+    study = tmp_path / "cli_rep"
+    study.mkdir()
+    (study / "manifest.json").write_text(json.dumps(plan), encoding="utf8")
+    (study / "attempts.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in rows), encoding="utf8"
+    )
+    sv.main(["report", str(study)])
+    assert (study / "summary.json").exists()
+    assert (study / "survival.png").exists() and (study / "survival.png").stat().st_size > 1000
 
 
 @pytest.mark.parametrize("family", tf.DEVELOPMENT_FAMILIES)

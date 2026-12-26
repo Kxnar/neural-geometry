@@ -588,6 +588,20 @@ def joined(bounds, base, a, b, max_cells=1_500_000, max_depth=8):
         depth = np.concatenate((depth, np.repeat(depth[node] + 1, 8)))
 
 
+CORNER = np.stack(np.meshgrid(*[[-1, 1]] * 3, indexing="ij"), -1).reshape(-1, 3)
+
+
+def boxes(first, last):
+    """Row number and index triple of everything in the index boxes first..last (N, 3)."""
+    size = last - first + 1
+    count = size.prod(1)
+    row = np.repeat(np.arange(len(first)), count)
+    at = np.arange(len(row)) - np.repeat(count.cumsum() - count, count)
+    at, z = np.divmod(at, size[row, 2])
+    x, y = np.divmod(at, size[row, 1])
+    return row, first[row] + np.stack((x, y, z), 1)
+
+
 def lipschitz_bounds(query, constant=1.0, chunk=65536):
     """Cell bounds for a field with a known Lipschitz constant."""
 
@@ -597,30 +611,10 @@ def lipschitz_bounds(query, constant=1.0, chunk=65536):
                 query(torch.from_numpy(c.astype(np.float32))).numpy()[:, 0]
                 for c in np.array_split(centers, max(1, len(centers) // chunk))
             ]
-        )
-        radius = constant * math.sqrt(3) * half
+        ).astype(float)
+        # The center and the value were rounded to float32.
+        radius = constant * math.sqrt(3) * (half + 2.0**-24) + 2.0**-23 * np.abs(value)
         return value - radius, value + radius
-
-    return bounds
-
-
-CORNER = np.stack(np.meshgrid(*[[-1, 1]] * 3, indexing="ij"), -1).reshape(-1, 3)
-
-
-def multilinear_bounds(query, chunk=65536):
-    """Exact range on cells inside one trilinear patch: corner minimum and maximum."""
-
-    def bounds(centers, half):
-        low, high = [], []
-        # Stay strictly inside the patch, where the field may jump at the boundary.
-        reach = half * (1 - 1e-5)
-        for c in np.array_split(centers, max(1, len(centers) // chunk)):
-            p = (c[:, None] + reach * CORNER).reshape(-1, 3)
-            v = query(torch.from_numpy(p.astype(np.float32))).numpy().reshape(-1, 8)
-            low.append(v.min(1))
-            high.append(v.max(1))
-        # The field varies by at most 1e-5 of the corner spread over the trim.
-        return np.concatenate(low) - 1e-5, np.concatenate(high) + 1e-5
 
     return bounds
 
@@ -650,14 +644,12 @@ class ChebyshevBounds:
     Point values and gradients are evaluated with the float32 ChebyshevField
     (and its compiled block table when available). Table truncation bounds
     (value_bound, 3 * half * gradient_bound), float64-to-float32 coefficient
-    quantization bounds, center rounding and stated float32 arithmetic rounding
-    allowances are added to every cell bound.
+    quantization bounds, center rounding and float32 arithmetic are added to every
+    cell bound. The last is ROUNDING times the sum of the absolute terms: all
+    |T_k| <= 1 and |T_k'| <= k^2. It does not shrink when large terms cancel.
     """
 
-    # Stated float32 evaluation rounding allowances relative to max(1, |value|)
-    # and max(1, |grad|_1), matching the ChebyshevField contract with margin.
-    VALUE_ROUNDING = 2e-6
-    GRADIENT_ROUNDING = 1.5e-5
+    ROUNDING = 2.0**-17  # 128 float32 roundings per term
 
     def __init__(
         self,
@@ -680,6 +672,8 @@ class ChebyshevBounds:
             + np.arange(nz, dtype=np.float64)[None, None, :] ** 2
         )
         self.coeff_gradient_l1_error = float((np.abs(delta) * deg2).sum())
+        self.value_rounding = self.ROUNDING * float(np.abs(self.coeff).sum())
+        self.gradient_rounding = self.ROUNDING * float((np.abs(self.coeff) * deg2).sum())
 
         self.value_bound = 0.0
         self.gradient_bound = 0.0
@@ -741,25 +735,16 @@ class ChebyshevBounds:
         return val.astype(np.float64), slope.T.astype(np.float64)
 
     def _block_curve(self, c, half):
-        b = self.blocks
-        scale = b * 0.5
-        if half <= 0.0:
-            block = np.clip(((c + 1.0) * scale).astype(np.intp), 0, b - 1)
-            return self.hessian[block[:, 0], block[:, 1], block[:, 2]]
-        lo = np.clip(
-            np.floor((c - half + 1.0) * scale + 1e-12).astype(np.intp), 0, b - 1
-        )
-        hi = np.clip(
-            np.ceil((c + half + 1.0) * scale - 1e-12).astype(np.intp) - 1, 0, b - 1
-        )
-        curve = self.hessian[lo[:, 0], lo[:, 1], lo[:, 2]]
-        multi = np.flatnonzero((hi > lo).any(axis=1))
-        if len(multi):
-            curve = curve.copy()
-            for idx in multi:
-                lx, ly, lz = lo[idx]
-                hx, hy, hz = max(lx, hi[idx, 0]), max(ly, hi[idx, 1]), max(lz, hi[idx, 2])
-                curve[idx] = self.hessian[lx : hx + 1, ly : hy + 1, lz : hz + 1].max()
+        """Largest Hessian bound over the blocks that a cube overlaps."""
+        low, high = ((c + sign * half + 1) * self.blocks / 2 for sign in (-1, 1))
+        # Second derivatives are continuous, so a block touched at a face adds nothing.
+        first = np.clip(np.floor(low + 1e-9), 0, self.blocks - 1).astype(int)
+        last = np.maximum(first, np.minimum(np.ceil(high - 1e-9), self.blocks).astype(int) - 1)
+        if (first == last).all():
+            return self.hessian[tuple(first.T)]
+        row, at = boxes(first, last)
+        curve = np.zeros(len(c))
+        np.maximum.at(curve, row, self.hessian[tuple(at.T)])
         return curve
 
     def __call__(self, centers, half):
@@ -775,15 +760,9 @@ class ChebyshevBounds:
         max_coord = max(1.0, float(np.abs(pts_f32).max()))
         s_eff = half + 6e-8 * max_coord
         curve = self._block_curve(pts, half)
-        val_err = (
-            self.coeff_value_error
-            + self.value_bound
-            + self.VALUE_ROUNDING * np.maximum(1.0, np.abs(value))
-        )
+        val_err = self.coeff_value_error + self.value_bound + self.value_rounding
         grad_err = (
-            self.coeff_gradient_l1_error
-            + 3.0 * self.gradient_bound
-            + self.GRADIENT_ROUNDING * np.maximum(1.0, grad_l1)
+            self.coeff_gradient_l1_error + 3.0 * self.gradient_bound + self.gradient_rounding
         )
         reach = val_err + s_eff * (grad_l1 + grad_err) + 0.5 * s_eff**2 * curve
         return value - reach, value + reach
@@ -824,6 +803,9 @@ def survival(bounds, base, g, tol=None, **limits):
     if answer is not None:
         verdict = "survived" if answer == (g["kind"] == "rod") else "lost"
     # Parts that vanished cannot be separated: both must still be there.
-    if np.max(bounds(np.concatenate((a, b)), 0.0)[1]) >= -SLACK:
+    low, high = (np.max(x) for x in bounds(np.concatenate((a, b)), 0.0))
+    if low > SLACK:
         verdict = "lost"
+    elif high >= -SLACK and verdict == "survived":
+        verdict = "undecided"
     return {"verdict": verdict, **out}

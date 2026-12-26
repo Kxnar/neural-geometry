@@ -841,6 +841,23 @@ class AdaptiveField:
         return torch.from_numpy(out)[:, None]
 
 
+def leaves_touching(link, cell, depth, low, high):
+    """Pairs (cube, leaf) of an octree on [-1, 1]^3 whose closed boxes intersect."""
+    cube, node = np.arange(len(low)), np.zeros(len(low), np.int64)
+    cubes, leaves = [], []
+    while len(cube):
+        done = link[node] < 0
+        cubes.append(cube[done])
+        leaves.append(node[done])
+        cube, node = cube[~done], node[~done]
+        middle = (2 * cell[node] + 1) * 0.5 ** depth[node][:, None] - 1
+        side = np.stack((low[cube] <= middle, high[cube] >= middle), -1)
+        hit = side[:, 0, OCTANTS[:, 0]] & side[:, 1, OCTANTS[:, 1]]
+        pair, child = np.nonzero(hit & side[:, 2, OCTANTS[:, 2]])
+        cube, node = cube[pair], link[node[pair]] + child
+    return np.concatenate(cubes), np.concatenate(leaves)
+
+
 class AdaptiveBounds:
     """Bounds of an AdaptiveField on closed cubes, for thin_features.merge_level.
 
@@ -861,23 +878,6 @@ class AdaptiveBounds:
         e = exponents(field.degree)
         units = 2.5 * (e**2).sum(1) + 1.5 * e.sum(1) + 3 * (field.degree + 2)
         self.margin = np.abs(field.coeff).astype(float) @ (2 * units * 2.0**-24)
-
-    def _touching(self, low, high):
-        """Pairs (cube, leaf) whose closed boxes intersect."""
-        f = self.field
-        cube, node = np.arange(len(low)), np.zeros(len(low), np.int64)
-        cubes, leaves = [], []
-        while len(cube):
-            done = f.link[node] < 0
-            cubes.append(cube[done])
-            leaves.append(node[done])
-            cube, node = cube[~done], node[~done]
-            middle = (2 * f.cell[node] + 1) * 0.5 ** f.depth[node][:, None] - 1
-            side = np.stack((low[cube] <= middle, high[cube] >= middle), -1)
-            hit = side[:, 0, OCTANTS[:, 0]] & side[:, 1, OCTANTS[:, 1]]
-            pair, child = np.nonzero(hit & side[:, 2, OCTANTS[:, 2]])
-            cube, node = cube[pair], f.link[node[pair]] + child
-        return np.concatenate(cubes), np.concatenate(leaves)
 
     def _rescale(self, middle, reach):
         """M[k, l]: T_k(middle + reach t) = sum of M[k, l] T_l(t), for arrays."""
@@ -921,7 +921,8 @@ class AdaptiveBounds:
         lows, highs = [], []
         tiny = 1e-12
         for c in np.array_split(centers, max(1, len(centers) // 8192)):
-            cube, leaf = self._touching(c - half - tiny, c + half + tiny)
+            f = self.field
+            cube, leaf = leaves_touching(f.link, f.cell, f.depth, c - half - tiny, c + half + tiny)
             low, high = np.full(len(c), np.inf), np.full(len(c), -np.inf)
             for at in range(0, len(cube), 2048):
                 k, j = cube[at : at + 2048], leaf[at : at + 2048]

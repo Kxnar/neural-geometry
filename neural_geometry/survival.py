@@ -22,6 +22,7 @@ from scipy import ndimage
 from scipy.optimize import minimize
 from scipy.stats import spearmanr
 
+from . import bounds as bnd
 from . import thin_features as tf
 from .adaptive_chebyshev import AdaptiveBounds
 from .baselines import TIERS, Infeasible, fit
@@ -43,18 +44,24 @@ class Source:
         return tf.thin_sdf(points.double(), self.g).float()
 
 
-def _chebyshev(field):
-    return tf.ChebyshevBounds(field.query.coeff), 32
+def _octree(f):
+    bounds = bnd.OctreeBounds(*(x.numpy() for x in f.query.args))
+    return bounds, 2 ** int(np.clip(bounds.depth.max(), 2, 5))
 
 
 # method -> (cell bounds, cells per axis of the first level). Later levels halve the
 # cells, so a first level aligned with the method's own grid keeps each in one patch.
 BOUNDS = {
     "adaptive": lambda f: (AdaptiveBounds(f.query), 32),
-    "chebyshev": _chebyshev,
-    "nearest": lambda f: (tf.multilinear_bounds(f.query), 2 * (f.metadata["resolution"] - 1)),
-    "trilinear": lambda f: (tf.multilinear_bounds(f.query), f.metadata["resolution"] - 1),
-    "octree": lambda f: (tf.multilinear_bounds(f.query), 32),
+    "chebyshev": lambda f: (tf.ChebyshevBounds(f.query.coeff), 32),
+    "nearest": lambda f: (bnd.NearestBounds(f.query.args[0]), 2 * (f.metadata["resolution"] - 1)),
+    "trilinear": lambda f: (bnd.TrilinearBounds(f.query.args[0]), f.metadata["resolution"] - 1),
+    "octree": _octree,
+    "mesh": lambda f: (bnd.mesh_bounds(f.query), 16),
+    "rbf": lambda f: (bnd.RBFBounds(*(x.numpy() for x in f.query.args)), 16),
+    "siren": lambda f: (bnd.siren_bounds(f.query), 32),
+    "fourier": lambda f: (bnd.fourier_bounds(f.query), 32),
+    "hash_grid": lambda f: (bnd.hash_grid_bounds(f.query), int(f.query.resolutions.max())),
 }
 
 
@@ -220,6 +227,8 @@ def attempt(job):
             if method in BOUNDS:
                 bounds, base = BOUNDS[method](field)
                 row.update(tf.survival(bounds, base, g, max_cells=config["max_cells"]))
+                if row["verdict"] == "undecided":
+                    row.update(sampled_verdict(field.query, g))
             else:
                 row["verdict"] = "undecided"
                 row.update(sampled_verdict(field.query, g))
@@ -297,10 +306,22 @@ def half_width(widths, survived):
     return middle if math.exp(x.min()) <= middle <= math.exp(x.max()) else None
 
 
+def _safe_spearman(xs, ys):
+    if len(xs) <= 2:
+        return None
+    stat = float(spearmanr(xs, ys).statistic)
+    return stat if math.isfinite(stat) else None
+
+
 def report(plan, rows, draws=1000):
     threshold = plan["config"]["threshold"]
     rng = np.random.default_rng(0)
-    out = {"manifest": plan["sha256"], "rows": len(rows), "groups": []}
+    out = {
+        "manifest": plan["sha256"],
+        "threshold": threshold,
+        "rows": len(rows),
+        "groups": [],
+    }
     order = lambda r: (r["budget_bytes"], r["method"])
     for (budget, method), group in itertools.groupby(sorted(rows, key=order), order):
         group = list(group)
@@ -308,6 +329,9 @@ def report(plan, rows, draws=1000):
         width = np.array([r["width"] for r in group])
         ok = [r for r in group if r["status"] == "ok"]
         passed = [r for r in ok if r["rms"] <= threshold]
+        passed_lost = sum(r["verdict"] == "lost" for r in passed)
+        near_vals = [r["near_rms"] for r in ok if r.get("near_rms") is not None]
+        max_vals = [r["max_error"] for r in ok if r.get("max_error") is not None]
         shapes = sorted({r["geometry_id"] for r in group})
         members = [np.flatnonzero([r["geometry_id"] == s for r in group]) for s in shapes]
         curves = []
@@ -315,11 +339,20 @@ def report(plan, rows, draws=1000):
             pick = np.concatenate([members[i] for i in rng.integers(0, len(shapes), len(shapes))])
             curves.append(half_width(width[pick], kept[pick]))
         found = [c for c in curves if c is not None]
-        cell = lambda rs: {
-            "n": len(rs),
-            **{v: sum(r["verdict"] == v for r in rs) for v in ("survived", "lost", "undecided")},
-            "survival_ci95": wilson(sum(r["verdict"] == "survived" for r in rs), len(rs)),
-        }
+
+        def cell(rs):
+            ok_rs = [r for r in rs if r["status"] == "ok"]
+            near_rs = [r["near_rms"] for r in ok_rs if r.get("near_rms") is not None]
+            max_rs = [r["max_error"] for r in ok_rs if r.get("max_error") is not None]
+            return {
+                "n": len(rs),
+                **{v: sum(r["verdict"] == v for r in rs) for v in ("survived", "lost", "undecided")},
+                "survival_ci95": wilson(sum(r["verdict"] == "survived" for r in rs), len(rs)),
+                "mean_rms": float(np.mean([r["rms"] for r in ok_rs])) if ok_rs else None,
+                "mean_near_rms": float(np.mean(near_rs)) if near_rs else None,
+                "mean_max_error": float(np.mean(max_rs)) if max_rs else None,
+            }
+
         out["groups"].append(
             {
                 "method": method,
@@ -327,9 +360,11 @@ def report(plan, rows, draws=1000):
                 "certified": group[0]["certified"],
                 "status": {s: sum(r["status"] == s for r in group) for s in ("ok", "infeasible", "error")},
                 **cell(group),
-                "mean_rms": float(np.mean([r["rms"] for r in ok])) if ok else None,
+                "median_near_rms": float(np.median(near_vals)) if near_vals else None,
+                "worst_max_error": float(np.max(max_vals)) if max_vals else None,
                 "passed_rms": len(passed),
-                "passed_rms_but_lost": sum(r["verdict"] == "lost" for r in passed),
+                "passed_rms_but_lost": passed_lost,
+                "passed_rms_lost_share": (passed_lost / len(passed)) if passed else None,
                 "half_width": half_width(width, kept) if len(group) > 1 else None,
                 "half_width_ci95": np.percentile(found, [2.5, 97.5]).tolist()
                 if draws and len(found) >= 0.95 * draws
@@ -349,10 +384,107 @@ def report(plan, rows, draws=1000):
     certified = [g for g in out["groups"] if g["certified"] and g["mean_rms"] is not None]
     if len(certified) > 2:
         rate = [g["survived"] / g["n"] for g in certified]
-        out["rms_survival_spearman"] = float(
-            spearmanr([g["mean_rms"] for g in certified], rate).statistic
+        out["rms_survival_spearman"] = _safe_spearman([g["mean_rms"] for g in certified], rate)
+        near_g = [g for g in certified if g["mean_near_rms"] is not None]
+        out["near_rms_survival_spearman"] = _safe_spearman(
+            [g["mean_near_rms"] for g in near_g], [g["survived"] / g["n"] for g in near_g]
+        )
+        max_g = [g for g in certified if g["mean_max_error"] is not None]
+        out["max_error_survival_spearman"] = _safe_spearman(
+            [g["mean_max_error"] for g in max_g], [g["survived"] / g["n"] for g in max_g]
         )
     return out
+
+
+def plot_report(summary, output, budget=None, threshold=None):
+    """Save a plain two-panel matplotlib figure of survival vs width and vs RMS."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    groups = summary.get("groups", [])
+    if not groups:
+        raise ValueError("summary has no groups to plot")
+    budgets = sorted({g["budget_bytes"] for g in groups})
+    chosen_budget = budgets[-1] if budget is None else int(budget)
+    selected = [g for g in groups if g["budget_bytes"] == chosen_budget]
+    if not selected:
+        raise ValueError(f"no groups found for budget {chosen_budget}")
+    selected.sort(key=lambda g: (-(g["survived"] / g["n"]) if g["n"] else 0.0, g["method"]))
+
+    thresh = summary.get("threshold", 0.05) if threshold is None else float(threshold)
+    fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(10.5, 4.2), dpi=150)
+
+    has_grid = any(g.get("by_width") for g in selected)
+    if has_grid:
+        for g in selected:
+            by_w = g.get("by_width") or {}
+            if not by_w:
+                continue
+            items = sorted((float(k), v) for k, v in by_w.items() if v["n"] > 0)
+            if not items:
+                continue
+            ws = np.array([w for w, _ in items], dtype=float)
+            rates = np.array([v["survived"] / v["n"] for _, v in items], dtype=float)
+            lo = np.array([v["survival_ci95"][0] for _, v in items], dtype=float)
+            hi = np.array([v["survival_ci95"][1] for _, v in items], dtype=float)
+            yerr = np.vstack((np.maximum(0.0, rates - lo), np.maximum(0.0, hi - rates)))
+            ax_left.errorbar(
+                ws, rates, yerr=yerr, marker="o", markersize=4, capsize=2, linewidth=1.2,
+                label=g["method"],
+            )
+        ax_left.set_xscale("log")
+        ax_left.axhline(0.5, color="0.5", linestyle="--", linewidth=0.8)
+        ax_left.set_xlabel("Feature width (log scale)")
+        ax_left.set_ylabel("Certified survival rate")
+        ax_left.set_ylim(-0.05, 1.05)
+        ax_left.set_title(f"Survival vs width ({chosen_budget:,} B)")
+        ax_left.grid(True, linestyle=":", alpha=0.5)
+        ax_left.legend(fontsize=7, loc="best", frameon=False)
+    else:
+        ys = np.arange(len(selected))
+        rates = np.array([g["survived"] / g["n"] if g["n"] else 0.0 for g in selected])
+        lo = np.array([g["survival_ci95"][0] if g["survival_ci95"] else 0.0 for g in selected])
+        hi = np.array([g["survival_ci95"][1] if g["survival_ci95"] else 0.0 for g in selected])
+        xerr = np.vstack((np.maximum(0.0, rates - lo), np.maximum(0.0, hi - rates)))
+        ax_left.errorbar(rates, ys, xerr=xerr, fmt="o", capsize=3, color="C0")
+        ax_left.set_yticks(ys)
+        ax_left.set_yticklabels([g["method"] for g in selected])
+        ax_left.invert_yaxis()
+        ax_left.set_xlim(-0.05, 1.05)
+        ax_left.set_xlabel("Certified survival rate (Wilson 95% CI)")
+        ax_left.set_title(f"Overall survival ({chosen_budget:,} B)")
+        ax_left.grid(True, axis="x", linestyle=":", alpha=0.5)
+
+    valid_rms = [
+        g for g in selected if g.get("mean_rms") is not None and g["mean_rms"] > 0 and g["n"] > 0
+    ]
+    if valid_rms:
+        xs = np.array([g["mean_rms"] for g in valid_rms], dtype=float)
+        ys = np.array([g["survived"] / g["n"] for g in valid_rms], dtype=float)
+        ax_right.scatter(xs, ys, s=36, color="C0")
+        for g, x, y in zip(valid_rms, xs, ys):
+            ax_right.annotate(
+                g["method"], (x, y), xytext=(4, 2), textcoords="offset points", fontsize=8
+            )
+        ax_right.set_xscale("log")
+        ax_right.axvline(thresh, color="0.4", linestyle="--", linewidth=0.9, label=f"RMS = {thresh:g}")
+        ax_right.legend(fontsize=8, frameon=False, loc="best")
+    rho = summary.get("rms_survival_spearman")
+    rho_text = f" (Spearman r = {rho:.2f})" if rho is not None else ""
+    ax_right.set_xlabel("Mean uniform RMS (log scale)")
+    ax_right.set_ylabel("Certified survival rate")
+    ax_right.set_ylim(-0.05, 1.05)
+    ax_right.set_title(f"RMS vs certified survival{rho_text}")
+    ax_right.grid(True, linestyle=":", alpha=0.5)
+
+    fig.tight_layout()
+    out_path = Path(output)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path)
+    plt.close(fig)
+    return out_path
 
 
 def main(argv=None):
@@ -374,7 +506,10 @@ def main(argv=None):
     go = commands.add_parser("run")
     go.add_argument("--processes", type=int, default=2)
     go.add_argument("--reserve-mb", type=int, default=0, help="wait while less memory is free")
-    for sub in (reg, go, commands.add_parser("report")):
+    rep = commands.add_parser("report")
+    rep.add_argument("--figure", type=Path, default=None, help="optional figure path (defaults to directory/survival.png)")
+    rep.add_argument("--no-figure", action="store_true", help="skip writing the matplotlib figure")
+    for sub in (reg, go, rep):
         sub.add_argument("directory", type=Path)
     args = vars(parser.parse_args(argv))
     root, action = args.pop("directory"), args.pop("action")
@@ -411,6 +546,9 @@ def main(argv=None):
         numpy=np.__version__,
     )
     (root / "summary.json").write_text(json.dumps(summary, indent=1, allow_nan=False), encoding="utf8")
+    if action == "report" and not args.get("no_figure") and summary["groups"]:
+        fig_path = args.get("figure") or (root / "survival.png")
+        plot_report(summary, fig_path)
 
 
 if __name__ == "__main__":
