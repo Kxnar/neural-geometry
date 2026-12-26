@@ -32,7 +32,7 @@ def test_confirmation_shapes_need_a_freeze():
     for changes in ({"families": ["gap_links"]}, {"seed": 9001}, {"seed": 1020}):
         with pytest.raises(ValueError, match="frozen"):
             sv.register(config(**changes))
-    assert sv.register(config(seed=9001), {"methods": []})["frozen"] is not None
+    assert sv.register(config(seed=1001), {"methods": []})["frozen"] is not None
 
 
 def test_run_resume_and_report(tmp_path):

@@ -40,3 +40,76 @@ def test_networks_train_independently_and_rounding_is_small():
     assert (ts.forward(weights, biases, x) - ts.forward(rounded, biases, x)).abs().max() < 1e-2
     field = ts.single(weights, biases, 1, 16, 2, False)
     torch.testing.assert_close(field.query(x[0])[:, 0], ts.forward(weights, biases, x)[1])
+
+
+def test_selection_checks_roster_before_drawing(monkeypatch):
+    from neural_geometry import select_siren as select
+    from neural_geometry.study_contract import SIREN
+
+    cases = [dict(family=f, seed=1010, index=i, width=None)
+             for f in tf.DEVELOPMENT_FAMILIES for i in range(12)]
+    preferred = {k:SIREN[k] for k in ("variant","steps","near","lr","frequency")}
+    roster = dict(cases=cases, candidates=[preferred, dict(preferred, steps=20000, lr=0.001)])
+    plan, specs = select.panel(roster)
+    assert len(plan["cases"]) == 48 and specs[0] == SIREN
+    monkeypatch.setattr(tf, "thin_case", lambda **kw: pytest.fail("drew before checking roster"))
+    cases[-1]["seed"] = 1020
+    with pytest.raises(ValueError, match="descriptor"):
+        select.panel(roster)
+
+
+def test_restarts_preserve_ordered_groups(tmp_path, monkeypatch):
+    from neural_geometry import study_contract as contract
+
+    spec = dict(contract.SIREN, together=2, pool=32, steps=1, batch=4)
+    cases = [tf.thin_case(1000, "gap_balls", i, 0.1) for i in range(4)]
+    plan = contract.seal(dict(cases=cases))
+    out = tmp_path / "rows.jsonl"
+    seen = []
+    real = ts.train_group
+
+    def failing_once(group, *args):
+        seen.append(group)
+        if len(seen) == 2:
+            raise RuntimeError("simulated crash")
+        return real(group, *args)
+
+    monkeypatch.setattr(ts, "train_group", failing_once)
+    with pytest.raises(RuntimeError, match="simulated crash"):
+        ts.run_groups(plan, spec, out, resume=True, device="cpu")
+    assert seen == [cases[:2], cases[2:]]
+    rows = ts.run_groups(plan, spec, out, resume=True, device="cpu")
+    assert seen[-1] == seen[-2] and len(rows) == 4
+    with pytest.raises(FileExistsError):
+        ts.run_groups(plan, spec, out, device="cpu")
+    out.write_text(out.read_text().splitlines()[0]+"\n")
+    with pytest.raises(ValueError, match="incomplete training group"):
+        ts.run_groups(plan, spec, out, resume=True, device="cpu")
+
+
+def test_development_survival_can_overturn_preference():
+    from neural_geometry import select_siren as select
+    from neural_geometry import study_contract as contract
+
+    specs = [contract.SIREN, dict(contract.SIREN, steps=20000, lr=0.001)]
+    cases = [tf.thin_case(1012, "gap_plates", 0, w) for w in (0.02, 0.1)]
+    plan = contract.seal(dict(cases=cases))
+
+    def panel(spec):
+        rows = []
+        for g in cases:
+            row = {k: g[k] for k in ("family","geometry_id","kind","width")}
+            row.update(method="siren", manifest=plan["sha256"], status="ok", evidence="sampled",
+                       budget_bytes=65536, storage=65000, seed=0, settings=spec, train_s=1,
+                       group=contract.group_id(cases,spec), fit_labels=spec["pool"],
+                       estimate="survived", rms=0.001, near_rms=0.002, max_error=0.01)
+            rows.append(row)
+        return rows
+
+    runs = [panel(s) for s in specs]
+    assert select.rank(plan, specs, runs)["winner"] == specs[0]
+    runs[0][0]["estimate"] = "lost"
+    assert select.rank(plan, specs, runs)["winner"] == specs[1]
+    runs[1].pop()
+    with pytest.raises(ValueError, match="incomplete"):
+        select.rank(plan, specs, runs)
