@@ -20,7 +20,7 @@ The certifier asks whether the two sides of the feature are still separate (or, 
 
 ## The adaptive format
 
-An octree splits space where splitting pays for its bytes. Each node stores a polynomial as the quantised difference to its parent, and an integer entropy coder (rANS) packs the result. One Lagrange multiplier sets splits and step sizes until the file just fits the limit. Damaged or hostile files raise an error. See [`adaptive_chebyshev.py`](neural_geometry/adaptive_chebyshev.py).
+An octree splits space where splitting pays for its bytes. Each node stores a polynomial as the quantised difference to its parent, and an integer entropy coder (rANS) packs the result. One Lagrange multiplier sets splits and step sizes until the file just fits the limit. Damaged or hostile files raise an error. The [byte layout](docs/adaptive-format.md) is specified, and a test reads files with a second decoder written from that page. The code is in [`adaptive_chebyshev.py`](neural_geometry/adaptive_chebyshev.py).
 
 It builds on known ideas, above all [hierarchical hp-adaptive signed distance fields](https://diglib.eg.org/items/4eedbcec-2b31-4fb0-a1b6-50b43a15bd57/full) (Koschier, Deul and Bender, 2016). The additions here are the byte-exact coder, the search for the best use of the bytes, and the proofs.
 
@@ -97,6 +97,7 @@ Draw the figure above with `python -m scripts.plot_thin_gap gap.png`, and run th
 
 ## More
 
+- [The adaptive format, byte by byte](docs/adaptive-format.md)
 - [Running the experiments](docs/experiments.md): comparisons, convergence sweeps, the procedural benchmark and budgeted search
 - [Compact SIREN decoder](docs/compact-siren.md): row-wise int16 weights, 47% smaller than float32, with an [offline mesh viewer](docs/compact-siren.md#interactive-offline-demo--v4-results)
 - [Research history](docs/history.md): earlier stages with their negative results
