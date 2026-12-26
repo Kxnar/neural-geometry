@@ -1,4 +1,4 @@
-"""Do thin gaps, walls and rods survive reconstruction? Certified, not sampled.
+"""Do thin gaps, walls and rods survive reconstruction?
 
 Two parts of a shape are linked by the path that stays as deep inside the solid
 as it can. The largest field value on that path is the *merge level*
@@ -13,11 +13,12 @@ A wall between a cavity and the outside is the rod case for -f.
 Merge levels are stable: |m(f) - m(g)| <= max |f - g|. A mean error has no such
 guarantee, which is why RMS cannot answer the question.
 
-`merge_level` brackets m(g) using rigorous lower and upper bounds of g on cubic
+`merge_level` brackets m(g) given valid lower and upper bounds of g on cubic
 cells. A continuous path visits a chain of face-adjacent closed cells, so the
 same minimax problem on cell lower bounds is a lower bound for m, and on cell
 upper bounds is an upper bound. Cells that cannot matter are discarded or
-merged, and the rest are split. Bounds hold up to the stated rounding slack.
+merged, and the rest are split. Numerical enclosures must account for evaluation
+error. The extra decision slack alone cannot guarantee that they do.
 """
 
 import math
@@ -256,6 +257,21 @@ def _locate_settled(coords, n, settled):
     return out
 
 
+def _anchor_cells(points, n):
+    """Floor (x + 1) n / 2 exactly, including just below a cell face."""
+    def cell(x):
+        num, den = float(x).as_integer_ratio()
+        if abs(num) > den:
+            raise ValueError("anchor outside the cube")
+        return min((num + den) * int(n) // (2 * den), n - 1)
+
+    return np.array([[cell(x) for x in p] for p in points], dtype=np.int64)
+
+
+def _valid_bounds(low, high):
+    return np.isfinite(low).all() and np.isfinite(high).all() and np.all(np.asarray(low) <= high)
+
+
 def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
     """Bracket the merge level between point sets a and b in [-1,1]^3.
 
@@ -281,6 +297,8 @@ def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
             order = np.argsort(keys)
             cells, keys = cells[order], keys[order]
         low, high = bounds((2 * cells + 1) * half - 1, half)
+        if not _valid_bounds(low, high):
+            return Bracket(-math.inf, math.inf, total + len(cells), n)
         low, high = np.asarray(low, float) - SLACK, np.asarray(high, float) + SLACK
         total += len(cells)
         count = len(cells)
@@ -354,7 +372,7 @@ def merge_level(bounds, base, a, b, tol=0.0, max_cells=1_500_000, max_depth=8):
 
         ends = []
         for k, points in enumerate((a, b)):
-            coords = np.clip(((points + 1) * n / 2).astype(np.int64), 0, n - 1)
+            coords = _anchor_cells(points, n)
             akeys = (coords[:, 0] * n + coords[:, 1]) * n + coords[:, 2]
             node = akeys if dense else _lookup(keys, akeys)
             if settled and (node < 0).any():
@@ -502,9 +520,7 @@ def joined(bounds, base, a, b, max_cells=1_500_000, max_depth=8):
         keep = (other >= 0) & (state[other] > 0)
         return np.stack((node[keep], other[keep], side[keep]))
 
-    corner = lambda p: np.clip(
-        ((p + 1) / 2 * (base << max_depth)).astype(np.int64), 0, (base << max_depth) - 1
-    )
+    corners = [_anchor_cells(p, base << max_depth) for p in (a, b)]
     used = 0
     while True:
         value = np.zeros(len(fresh), np.int8)
@@ -512,6 +528,8 @@ def joined(bounds, base, a, b, max_cells=1_500_000, max_depth=8):
             some = np.flatnonzero(depth[fresh] == d)
             half = 1 / (base << int(d))
             low, high = bounds((2 * cell[fresh[some]] + 1) * half - 1, half)
+            if not _valid_bounds(low, high):
+                return None, used + len(fresh), base << int(depth.max())
             value[some] = np.where(low > SLACK, 0, np.where(high < -SLACK, 2, 1))
         used += len(fresh)
         state = np.concatenate((state, value))
@@ -534,7 +552,7 @@ def joined(bounds, base, a, b, max_cells=1_500_000, max_depth=8):
             1,
         )
         top = np.full(1, max_depth)
-        sets = [find(np.repeat(top, len(p)), corner(p)) for p in (a, b)]
+        sets = [find(np.repeat(top, len(c)), c) for c in corners]
         sets = [np.unique(s[state[s] > 0]) for s in sets]
         finest = base << int(depth[ids].max())
         if not all(len(s) for s in sets):
@@ -602,18 +620,25 @@ def boxes(first, last):
     return row, first[row] + np.stack((x, y, z), 1)
 
 
-def lipschitz_bounds(query, constant=1.0, chunk=65536):
-    """Cell bounds for a field with a known Lipschitz constant."""
+def lipschitz_bounds(query, constant=1.0, chunk=65536, *, query_error=0.0):
+    """Enclose a Lipschitz field given an absolute callback error allowance.
+
+    The callback receives float64 centers. Beyond final float32 rounding, its
+    error relative to the intended field must be at most query_error. A bound
+    on variation alone says nothing about cancellation inside the callback.
+    """
+    if not (0 <= constant < math.inf and 0 <= query_error < math.inf):
+        raise ValueError("Lipschitz constant and query error must be finite and nonnegative")
 
     def bounds(centers, half):
         value = np.concatenate(
             [
-                query(torch.from_numpy(c.astype(np.float32))).numpy()[:, 0]
+                query(torch.from_numpy(c.astype(np.float64, copy=False))).numpy()[:, 0]
                 for c in np.array_split(centers, max(1, len(centers) // chunk))
             ]
         ).astype(float)
-        # The center and the value were rounded to float32.
-        radius = constant * math.sqrt(3) * (half + 2.0**-24) + 2.0**-23 * np.abs(value)
+        # Allow callbacks to round the center and the result to float32.
+        radius = constant * math.sqrt(3) * (half + 2.0**-24) + 2.0**-23 * np.abs(value) + query_error
         return value - radius, value + radius
 
     return bounds
@@ -642,11 +667,12 @@ class ChebyshevBounds:
     bounds it on the block.
 
     Point values and gradients are evaluated with the float32 ChebyshevField
-    (and its compiled block table when available). Table truncation bounds
+    (and its compiled block table when available). Table truncation estimates
     (value_bound, 3 * half * gradient_bound), float64-to-float32 coefficient
     quantization bounds, center rounding and float32 arithmetic are added to every
     cell bound. The last is ROUNDING times the sum of the absolute terms: all
-    |T_k| <= 1 and |T_k'| <= k^2. It does not shrink when large terms cancel.
+    |T_k| <= 1 and |T_k'| <= k^2. This rounding allowance is empirical, not a
+    forward-error proof for arbitrary coefficients, transforms or degrees.
     """
 
     ROUNDING = 2.0**-17  # 128 float32 roundings per term
@@ -738,8 +764,8 @@ class ChebyshevBounds:
         """Largest Hessian bound over the blocks that a cube overlaps."""
         low, high = ((c + sign * half + 1) * self.blocks / 2 for sign in (-1, 1))
         # Second derivatives are continuous, so a block touched at a face adds nothing.
-        first = np.clip(np.floor(low + 1e-9), 0, self.blocks - 1).astype(int)
-        last = np.maximum(first, np.minimum(np.ceil(high - 1e-9), self.blocks).astype(int) - 1)
+        first = np.clip(np.floor(low), 0, self.blocks - 1).astype(int)
+        last = np.maximum(first, np.minimum(np.ceil(high), self.blocks).astype(int) - 1)
         if (first == last).all():
             return self.hessian[tuple(first.T)]
         row, at = boxes(first, last)
@@ -765,6 +791,10 @@ class ChebyshevBounds:
             self.coeff_gradient_l1_error + 3.0 * self.gradient_bound + self.gradient_rounding
         )
         reach = val_err + s_eff * (grad_l1 + grad_err) + 0.5 * s_eff**2 * curve
+        # Finite coefficients do not preclude float32 intermediate overflow.
+        valid = np.isfinite(value) & np.isfinite(reach)
+        value = np.where(valid, value, 0.0)
+        reach = np.where(valid, reach, np.inf)
         return value - reach, value + reach
 
 
@@ -777,7 +807,7 @@ def negated(bounds):
 
 
 def survival(bounds, base, g, tol=None, **limits):
-    """Certified verdict for one reconstruction of a thin case.
+    """Verdict for one reconstruction, conditional on valid cell bounds.
 
     lost means that the parts are joined (gap, wall), that they came apart (rod)
     or that one of them is missing at its anchor point. With tol, the merge level
@@ -803,7 +833,10 @@ def survival(bounds, base, g, tol=None, **limits):
     if answer is not None:
         verdict = "survived" if answer == (g["kind"] == "rod") else "lost"
     # Parts that vanished cannot be separated: both must still be there.
-    low, high = (np.max(x) for x in bounds(np.concatenate((a, b)), 0.0))
+    anchors_lo, anchors_hi = bounds(np.concatenate((a, b)), 0.0)
+    if not _valid_bounds(anchors_lo, anchors_hi):
+        return {"verdict": "undecided", **out}
+    low, high = np.max(anchors_lo), np.max(anchors_hi)
     if low > SLACK:
         verdict = "lost"
     elif high >= -SLACK and verdict == "survived":

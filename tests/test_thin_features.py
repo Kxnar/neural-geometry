@@ -270,3 +270,69 @@ def test_chebyshev_bounds_account_for_table_truncation_and_float64_rounding():
         assert (cvals.max(1) > hi_bad + tf.SLACK).any() or (
             cvals.min(1) < lo_bad - tf.SLACK
         ).any()
+
+
+def test_anchor_just_below_zero_stays_in_lower_cell():
+    g = tf.thin_case(1000, "gap_plates", 80000, 0.05)
+    g.update(center=[0.0, -(2.0**-55), 0.0], rotation=[1.0, 0.0, 0.0, 0.0])
+
+    def bounds(p, half):
+        return tuple(np.clip(1 + np.ldexp(p[:, 1] + h, 56), -1, 1) for h in (-half, half))
+
+    # Both anchors and the entire line between them have value -1. Adding
+    # one to their y coordinate in float64 would put them in a positive cell.
+    assert tf.survival(bounds, 8, g, max_depth=1)["verdict"] == "undecided"
+    result = tf.survival(bounds, 8, g, tol=np.inf, max_depth=1)
+    assert result["level"][0] <= -1 <= result["level"][1]
+    assert result["verdict"] == "undecided"
+
+
+@pytest.mark.parametrize("axis", [0, 2])
+@pytest.mark.parametrize("table", [False, True])
+def test_finite_coefficients_can_overflow_at_a_rod_anchor(axis, table):
+    rod = tf.thin_case(1000, "rod_straight", 80001, 0.05)
+    rod.update(center=[0.0, 0.0, 0.0], rotation=[0.5] * 4)
+    assert not np.concatenate(tf.anchors(rod))[:, [0, 2]].any()
+    coeff = np.zeros((25,) * 3, np.float32)
+    terms = np.moveaxis(coeff, axis, 0)[:8:2, 0, 0]
+    terms[:] = [-3.3e38, 1e38, 2e38, -2e38]
+    exact = terms.astype(float) @ [1, -1, 1, -1]
+    assert exact < 0
+    with np.errstate(over="ignore", invalid="ignore"):
+        bounds = tf.ChebyshevBounds(coeff, use_table=table)
+        low, high = bounds(np.zeros((1, 3)), 0.0)
+        assert low[0] <= exact <= high[0]
+        assert tf.survival(bounds, 4, rod, max_cells=64)["verdict"] != "lost"
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_nonfinite_bounds_cannot_decide_connectivity(bad):
+    g = tf.thin_case(1000, "gap_plates", 0, 0.05)
+
+    def invalid(p, half):
+        return (np.full(len(p), bad),) * 2
+
+    a, b = tf.anchors(g)
+    assert tf.joined(invalid, 4, a, b)[0] is None
+    assert tf.merge_level(invalid, 4, a, b).sign == 0
+    assert tf.survival(invalid, 4, g)["verdict"] == "undecided"
+
+
+def test_lipschitz_callback_cancellation():
+    def canceled(p):
+        return (0.2 - p[:, :1] ** 2 + 2.0**24) - 2.0**24 - 0.1
+
+    x = np.array([[0.5, 0.0, 0.0]])
+    bounds = tf.lipschitz_bounds(canceled, 2.0, query_error=2e-9)
+    low, high = bounds(0 * x, 0.0)
+    assert low[0] <= 0.1 <= high[0]
+    assert tf.joined(bounds, 16, -x, x)[0] is False
+    # A callback that forces float32 needs its own error allowance.
+    rounded = tf.lipschitz_bounds(lambda p: canceled(p.float()), 2.0, query_error=1.0)
+    assert tf.joined(rounded, 4, -x, x, max_depth=1)[0] is None
+
+
+def test_hessian_includes_thin_overlap_across_a_block_face():
+    bounds = tf.ChebyshevBounds(np.zeros((2, 2, 2)), blocks=2)
+    bounds.hessian[1] = 10
+    assert bounds._block_curve(np.array([[-0.25 + 1e-12, 0, 0]]), 0.25)[0] == 10
