@@ -63,12 +63,7 @@ struct Tree {
     int degree, top_bits, depth;
 };
 
-// Same arithmetic as AdaptiveField.locate: doubles make the shift exact, so both
-// sides agree on who owns a point on a face. NaN goes to the first cell.
-inline int32_t grid(float x, double scale) {
-    const double t = (static_cast<double>(x) + 1.0) * scale, last = 2 * scale - 1;
-    return t > 0 ? static_cast<int32_t>(t < last ? t : last) : 0;
-}
+using ng::detail::grid;
 
 inline int32_t locate(const Tree& t, const float* p, double scale) {
     const int32_t x = grid(p[0], scale), y = grid(p[1], scale), z = grid(p[2], scale);

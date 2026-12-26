@@ -40,6 +40,13 @@ inline double rounded_product(double a, double b) {
     return product;
 }
 
+// Floor before translating the origin. Even double rounds 1 - 2^-55 to 1.
+// Clamp before conversion so infinities and NaN are safe (NaN goes to zero).
+inline int grid(float x, double scale) noexcept {
+    const double t = std::floor(static_cast<double>(x) * scale) + scale;
+    return t > 0 ? static_cast<int>(std::min(t, 2 * scale - 1)) : 0;
+}
+
 constexpr int kMaxDegree = 12, kMaxDepth = 10, kLimit = 31, kSymbols = 2 * kLimit + 1;
 constexpr int kClasses = 12, kFine = 8, kPrecision = 14, kHeader = 24;
 constexpr std::int64_t kRootActivity = std::int64_t(1) << 20;
@@ -268,7 +275,8 @@ public:
             if (gradient) std::fill(gradient, gradient + 3, nan);
             return nan;
         }
-        const int cell[3] = {grid(p[0]), grid(p[1]), grid(p[2])};
+        constexpr int half = 1 << (kMaxDepth - 1);
+        const int cell[3] = {grid(p[0], half), grid(p[1], half), grid(p[2], half)};
         int shift = kMaxDepth;
         std::int32_t node = 0;
         while (child_[node] >= 0) {
@@ -334,13 +342,6 @@ public:
     }
 
 private:
-    // Cell of a coordinate, 2^10 per axis. A double makes the sum exact, so a point on
-    // a face goes to the upper side. NaN goes to cell 0.
-    static int grid(float x) noexcept {
-        const double t = (static_cast<double>(x) + 1) * (1 << (detail::kMaxDepth - 1));
-        return t > 0 ? static_cast<int>(std::min(t, (1 << detail::kMaxDepth) - 1.0)) : 0;
-    }
-
     void clear() noexcept {
         degree_ = 0;
         child_.clear();

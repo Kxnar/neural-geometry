@@ -870,7 +870,10 @@ class AdaptiveField:
 
     def locate(self, unit):
         """Leaf index for points given in [0,1]^3."""
-        fine = np.clip((unit * 2**MAX_DEPTH).astype(np.int32), 0, 2**MAX_DEPTH - 1)
+        return self._locate_cells(unit * 2**MAX_DEPTH)
+
+    def _locate_cells(self, fine):
+        fine = np.clip(fine, 0, 2**MAX_DEPTH - 1).astype(np.int32)
         block = fine >> (MAX_DEPTH - TOP)
         first = ((block[:, 0] << TOP) + block[:, 1] << TOP) + block[:, 2]
         return self._descend(self.top[first].astype(np.int64), fine, TOP, MAX_DEPTH)
@@ -899,10 +902,11 @@ class AdaptiveField:
             return torch.from_numpy(out)[:, None]
         points = x.numpy().astype(np.float64)
         for at in range(0, len(x), CHUNK):
-            unit = (points[at : at + CHUNK] + 1) / 2
-            leaf = self.locate(unit)
+            xyz = points[at : at + CHUNK]
+            half = 2 ** (MAX_DEPTH - 1)
+            leaf = self._locate_cells(np.floor(xyz * half) + half)
             scale = 2.0 ** self.depth[leaf][:, None]
-            local = 2 * (unit * scale - self.cell[leaf]) - 1
+            local = xyz * scale + (scale - 2 * self.cell[leaf] - 1)
             out[at : at + CHUNK] = self._evaluate(leaf, local.astype(np.float32))
         return torch.from_numpy(out)[:, None]
 

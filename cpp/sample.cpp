@@ -34,7 +34,10 @@ int slice(const ng::AdaptiveField& field, const char* path, float z, int n) {
             point.insert(point.end(), {(2 * column + 1.0f) / n - 1, 1 - (2 * row + 1.0f) / n, z});
     field.values(point.data(), value.size(), value.data());
     float largest = 0;
-    for (const float v : value) largest = std::max(largest, std::fabs(v));
+    for (const float v : value) {
+        if (!std::isfinite(v)) return fail(path, "nonfinite slice value");
+        largest = std::max(largest, std::fabs(v));
+    }
     std::string grey;
     for (const float v : value) {
         const float shade = largest > 0 ? 127.5f + 127 * (v / largest) : 127.5f;

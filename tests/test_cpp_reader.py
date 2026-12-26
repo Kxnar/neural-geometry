@@ -150,3 +150,23 @@ def test_example_program(sample, tmp_path):
     path.write_bytes(SEEDS[name][:-1])
     refused = run(sample, path)
     assert refused.returncode == 1 and "wrong checksum" in refused.stderr
+
+
+def test_leaf_immediately_below_zero(sample, tmp_path, monkeypatch):
+    children = np.zeros((8, 4), dtype=np.int64)
+    children[:, 0] = [-1] * 4 + [1] * 4
+    levels = [
+        (np.zeros((1, 4), dtype=np.int64), np.array([True]), np.array([0])),
+        (children, np.zeros(8, bool), np.zeros(8, np.int64)),
+    ]
+    blob = ac.encode(levels, 1, 1.0, 0.0)
+    path = tmp_path / "jump.ngac"
+    path.write_bytes(blob)
+    x = -(2.0**-55)
+    p = torch.tensor([[x, 0, 0], [0, 0, 0]], dtype=torch.float32)
+    native = ac.AdaptiveField(blob)(p)
+    monkeypatch.setattr(ac, "_native", None)
+    plain = ac.AdaptiveField(blob)(p)
+    standalone = run(sample, path, x, 0, 0, 0, 0, 0)
+    assert [float(s.split()[0]) for s in standalone.stdout.splitlines()] == [-1, 1]
+    assert native[:, 0].tolist() == plain[:, 0].tolist() == [-1, 1]
