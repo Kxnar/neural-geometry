@@ -80,6 +80,8 @@ The symbols ±31 mean "31 or more". The excess follows in the escape bytes as a 
 
 ## Symbol stream
 
+The ranges of a context's symbols follow each other without gaps from 0 to `2^14`, in the order -31, -30, ..., 31.
+
 The stream is coded with range asymmetric numeral systems ([rANS](https://arxiv.org/abs/1311.2540)). It starts with one 32-bit state per lane. The rest consists of 16-bit words. Symbol `i` of each group in the list above (all `fine` values of a depth, one degree, all flags) uses lane `i mod lanes`:
 
 ```text
@@ -93,4 +95,12 @@ At the end every state has to be `2^16`, and all words and escape bytes have to 
 
 ## Damaged and hostile files
 
-`decode` raises `ValueError` for anything that breaks these rules. The checksum catches accidents. Against files made on purpose, the number of coefficients may not exceed 16 per byte of the file plus 4,095, so memory and time stay bounded by the length of the input.
+The Python reader raises `ValueError` for anything that breaks these rules. It also requires that
+
+- `step` is above 0 and below 10^6, and `growth` lies between 0 and 8,
+- at least one context is used, and no symbol needs a context that is not,
+- every split flag is 0 or 1,
+- an escape takes at most six bytes,
+- every finished coefficient is finite as float32.
+
+The checksum catches accidents. Against files made on purpose, the number of coefficients may not exceed 16 per byte of the file plus 4,095. This is checked before each depth is read, counting that depth and all above it, so memory and time stay bounded by the length of the input.
