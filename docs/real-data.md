@@ -35,7 +35,16 @@ Use a fresh output directory for each budget and point count. The reporter requi
 
 ### Overall summary (60 shapes, 64 KiB)
 
-These tables record the original development run at `ae39469`. That search stopped trying larger ZFP grids when no candidate fit or when the block count exceeded the byte budget. Neither condition rules out a more compressible grid. The current code tests all listed resolutions. The original ZFP figures below have not been recomputed with that change. The original query timer also charged tricubic prefiltering to queries even though it was included in decode time. The current timer moves that work outside the query. Query and search times are omitted here because setup and shared grid caching differed across methods.
+The ZFP row and family means come from a fresh search on all 60 cases. The remaining methods use the original results reported at `ae39469`. The corrected ZFP search tries all 12 grid sizes, even if a smaller grid failed to fit or there are more blocks than bytes. It charges tricubic spline setup to decoding only. Shared grid caching and the previous timing convention make the search and query times unsuitable for comparison.
+
+ZFP selected 64³ grids on 59 shapes and 48³ on one. The geometric means and median byte count match the previous table to the precision shown. Only the displayed shell mean changed, from `4.82e-4` to `4.81e-4`. Repeating the old search on the same machine gave identical settings, byte counts and errors on all five shells. The change in the last digit therefore cannot be attributed to the wider search.
+
+The [per-shape CSV](../results/codecs/zfp.csv) records the winning settings, error metrics and SHA-256 of each complete ZFP stream, including its five-byte wrapper. Re-encoding and decoding all 60 winners reproduced their stored sizes and all four sampled errors. The rerun used the search code at `160e603`, Linux x86-64, CPython 3.12.16, CPU PyTorch 2.16.0, NumPy 2.5.5, SciPy 1.18.1 and zfpy 1.0.1.post0. The digests identify this build's streams. Run only ZFP with
+
+```bash
+python -m scripts.compare_codecs run runs/zfp --methods zfp --budget 65536 --points 50000 --seeds 1000 1001 1002 1003 1004
+python -m scripts.compare_codecs report runs/zfp
+```
 
 Geometric means of RMS, near-surface RMS (`|f| < 0.05`) and maximum sampled error across all 60 shapes, with median stored bytes.
 
@@ -53,7 +62,7 @@ Geometric means of RMS, near-surface RMS (`|f| < 0.05`) and maximum sampled erro
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `torus` | 1.44e-3 | 3.69e-4 | 1.01e-4 | **2.97e-5** | 3.14e-5 | 1.47e-4 | **5.86e-5** |
 | `plate` | 1.88e-3 | 4.29e-4 | 8.16e-5 | **5.10e-5** | 7.21e-5 | 1.96e-4 | **1.44e-4** |
-| `shell` | 2.54e-3 | 4.82e-4 | 2.29e-4 | **9.92e-5** | 1.31e-4 | **1.40e-4** | 2.24e-4 |
+| `shell` | 2.54e-3 | 4.81e-4 | 2.29e-4 | **9.92e-5** | 1.31e-4 | **1.40e-4** | 2.24e-4 |
 | `multiscale` | 1.23e-3 | 4.02e-4 | 1.43e-4 | **7.16e-5** | 8.53e-5 | 7.40e-5 | **1.88e-5** |
 | `ellipsoid` | 5.00e-4 | 3.63e-4 | 7.36e-5 | 2.23e-5 | **1.76e-6** | 5.61e-5 | **1.42e-6** |
 | `csg` | 1.84e-3 | 4.24e-4 | 1.64e-4 | **6.74e-5** | 7.51e-5 | 1.43e-4 | **1.23e-4** |

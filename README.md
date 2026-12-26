@@ -18,6 +18,8 @@ An earlier search over nine methods picked a 25³ Chebyshev interpolant as the m
 
 The connectivity test asks whether the two sides of the feature are still separate (or, for a rod, still connected) in the stored field. It covers space with cubes and computes a lower and an upper bound of the field on each. A chain of cubes that are surely inside proves a connection. If no chain of possibly inside cubes links the two sides, they are proven apart. Otherwise the cubes on the doubtful chains are divided. The result is `survived`, `lost` or, at a limit on the number of cubes, `undecided`. The graph argument requires valid bounds on every closed cube. The floating-point [Chebyshev bounds](neural_geometry/thin_features.py) use an empirical roundoff allowance. They have no general forward-error proof. The exact path test above is independent of that allowance.
 
+[Randomised checks](tests/test_connectivity_oracle.py) compare both searches with exact answers on narrow features at grid faces and on quadratic saddles with known merge levels. For example, a grid with three cells per axis used to leave a tiny gap at the edge of the domain. A connection on that face could be missed. The bounds now include the full closed cell even when its width cannot be represented exactly.
+
 ## The adaptive format
 
 An octree splits space where splitting pays for its bytes. Each node stores a polynomial as the quantised difference to its parent, and an integer entropy coder (rANS) packs the result. One Lagrange multiplier sets splits and step sizes until the file just fits the limit. Damaged or hostile files raise an error. The [byte layout](docs/adaptive-format.md) is specified, and a test reads files with a second decoder written from that page. The code is in [`adaptive_chebyshev.py`](neural_geometry/adaptive_chebyshev.py).
@@ -52,7 +54,7 @@ The [protocol for unseen shapes](results/survival/PROTOCOL.md) is a draft. The s
 | SZ3 | 5.87e-5 | 1.21e-4 |
 | Adaptive Chebyshev | 2.61e-5 | 2.73e-5 |
 
-These are development results from the [original codec search](docs/real-data.md). Each grid codec used the tested configuration with the lowest whole-volume RMS on the same 50,000 points used for scoring. Near-surface error uses the subset with `|f| < 0.05`. The search gave the grid methods access to evaluation labels and did not optimize for surface error. The ZFP search has since been extended.
+These are geometric means over 60 [development cases](docs/real-data.md). Each grid codec used the tested configuration with the lowest whole-volume RMS on the same 50,000 points used for scoring. Near-surface error uses the subset with `|f| < 0.05`. The search gave the grid methods access to evaluation labels and did not optimize for surface error. Rerunning ZFP across all listed resolutions left both overall means unchanged at the precision shown. The [60 winning configurations and errors](results/codecs/zfp.csv) are available for inspection.
 
 On the Stanford Bunny, Armadillo and Dragon at 16, 64 and 256 KiB, SZ3 had 1.5–1.9 times lower whole-volume RMS than adaptive Chebyshev. Adaptive had the lowest near-surface RMS and two-sided mean and 95th-percentile surface distances in all nine comparisons. The reference was a tricubic interpolant of a 257³ signed-distance grid from the processed meshes. [Scan preparation and results](docs/real-data.md#2-real-scanned-meshes).
 
@@ -62,16 +64,16 @@ Faint octree leaf-face seams are visible on the adaptive render because each lea
 
 ## Query speed
 
-Historical torus benchmark on an Intel i9-10900K with MSVC, one thread, 25³ float32 coefficients and warm caches. Each entry is the median of 25 interleaved runs.
+**About 4× to 12× faster than an optimised NumPy tensor contraction** for 1,024 warm queries in the historical torus benchmark. The AVX2 kernel alone gave 4.2× and the optional block table gave 12.4×. Against the original `chebval3d` call, the same runs gave about 147× and 432× respectively. The larger ratios include the change in algorithm.
 
 | Evaluator | 1,024 points | 65,536 points |
 |---|---:|---:|
-| `numpy.polynomial.chebyshev.chebval3d` (original call) | 51.4 ms | – |
 | NumPy tensor contraction | 1.48 ms | 86.9 ms |
 | C++ kernel, AVX2 and FMA | 0.349 ms | 20.8 ms |
 | C++ kernel with block table | **0.119 ms** | **3.49 ms** |
+| Original `numpy.polynomial.chebyshev.chebval3d` | 51.4 ms | – |
 
-At 1,024 points the AVX2 kernel was about 4.2× faster than the NumPy contraction. With the optional block table it was about 12× faster. The table needs extra working memory and its build time is excluded. These measurements predate the [smaller table](docs/chebyshev-table.md). Run `python -m scripts.benchmark_chebyshev --warm` to measure the current implementation.
+These ratios depend on the CPU, batch size and cache state. The measurements used an Intel i9-10900K with MSVC, one thread, 25³ float32 coefficients and warm caches. Each entry is the median of 25 interleaved runs. The table needs extra working memory and its build time is excluded. These measurements predate the [smaller table](docs/chebyshev-table.md). Run `python -m scripts.benchmark_chebyshev --warm` to measure the current implementation.
 
 The table targets `5e-7` for discarded terms. Total error includes floating-point operations too. On eight development fields, 118 of 2,955,200 probes exceeded that absolute error against float64, with a maximum of `6.32e-7`. See the [boundary check](docs/chebyshev-table.md#boundary-check).
 

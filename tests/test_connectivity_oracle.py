@@ -20,6 +20,7 @@ def check_level(bounds, n, a, b, exact, **limits):
 
 def tent_bounds(axis, tip, slope, sign):
     """Exact range of sign * max(-1, 1 - slope * |x - tip|), rounded out."""
+
     def bounds(centers, half):
         radius = Fraction(half)
         values = {}
@@ -27,7 +28,10 @@ def tent_bounds(axis, tip, slope, sign):
             distance = abs(Fraction(float(x)) - tip)
             far, near = distance + radius, max(0, distance - radius)
             lo, hi = sorted(sign * max(-1, 1 - slope * d) for d in (far, near))
-            values[x] = math.nextafter(float(lo), -math.inf), math.nextafter(float(hi), math.inf)
+            values[x] = (
+                math.nextafter(float(lo), -math.inf),
+                math.nextafter(float(hi), math.inf),
+            )
         return np.array([values[x] for x in centers[:, axis]]).T
 
     return bounds
@@ -59,7 +63,7 @@ def test_random_chebyshev_saddles_against_exact_level():
     # Every path crosses z=c where f >= peak. The straight line x=a, y=b
     # attains this lower bound. All coefficients are exact dyadic numbers.
     rng = np.random.default_rng(517)
-    decided = set()
+    decided, verdicts = set(), set()
     for trial in range(48):
         axis = int(rng.integers(3))
         center = [Fraction(int(k), 8) for k in rng.integers(-4, 5, 3)]
@@ -75,13 +79,37 @@ def test_random_chebyshev_saddles_against_exact_level():
             modes[2, 0, 0] = float(weight / 2)
         coeff[0, 0, 0] = float(constant)
         assert np.isfinite(coeff).all() and Fraction(float(coeff[0, 0, 0])) == constant
-        a = np.array([center], dtype=float)
-        b = a.copy()
-        a[0, axis], b[0, axis] = -1, 1
+        # Both features have their anchors along local x. Rotate onto the
+        # concave axis and keep both endpoints more than sqrt(1/8) away
+        # from the saddle, so even the highest peak leaves both negative.
+        rod = trial >= 24
+        shape = tf.thin_case(1000, "rod_straight" if rod else "gap_balls", trial, 0.125)
+        rotation = ([1, 0, 0, 0], [0.5] * 4, [-0.5, 0.5, 0.5, 0.5])[axis]
+        shape.update(
+            center=list(map(float, center)),
+            rotation=rotation,
+            size=[0, 0, 0] if rod else [1, 1, 1],
+        )
+        a, b = tf.anchors(shape)
+        assert (
+            a[0, axis]
+            < float(center[axis]) - 0.36
+            < float(center[axis]) + 0.36
+            < b[0, axis]
+        )
+        n = int(rng.integers(3, 7))
+        limits = dict(max_depth=3, max_cells=8000)
         with np.errstate(over="ignore", invalid="ignore"):
             bounds = tf.ChebyshevBounds(coeff, blocks=4)
-            answer = check_level(bounds, int(rng.integers(3, 7)), a, b, peak,
-                                 max_depth=3, max_cells=8000)
+            answer = check_level(bounds, n, a, b, peak, **limits)
+            verdict = tf.survival(bounds, n, shape, **limits)["verdict"]
         if answer is not None:
             decided.add(answer)
+        if verdict != "undecided":
+            assert peak != 0
+            assert (verdict == "survived") == ((peak < 0) == rod)
+            verdicts.add((rod, verdict))
     assert decided == {True, False}
+    assert verdicts == {
+        (rod, verdict) for rod in (False, True) for verdict in ("lost", "survived")
+    }

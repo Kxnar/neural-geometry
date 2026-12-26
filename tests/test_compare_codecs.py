@@ -50,3 +50,34 @@ def test_summary_requires_matched_shapes_and_settings():
     for change in (dict(seed=1001), dict(budget=16384), dict(eval_points=10), dict(method="adaptive")):
         with pytest.raises(ValueError):
             cc._check_panel([row, {**other, **change}])
+
+
+def test_published_zfp_summary_matches_all_development_rows():
+    import csv
+    import statistics
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    with (root / "results/codecs/zfp.csv").open(encoding="utf8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    cases = [(r["family"], int(r["seed"])) for r in rows]
+    assert cases == [(f, s) for f in cc.DEFAULT_FAMILIES for s in cc.DEFAULT_SEEDS]
+    for row in rows:
+        assert int(row["bytes"]) <= int(row["budget"]) == 65536
+        assert int(row["eval_points"]) == 50000
+        assert int(row["n"]) in cc.ZFP_GRIDS
+        assert int(row["fit_labels"]) == int(row["n"]) ** 3
+        assert len(bytes.fromhex(row["sha256"])) == 32
+
+    def displayed(x):
+        return f"{x:.2e}".replace("e-0", "e-")
+
+    table = (root / "docs/real-data.md").read_text(encoding="utf8").splitlines()
+    for family in cc.DEFAULT_FAMILIES:
+        rms = statistics.mean(float(r["rms"]) for r in rows if r["family"] == family)
+        line = next(s for s in table if s.startswith(f"| `{family}` |"))
+        assert line.split("|")[3].strip() == displayed(rms)
+    errors = [statistics.geometric_mean(float(r[k]) for r in rows) for k in ("rms", "near_rms", "max")]
+    median = statistics.median(int(r["bytes"]) for r in rows)
+    summary = " | ".join(map(displayed, errors))
+    assert f"| `zfp` | {summary} | {median:,g} |" in table
