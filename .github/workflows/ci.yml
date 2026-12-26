@@ -107,3 +107,30 @@ jobs:
         run: |
           export ASAN_OPTIONS=detect_leaks=0
           LD_PRELOAD=$($CC -print-file-name=${{ matrix.runtime }}) python -m pytest -q tests/test_chebyshev.py tests/test_adaptive_kernel.py
+          LD_PRELOAD=$($CC -print-file-name=${{ matrix.runtime }}) python -m pytest -q tests/test_cpp_reader.py -k "agree or damaged"
+
+  reader:
+    name: C++ reader and fuzzing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: python -m scripts.fuzz_seeds seeds
+      - name: The example builds without warnings and needs no Python
+        run: |
+          for cxx in g++ clang++; do
+            $cxx -std=c++17 -O2 -Wall -Wextra -Werror cpp/sample.cpp -o sample
+            for file in seeds/*; do ./sample "$file"; done
+          done
+      - name: Fuzz for 60 seconds
+        run: |
+          clang++ -std=c++17 -O1 -g -fsanitize=fuzzer,address,undefined,float-cast-overflow \
+            -fno-sanitize-recover=all tests/fuzz_adaptive.cpp -o fuzz
+          mkdir corpus
+          ./fuzz -max_total_time=60 -max_len=4096 -timeout=10 -print_final_stats=1 corpus seeds
