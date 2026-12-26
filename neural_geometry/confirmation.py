@@ -48,7 +48,7 @@ CONFIG = {
     "max_cells": 3_000_000,
 }
 RMS_SEED, RMS_SHAPES = 9002, 20
-SIREN = {"variant": "int16-depth2", "budget": BUDGET, "steps": 20000, "near": 0.5}
+SIREN = {"variant": "int16-depth2", "budget": BUDGET, "steps": 20000, "near": 0.5, "lr": 1e-3, "frequency": 30.0}
 
 
 def frozen_methods():
@@ -170,6 +170,20 @@ def ratios(table, cases, key):
     return ratio(*zip(*pairs, strict=True)) if len(pairs) > 1 else None
 
 
+def against_network(table, networks, cases):
+    """Paired comparison of the new method with the trained network. Reported without a test."""
+    pairs = [(table[g["geometry_id"], NEW], networks[g["geometry_id"]]) for g in cases]
+    out = {}
+    for key in ("rms", "near_rms"):
+        both = [(a.get(key), b.get(key)) for a, b in pairs]
+        both = [p for p in both if None not in p]
+        out[key] = ratio(*zip(*both, strict=True)) if len(both) > 1 else None
+    if all("estimate" in b for _, b in pairs):
+        seen = [(kept(a), b["estimate"] == "survived") for a, b in pairs]
+        out["only_new"], out["only_network"] = sum(a and not b for a, b in seen), sum(b and not a for a, b in seen)
+    return out
+
+
 def thirds(cases):
     edges = np.geomspace(tf.WIDTHS[0], tf.WIDTHS[1], 4)
     return {
@@ -249,9 +263,14 @@ def analyse(thin_plan, thin_rows, rms_plan, rms_rows, siren_thin=(), siren_rms=(
         "thin": {m: typical([r for r in thin_rows if r["method"] == m]) for m in METHODS},
         "earlier_families": {m: typical([r for r in rms_rows if r["method"] == m]) for m in METHODS},
     }
-    for name, rows in (("thin", siren_thin), ("earlier_families", siren_rms)):
+    result["against_siren"] = {}
+    for name, rows, found, shapes in (
+        ("thin", siren_thin, table, cases), ("earlier_families", siren_rms, earlier, rms_plan["cases"]),
+    ):
         if rows:
             result["medians"][name]["siren"] = typical(rows)
+            by_shape = {r["geometry_id"]: r for r in rows}
+            result["against_siren"][name] = against_network(found, by_shape, shapes)
     return result
 
 

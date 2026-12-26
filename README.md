@@ -16,15 +16,27 @@ Both reconstructions fit in 64 KiB and both have a low root-mean-square (RMS) er
 
 An earlier search over nine methods picked a 25³ Chebyshev interpolant as the most accurate field below 64 KiB. All 240 of its held-out attempts passed the RMS limit of 0.05. A gap of width `w` fills a volume of order `w`, though, so closing it hardly changes the RMS.
 
-The certifier measures the *merge level*: the smallest value that the field must exceed somewhere on every path between the two sides of the feature. It covers space with cubes, computes a lower and an upper bound of the field on each cube, and refines where the answer is still open. The result is `survived`, `lost` or `undecided`, with a bracket around the merge level. A maximum error below `w/2` guarantees survival. No RMS value does. See [`thin_features.py`](neural_geometry/thin_features.py).
+The certifier asks whether the two sides of the feature are still separate (or, for a rod, still connected) in the stored field. It covers space with cubes and computes a lower and an upper bound of the field on each. A chain of cubes that are surely inside proves a connection. If no chain of possibly inside cubes links the two sides, they are proven apart. Otherwise the cubes on the doubtful chains are divided. The result is `survived`, `lost` or, at a limit on the number of cubes, `undecided`. A maximum error below `w/2` guarantees survival. No RMS value does. See [`thin_features.py`](neural_geometry/thin_features.py).
 
 ## The adaptive format
 
-An octree splits space where splitting pays for its bytes. Each node stores a degree-5 polynomial as the quantised difference to its parent, and an integer range coder (rANS) packs the result. One Lagrange multiplier sets splits and step sizes until the file just fits the limit. Damaged or hostile files raise an error. See [`adaptive_chebyshev.py`](neural_geometry/adaptive_chebyshev.py).
+An octree splits space where splitting pays for its bytes. Each node stores a polynomial as the quantised difference to its parent, and an integer entropy coder (rANS) packs the result. One Lagrange multiplier sets splits and step sizes until the file just fits the limit. Damaged or hostile files raise an error. The [byte layout](docs/adaptive-format.md) is specified, and a test reads files with a second decoder written from that page. The code is in [`adaptive_chebyshev.py`](neural_geometry/adaptive_chebyshev.py).
 
-It builds on known ideas, above all [hierarchical hp-adaptive signed distance fields](https://animation.rwth-aachen.de/publication/0545/) (Koschier et al., 2016). The additions here are the byte-exact coder, the rate-distortion search and the certified bounds.
+It builds on known ideas, above all [hierarchical hp-adaptive signed distance fields](https://diglib.eg.org/items/4eedbcec-2b31-4fb0-a1b6-50b43a15bd57/full) (Koschier, Deul and Bender, 2016). The additions here are the byte-exact coder, the search for the best use of the bytes, and the proofs.
 
-**Development results** on 12 shapes that were not used for tuning, decoded from bytes: the RMS error is 13 times lower than that of the 25³ interpolant on the earlier shape families and 16 times lower on shapes with thin features (geometric means). Two caveats belong next to these numbers. The new format reads 0.4 to 4 million labels per shape and the interpolant reads 15,625; against the best possible 25³ polynomial with many labels the factors are 7 and 12. On smooth periodic fields it is about 48 times *worse*, because one global polynomial suits them perfectly.
+What each part contributes, on development shapes at 64 KiB. Entries say how many times lower the RMS error is than that of the 25³ interpolant (geometric means, two shapes per family):
+
+| Method | Labels read (median) | Exact distances | Other implicit shapes | Shapes with a feature of 0.08 |
+|---|---:|---:|---:|---:|
+| 25³ interpolant, float32 | 15,625 | 1 | 1 | 1 |
+| One global polynomial, entropy coded | 117,649 | 3.1 | 5.0 | 3.0 |
+| Uniform cells, entropy coded | 1.7 million | 8.1 | 17 | 8.0 |
+| Octree, float32 | 0.13 million | 3.7 | 10 | 3.0 |
+| **Octree, entropy coded** | 1 to 6 million | **24** | **94** | **17** |
+| Same, at most 125,000 labels | 124,146 | 3.7 | 7.1 | 3.0 |
+| Same, at most 15,625 labels | 14,647 | 0.45 | 0.35 | 0.52 |
+
+The gain is a gain per stored byte, and it is paid for with labels and fitting time: seconds instead of milliseconds. With the interpolant's own 15,625 labels the adaptive format is about two times *worse*.
 
 A test on unseen shapes is registered in [the protocol](results/survival/PROTOCOL.md) and has not been run yet.
 
@@ -85,6 +97,7 @@ Draw the figure above with `python -m scripts.plot_thin_gap gap.png`, and run th
 
 ## More
 
+- [The adaptive format, byte by byte](docs/adaptive-format.md)
 - [Running the experiments](docs/experiments.md): comparisons, convergence sweeps, the procedural benchmark and budgeted search
 - [Compact SIREN decoder](docs/compact-siren.md): row-wise int16 weights, 47% smaller than float32, with an [offline mesh viewer](docs/compact-siren.md#interactive-offline-demo--v4-results)
 - [Research history](docs/history.md): earlier stages with their negative results

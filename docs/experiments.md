@@ -2,6 +2,21 @@
 
 Back to the [README](../README.md).
 
+## Thin-feature survival
+
+[`survival.py`](../neural_geometry/survival.py) fits methods to shapes with one gap, wall or rod of known width and asks whether the feature is still there. The definitions are in the [protocol](../results/survival/PROTOCOL.md). A small development study:
+
+```bash
+python -m neural_geometry.survival register runs/thin --methods chebyshev adaptive \
+  --seed 1015 --shapes 2 --max-cells 1000000
+python -m neural_geometry.survival run runs/thin --processes 2
+python -m scripts.plot_survival runs/thin runs/thin/survival.png
+```
+
+`register` draws one random width per shape unless `--widths` is given, and writes the shapes with a hash. `run` appends one JSON line per attempt to `attempts.jsonl` and continues where it stopped. Set `OPENBLAS_NUM_THREADS=1` before starting many processes, otherwise each one reserves over 1 GB of memory for unused thread buffers. If a GPU is present, `python -m neural_geometry.trained_siren runs/thin` trains a SIREN of the same size for every registered shape. Its verdicts come from a lattice of samples and are not proofs.
+
+[`confirmation.py`](../neural_geometry/confirmation.py) holds the registered comparison: `freeze` records settings and source hashes, `register` refuses to start if they differ, and `report` computes the paired tests.
+
 ## CPU comparison baselines
 
 Run a small pipeline check from an installed checkout with a fresh output path.

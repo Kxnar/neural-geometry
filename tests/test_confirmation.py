@@ -64,6 +64,23 @@ def test_claim_needs_both_groups():
     assert sum(len(g) for g in cf.thirds(thin["cases"]).values()) == len(thin["cases"])
 
 
+def test_network_is_compared_by_shape():
+    thin, rms = plans()
+    verdict = lambda g, m: "undecided" if g["family"] == "gap_balls" else "survived"
+    network = [
+        {"geometry_id": g["geometry_id"], "rms": 0.02, "near_rms": 0.04, "estimate": e}
+        for g, e in zip(thin["cases"], ["survived"] * 9 + ["lost"] * 33, strict=True)
+    ]
+    plain = [{k: r[k] for k in ("rms", "near_rms")} | {"geometry_id": g["geometry_id"]}
+             for r, g in zip(network, rms["cases"], strict=False)]
+    found = cf.analyse(thin, rows(thin, verdict), rms, rows(rms), network, plain)["against_siren"]
+    assert found["thin"]["rms"]["ratio"] == pytest.approx(0.5)
+    assert found["thin"]["near_rms"]["ratio"] == pytest.approx(0.25)
+    # Six undecided shapes count against the new method; it keeps the 33 that the network lost.
+    assert (found["thin"]["only_new"], found["thin"]["only_network"]) == (33, 6)
+    assert "only_new" not in found["earlier_families"]
+
+
 def test_missing_and_repeated_attempts_are_refused():
     thin, rms = plans()
     complete = rows(thin)

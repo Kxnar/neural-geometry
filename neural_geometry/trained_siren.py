@@ -8,6 +8,7 @@ rounded to int16 per output row, which buys a wider network for the same bytes.
 
 import argparse
 import json
+from functools import partial
 from pathlib import Path
 from time import perf_counter
 
@@ -19,7 +20,7 @@ from .baselines import Fitted
 from .compact_field import canonical
 from .confirmation import accuracy
 from .models import Field
-from .survival import NEAR, sampled_verdict
+from .survival import NEAR, patient, sampled_verdict
 
 OMEGA = 30.0
 VARIANTS = {
@@ -59,8 +60,14 @@ def round_rows(w):
     return (w / scale).round().clamp(-32767, 32767) * scale
 
 
-def train(labels, width, depth, quantised, steps=20000, batch=4096, pool=1_000_000, near=0.5, seed=0, device="cuda"):
-    """One network per label function. Returns stacked weights and biases."""
+def train(
+    labels, width, depth, quantised, steps=20000, batch=4096, pool=1_000_000,
+    near=0.5, lr=1e-3, frequency=OMEGA, seed=0, device="cuda",
+):
+    """One network per label function. Returns stacked weights and biases.
+
+    frequency scales the initial first layer, which sets the detail a SIREN starts with.
+    """
     generator = torch.Generator(device).manual_seed(seed)
     points = torch.rand(pool, 3, generator=generator, device=device) * 2 - 1
     target = torch.stack([torch.cat([f(p)[:, 0] for p in points.split(250_000)]) for f in labels])
@@ -74,10 +81,11 @@ def train(labels, width, depth, quantised, steps=20000, batch=4096, pool=1_000_0
         torch.random.default_generator.manual_seed(seed)
         models = [Field("siren", width, depth) for _ in labels]
     layers = [[m.net[i].linear for i in range(depth)] + [m.net[depth]] for m in models]
-    weights = [torch.stack([m[i].weight.detach().T for m in layers]).to(device).requires_grad_() for i in range(depth + 1)]
+    weights = [torch.stack([m[i].weight.detach().T for m in layers]).to(device) for i in range(depth + 1)]
+    weights = [w.requires_grad_() for w in (weights[0] * frequency / OMEGA, *weights[1:])]
     biases = [torch.stack([m[i].bias.detach()[None] for m in layers]).to(device).requires_grad_() for i in range(depth + 1)]
-    optimizer = torch.optim.Adam(weights + biases, lr=1e-3, fused=True)
-    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, steps, 1e-5)
+    optimizer = torch.optim.Adam(weights + biases, lr=lr, fused=True)
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, steps, lr / 100)
     many, extra = len(labels), int(near * batch)
     for _ in range(steps):
         index = torch.randint(pool, (many, batch), generator=generator, device=device)
@@ -125,6 +133,8 @@ def main(argv=None):
     parser.add_argument("--budget", type=int, default=65536)
     parser.add_argument("--steps", type=int, default=20000)
     parser.add_argument("--near", type=float, default=0.5, help="share of samples near the surface")
+    parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--frequency", type=float, default=OMEGA, help="of the initial first layer")
     parser.add_argument("--together", type=int, default=12, help="networks trained at once")
     parser.add_argument("--limit", type=int, help="stop after this many shapes")
     args = parser.parse_args(argv)
@@ -133,7 +143,7 @@ def main(argv=None):
         parser.error(f"the freeze fixes these settings: {plan['frozen']['siren']}")
     depth, quantised = VARIANTS[args.variant]
     width = widest(args.budget, depth, quantised)
-    name = f"siren-{args.variant}-near{args.near:g}-{args.steps}"
+    name = f"siren-{args.variant}-near{args.near:g}-lr{args.lr:g}-w{args.frequency:g}-{args.steps}"
     out = args.study / f"{name}.jsonl"
     done = set()
     if out.exists():
@@ -143,7 +153,10 @@ def main(argv=None):
         group = cases[start : start + args.together]
         clock = perf_counter()
         labels = [lambda p, g=g: exact(p.double(), g).float() for g in group]
-        stack = train(labels, width, depth, quantised, args.steps, near=args.near)
+        stack = train(
+            labels, width, depth, quantised, args.steps,
+            near=args.near, lr=args.lr, frequency=args.frequency,
+        )
         torch.cuda.synchronize()
         seconds = (perf_counter() - clock) / len(group)
         with out.open("a", encoding="utf8") as stream:
@@ -152,7 +165,7 @@ def main(argv=None):
                 row = {
                     **{k: g[k] for k in ("geometry_id", "family", "kind", "width") if k in g},
                     "manifest": plan["sha256"], "method": name, "budget_bytes": args.budget,
-                    "train_s": seconds, **measure(field, g),
+                    "train_s": seconds, **patient(partial(measure, field, g)),
                 }
                 print(json.dumps(row, allow_nan=False), file=stream, flush=True)
         print(f"{start + len(group)}/{len(cases)} {seconds:.1f} s per network", flush=True)
