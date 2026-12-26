@@ -1,0 +1,100 @@
+import json
+
+import numpy as np
+import pytest
+from scipy.stats import binom
+
+from neural_geometry import confirmation as cf
+from neural_geometry import thin_features as tf
+
+
+def plans():
+    thin = {
+        "sha256": "t",
+        "cases": [
+            {"geometry_id": f"{f}{i}", "family": f, "width": float(w)}
+            for f in tf.FAMILIES
+            for i, w in enumerate(np.geomspace(*tf.WIDTHS, 6))
+        ],
+    }
+    rms = {
+        "sha256": "r",
+        "cases": [{"geometry_id": f"{f}{i}", "family": f} for f in cf.benchmark.FAMILIES for i in range(2)],
+    }
+    return thin, rms
+
+
+def rows(plan, verdict=lambda g, m: "survived", rms=lambda m: 0.01):
+    return [
+        {"geometry_id": g["geometry_id"], "method": m, "verdict": verdict(g, m), "rms": rms(m), "near_rms": rms(m)}
+        for g in plan["cases"]
+        for m in cf.METHODS
+    ]
+
+
+def test_exact_test_matches_the_binomial_tail():
+    found = cf.mcnemar([True] * 9 + [False], [False] * 9 + [True])
+    assert (found["only_new"], found["only_old"]) == (9, 1)
+    assert found["p"] == pytest.approx(2 * binom.cdf(1, 10, 0.5))
+    assert cf.mcnemar([True, False], [True, False])["p"] == 1
+
+
+def test_holm_steps_down_and_stays_monotone():
+    assert cf.holm([0.01, 0.04]) == pytest.approx([0.02, 0.04])
+    assert cf.holm([0.04, 0.03]) == pytest.approx([0.06, 0.06])
+
+
+def test_doubt_counts_against_the_new_method():
+    assert not cf.kept({"method": cf.NEW, "verdict": "undecided"})
+    assert cf.kept({"method": cf.OLD, "verdict": "undecided"})
+    assert not cf.kept({"method": cf.OLD, "verdict": "lost"})
+
+
+def test_claim_needs_both_groups():
+    thin, rms = plans()
+    better = lambda g, m: "lost" if m == cf.OLD else "survived"
+    good = cf.analyse(thin, rows(thin, better), rms, rows(rms, rms=lambda m: {cf.NEW: 0.001}.get(m, 0.01)))
+    assert good["claim_holds"]
+    assert good["earlier_families"]["error_ratio"]["rms"]["all"]["ratio"] == pytest.approx(0.1)
+    assert good["passed_rms_but_lost"][cf.OLD] == {"passed": 42, "of_these_lost": 42}
+    only_old_families = lambda g, m: better(g, m) if g["family"] in tf.DEVELOPMENT_FAMILIES else "survived"
+    assert not cf.analyse(thin, rows(thin, only_old_families), rms, rows(rms))["claim_holds"]
+    worse = lambda g, m: "lost" if m == cf.NEW else "survived"
+    assert not cf.analyse(thin, rows(thin, worse), rms, rows(rms))["claim_holds"]
+    assert sum(len(g) for g in cf.thirds(thin["cases"]).values()) == len(thin["cases"])
+
+
+def test_network_is_compared_by_shape():
+    thin, rms = plans()
+    verdict = lambda g, m: "undecided" if g["family"] == "gap_balls" else "survived"
+    network = [
+        {"geometry_id": g["geometry_id"], "rms": 0.02, "near_rms": 0.04, "estimate": e}
+        for g, e in zip(thin["cases"], ["survived"] * 9 + ["lost"] * 33, strict=True)
+    ]
+    plain = [{k: r[k] for k in ("rms", "near_rms")} | {"geometry_id": g["geometry_id"]}
+             for r, g in zip(network, rms["cases"], strict=False)]
+    found = cf.analyse(thin, rows(thin, verdict), rms, rows(rms), network, plain)["against_siren"]
+    assert found["thin"]["rms"]["ratio"] == pytest.approx(0.5)
+    assert found["thin"]["near_rms"]["ratio"] == pytest.approx(0.25)
+    # Six undecided shapes count against the new method; it keeps the 33 that the network lost.
+    assert (found["thin"]["only_new"], found["thin"]["only_network"]) == (33, 6)
+    assert "only_new" not in found["earlier_families"]
+
+
+def test_missing_and_repeated_attempts_are_refused():
+    thin, rms = plans()
+    complete = rows(thin)
+    for broken in (complete[:-1], complete + complete[:1]):
+        with pytest.raises(ValueError, match="incomplete"):
+            cf.analyse(thin, broken, rms, rows(rms))
+
+
+def test_register_needs_the_frozen_sources():
+    frozen = json.loads(json.dumps(cf.frozen_methods()))
+    thin, rms = cf.register(frozen)
+    assert len(thin["cases"]) == 280 and len(rms["cases"]) == 160
+    assert len({g["geometry_id"] for g in thin["cases"] + rms["cases"]}) == 440
+    with pytest.raises(ValueError, match="sources"):
+        cf.register({**frozen, "sources": {}})
+    with pytest.raises(ValueError, match="settings"):
+        cf.register({**frozen, "adaptive_settings": {}})
