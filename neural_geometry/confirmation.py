@@ -24,7 +24,7 @@ import numpy as np
 import torch
 from scipy.stats import binomtest
 
-from . import benchmark, survival
+from . import benchmark, survival, recheck
 from . import thin_features as tf
 from .adaptive_chebyshev import KINKED, SMOOTH
 from . import study_contract as contract
@@ -50,18 +50,29 @@ CONFIG = {
     "batch": 128,
     "max_cells": 3_000_000,
     "recheck": True,
+    "interval_grid": recheck.GRID,
 }
 RMS_SEED, RMS_SHAPES = 9002, 20
+
+
 def frozen_methods(selection=None):
     return {
-        "schema": "survival-freeze-2", "methods": list(METHODS),
+        "schema": "survival-freeze-2",
+        "methods": list(METHODS),
         "adaptive_settings": {"kinked": asdict(KINKED), "smooth": asdict(SMOOTH)},
-        "siren": selection["winner"] if selection else SIREN, "config": CONFIG,
+        "siren": selection["winner"] if selection else SIREN,
+        "config": CONFIG,
         "selection": selection,
         "rms": {"seed": RMS_SEED, "shapes": RMS_SHAPES, "families": list(benchmark.FAMILIES)},
-        "sources": contract.sources(), "runtime": contract.runtime(), "git": git_revision(),
-        "sampling": {"evaluation": "torch CPU uniform xyz in manifest order", "near": survival.NEAR,
-                     "lattice": "ceil(2 sqrt(3) / width)", "depth": 8},
+        "sources": contract.sources(),
+        "runtime": contract.runtime(),
+        "git": git_revision(),
+        "sampling": {
+            "evaluation": "torch CPU uniform xyz in manifest order",
+            "near": survival.NEAR,
+            "lattice": "ceil(2 sqrt(3) / width)",
+            "depth": 8,
+        },
     }
 
 
@@ -88,15 +99,26 @@ def register(frozen):
 
 def development(reference=None):
     """Distinct development instances. Never call the production registrar."""
-    settings = dict(CONFIG, seed=1014, families=list(tf.DEVELOPMENT_FAMILIES),
-                    widths=[0.01, 0.05, 0.16], shapes=3)
-    thin = [tf.thin_case(settings["seed"], family, i, w)
-            for family in tf.DEVELOPMENT_FAMILIES for i, w in enumerate(settings["widths"])]
+    settings = dict(
+        CONFIG, seed=1014, families=list(tf.DEVELOPMENT_FAMILIES), widths=[0.01, 0.05, 0.16], shapes=3
+    )
+    thin = [
+        tf.thin_case(settings["seed"], family, i, w)
+        for family in tf.DEVELOPMENT_FAMILIES
+        for i, w in enumerate(settings["widths"])
+    ]
     rms = [benchmark.case(1015, f, 0) for f in benchmark.FAMILIES]
-    common = dict(schema="development-rehearsal-1", sources=contract.sources(),
-                  runtime=contract.runtime(), frozen=None, reference=reference)
-    return (contract.seal(dict(common, config=settings, cases=thin)),
-            contract.seal(dict(common, cases=rms)))
+    common = dict(
+        schema="development-rehearsal-1",
+        sources=contract.sources(),
+        runtime=contract.runtime(),
+        frozen=None,
+        reference=reference,
+    )
+    return (
+        contract.seal(dict(common, config=settings, cases=thin)),
+        contract.seal(dict(common, cases=rms)),
+    )
 
 
 def rms_row(g, method, digest):
@@ -156,8 +178,12 @@ def mcnemar(new, old):
     lost = sum(b and not a for a, b in zip(new, old, strict=True))
     p = binomtest(gained, gained + lost, 0.5).pvalue if gained + lost else 1.0
     return {
-        "shapes": len(new), "new_kept": sum(new), "old_kept": sum(old),
-        "only_new": gained, "only_old": lost, "p": float(p),
+        "shapes": len(new),
+        "new_kept": sum(new),
+        "old_kept": sum(old),
+        "only_new": gained,
+        "only_old": lost,
+        "p": float(p),
     }
 
 
@@ -189,8 +215,8 @@ def index(rows, methods, cases):
 def paired_ratio(pairs):
     valid = [(a, b) for a, b in pairs if a is not None and b is not None and a > 0 and b > 0]
     if len(valid) < 2:
-        return {"n": len(valid), "excluded": len(pairs)-len(valid), "ratio": None, "ci95": None}
-    return dict(ratio(*zip(*valid, strict=True)), excluded=len(pairs)-len(valid))
+        return {"n": len(valid), "excluded": len(pairs) - len(valid), "ratio": None, "ci95": None}
+    return dict(ratio(*zip(*valid, strict=True)), excluded=len(pairs) - len(valid))
 
 
 def ratios(table, cases, key):
@@ -207,7 +233,10 @@ def against_network(table, networks, cases):
         out[key] = paired_ratio(both)
     if all("estimate" in b for _, b in pairs):
         seen = [(kept(a), b["estimate"] == "survived") for a, b in pairs]
-        out["only_new"], out["only_network"] = sum(a and not b for a, b in seen), sum(b and not a for a, b in seen)
+        out["only_new"], out["only_network"] = (
+            sum(a and not b for a, b in seen),
+            sum(b and not a for a, b in seen),
+        )
     return out
 
 
@@ -223,7 +252,11 @@ def _summarise(thin_plan, thin_rows, rms_plan, rms_rows, siren_thin=(), siren_rm
     cases = thin_plan["cases"]
     table = index(thin_rows, METHODS, cases)
     primary = {}
-    groups = {"dev A": tf.DEVELOPMENT_FAMILIES[:2], "dev B": tf.DEVELOPMENT_FAMILIES[2:]} if rehearsal else GROUPS
+    groups = (
+        {"dev A": tf.DEVELOPMENT_FAMILIES[:2], "dev B": tf.DEVELOPMENT_FAMILIES[2:]}
+        if rehearsal
+        else GROUPS
+    )
     for name, families in groups.items():
         ids = [g["geometry_id"] for g in cases if g["family"] in families]
         primary[name] = mcnemar(*([kept(table[i, m]) for i in ids] for m in (NEW, OLD)))
@@ -240,7 +273,9 @@ def _summarise(thin_plan, thin_rows, rms_plan, rms_rows, siren_thin=(), siren_rm
         if networks:
             k = sum(networks[g["geometry_id"]]["estimate"] == "survived" for g in group)
             out["siren (sampled)"] = {
-                "survived": k, "lost": len(group) - k, "survival_ci95": survival.wilson(k, len(group)),
+                "survived": k,
+                "lost": len(group) - k,
+                "survival_ci95": survival.wilson(k, len(group)),
             }
         return out
 
@@ -265,7 +300,10 @@ def _summarise(thin_plan, thin_rows, rms_plan, rms_rows, siren_thin=(), siren_rm
             for rows in [[table[g["geometry_id"], m] for g in cases]]
         },
         "thin_error_ratio": {
-            key: {"all": ratios(table, cases, key), **{f: ratios(table, g, key) for f, g in by_family.items()}}
+            key: {
+                "all": ratios(table, cases, key),
+                **{f: ratios(table, g, key) for f, g in by_family.items()},
+            }
             for key in ("rms", "near_rms")
         },
     }
@@ -273,8 +311,10 @@ def _summarise(thin_plan, thin_rows, rms_plan, rms_rows, siren_thin=(), siren_rm
     groups = {f: [g for g in rms_plan["cases"] if g["family"] == f] for f in benchmark.FAMILIES}
     result["earlier_families"] = {
         "error_ratio": {
-            key: {"all": ratios(earlier, rms_plan["cases"], key),
-                  **{f: ratios(earlier, g, key) for f, g in groups.items()}}
+            key: {
+                "all": ratios(earlier, rms_plan["cases"], key),
+                **{f: ratios(earlier, g, key) for f, g in groups.items()},
+            }
             for key in ("rms", "near_rms")
         },
     }
@@ -293,7 +333,8 @@ def _summarise(thin_plan, thin_rows, rms_plan, rms_rows, siren_thin=(), siren_rm
     }
     result["against_siren"] = {}
     for name, rows, found, shapes in (
-        ("thin", siren_thin, table, cases), ("earlier_families", siren_rms, earlier, rms_plan["cases"]),
+        ("thin", siren_thin, table, cases),
+        ("earlier_families", siren_rms, earlier, rms_plan["cases"]),
     ):
         if rows:
             result["medians"][name]["siren"] = typical(rows)
@@ -310,23 +351,38 @@ def analyse(thin_plan, thin_rows, rms_plan, rms_rows, siren_thin=(), siren_rms=(
     for plan, rows, networks in ((thin_plan, thin_rows, siren_thin), (rms_plan, rms_rows, siren_rms)):
         contract.validate(plan, rows, METHODS)
         if rehearsal:
-            if plan["schema"] != "development-rehearsal-1":
+            if plan["schema"] != "development-rehearsal-1" or plan.get("frozen"):
                 raise ValueError("expected CPU development panels")
             if plan.get("reference") is not None or siren_thin or siren_rms:
                 contract.validate(plan, networks, ["siren"], network=plan["reference"])
         else:
             if not plan.get("frozen"):
                 raise ValueError("missing frozen settings")
+            contract.check_network(plan["frozen"]["siren"])
             contract.validate(plan, networks, ["siren"], network=plan["frozen"]["siren"])
-    result = _summarise(thin_plan, thin_rows, rms_plan, rms_rows, siren_thin, siren_rms, rehearsal=rehearsal)
+    if not rehearsal and (
+        len(thin_plan["cases"]) != len(CONFIG["families"]) * CONFIG["shapes"]
+        or len(rms_plan["cases"]) != len(benchmark.FAMILIES) * RMS_SHAPES
+    ):
+        raise ValueError("incomplete registered panels")
+    result = _summarise(
+        thin_plan, thin_rows, rms_plan, rms_rows, siren_thin, siren_rms, rehearsal=rehearsal
+    )
     result["scope"] = "development rehearsal" if rehearsal else "conditional numerical confirmation"
     result["rechecks"] = {
         m: dict(Counter(row.get("recheck", "fit_failure") for row in thin_rows if row["method"] == m))
         for m in METHODS
     }
+    result["independent_checks"] = {
+        "attempted": sum(r.get("recheck") not in (None, "not_decisive") for r in thin_rows),
+        "corroborated": sum(
+            r.get("recheck") not in (None, "not_decisive", "inconclusive") for r in thin_rows
+        ),
+        "inconclusive": sum(r.get("recheck") == "inconclusive" for r in thin_rows),
+    }
     result["failures"] = {
         name: dict(Counter(r["method"] for r in rows if r["status"] != "ok"))
-        for name, rows in (("thin", [*thin_rows,*siren_thin]), ("rms", [*rms_rows,*siren_rms]))
+        for name, rows in (("thin", [*thin_rows, *siren_thin]), ("rms", [*rms_rows, *siren_rms]))
     }
     return result
 
@@ -346,6 +402,7 @@ def cpu(root, plans, processes, reserve):
     with (root / "rms/attempts.jsonl").open("x", encoding="utf8") as stream:
         for g in rms["cases"]:
             for method in METHODS:
+                survival.wait_for_memory(reserve)
                 row = survival.patient(partial(rms_row, g, method, rms["sha256"]))
                 print(json.dumps(row, allow_nan=False), file=stream, flush=True)
     survival.run(thin, root / "thin/attempts.jsonl", processes, reserve)
@@ -357,7 +414,9 @@ def rehearse(root, processes, reserve):
     cpu(root, plans, processes, reserve)
     thin, rms = (read(root / name / "attempts.jsonl") for name in ("thin", "rms"))
     result = analyse(plans[0], thin, plans[1], rms, rehearsal=True)
-    (root / "rehearsal.json").write_text(json.dumps(result, indent=1, allow_nan=False)+"\n", encoding="utf8")
+    (root / "rehearsal.json").write_text(
+        json.dumps(result, indent=1, allow_nan=False) + "\n", encoding="utf8"
+    )
     print(result["scope"], result["rechecks"])
 
 
@@ -372,7 +431,7 @@ def checked_plans(root):
     raw = (root / "freeze.json").read_bytes()
     verify_pin(raw)
     expected = register(json.loads(raw))
-    for name, plan in zip(("thin","rms"), expected, strict=True):
+    for name, plan in zip(("thin", "rms"), expected, strict=True):
         saved = json.loads((root / name / "manifest.json").read_text(encoding="utf8"))
         contract.verify(saved)
         if saved != plan:
@@ -381,7 +440,9 @@ def checked_plans(root):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("action", choices=("rehearse", "freeze", "register", "run", "report"))
     parser.add_argument("path", type=Path)
     parser.add_argument("--freeze", type=Path)
@@ -397,6 +458,7 @@ def main(argv=None):
         return
     if args.action == "freeze":
         from .select_siren import receipt
+
         if not args.selection:
             parser.error("provide a completed development selection and rehearsal")
         frozen = frozen_methods(receipt(args.selection, require_rehearsal=True))
@@ -431,8 +493,12 @@ def main(argv=None):
         if list(root.glob("siren-*.jsonl")) != [expected]:
             parser.error("each panel needs exactly one sampled network file")
         networks.append(read(expected))
-    result = analyse(plans[0], read(thin / "attempts.jsonl"), plans[1], read(rms / "attempts.jsonl"), *networks)
-    (args.path / "confirmation.json").write_text(json.dumps(result, indent=1, allow_nan=False) + "\n", encoding="utf8")
+    result = analyse(
+        plans[0], read(thin / "attempts.jsonl"), plans[1], read(rms / "attempts.jsonl"), *networks
+    )
+    (args.path / "confirmation.json").write_text(
+        json.dumps(result, indent=1, allow_nan=False) + "\n", encoding="utf8"
+    )
     print(json.dumps(result["primary"], indent=1), "\nclaim holds:", result["claim_holds"])
 
 

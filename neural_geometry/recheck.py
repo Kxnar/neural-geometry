@@ -9,15 +9,14 @@ from . import adaptive_chebyshev as ac
 from . import thin_features as tf
 from .witness import prove
 
-GRID = 32
+GRID = 64
 
 
 def product(a, b):
     lo, hi = a
     x, y = b
     ends = lo * x, lo * y, hi * x, hi * y
-    return (np.nextafter(np.minimum.reduce(ends), -np.inf),
-            np.nextafter(np.maximum.reduce(ends), np.inf))
+    return (np.nextafter(np.minimum.reduce(ends), -np.inf), np.nextafter(np.maximum.reduce(ends), np.inf))
 
 
 def add(a, b):
@@ -33,7 +32,7 @@ def basis(degree):
     terms = [(np.ones_like(x[:-1]),) * 2, (x[:-1], x[1:])]
     for _ in range(2, degree + 1):
         lo, hi = terms[-2]
-        a, b = add(product((2*x[:-1], 2*x[1:]), terms[-1]), (-hi, -lo))
+        a, b = add(product((2 * x[:-1], 2 * x[1:]), terms[-1]), (-hi, -lo))
         terms.append((np.maximum(a, -1), np.minimum(b, 1)))
     return [(a.reshape(GRID, -1).min(1), b.reshape(GRID, -1).max(1)) for a, b in terms]
 
@@ -42,8 +41,8 @@ def tensor(coeff):
     """Contract one interval axis at a time, keeping the grid axes last."""
     out = (coeff.astype(float),) * 2
     for n in coeff.shape:
-        total = (0., 0.)
-        for i, term in enumerate(basis(n-1)):
+        total = (0.0, 0.0)
+        for i, term in enumerate(basis(n - 1)):
             total = add(total, product((out[0][i, ..., None], out[1][i, ..., None]), term))
         out = total
     return out
@@ -51,7 +50,7 @@ def tensor(coeff):
 
 def adaptive(field):
     """Include both polynomials on seams, including edge-only contacts."""
-    xyz = np.indices((GRID,)*3).reshape(3, -1).T
+    xyz = np.indices((GRID,) * 3).reshape(3, -1).T
     low = xyz * (2 / GRID) - 1
     row, leaf = ac.leaves_touching(field.link, field.cell, field.depth, low, low + 2 / GRID)
     # In leaf coordinates the intersections span integer runs of basis bins.
@@ -60,13 +59,14 @@ def adaptive(field):
     first = np.clip(start, 0, GRID - 1)
     last = np.clip(start + size[:, None] - 1, first, GRID - 1)
     terms = []
+    triangle = np.tri(GRID, dtype=bool).T
     for lo, hi in basis(field.degree):
-        left = np.minimum.accumulate(np.where(np.tri(GRID).T, lo, np.inf), axis=1)
-        right = np.maximum.accumulate(np.where(np.tri(GRID).T, hi, -np.inf), axis=1)
+        left = np.minimum.accumulate(np.where(triangle, lo, np.inf), axis=1)
+        right = np.maximum.accumulate(np.where(triangle, hi, -np.inf), axis=1)
         terms.append((left[first, last], right[first, last]))
-    total = (0., 0.)
+    total = (0.0, 0.0)
     for col, powers in zip(field.columns, ac.exponents(field.degree), strict=True):
-        term = (col[leaf].astype(float),)*2
+        term = (col[leaf].astype(float),) * 2
         for axis, k in enumerate(powers):
             if k:
                 term = product(term, tuple(x[:, axis] for x in terms[k]))
@@ -74,7 +74,7 @@ def adaptive(field):
     lo, hi = np.full(len(xyz), np.inf), np.full(len(xyz), -np.inf)
     np.minimum.at(lo, row, total[0])
     np.maximum.at(hi, row, total[1])
-    return lo.reshape((GRID,)*3), hi.reshape((GRID,)*3)
+    return lo.reshape((GRID,) * 3), hi.reshape((GRID,) * 3)
 
 
 def trilinear(values):
@@ -83,17 +83,21 @@ def trilinear(values):
     lo = hi = values.astype(float)
     for _ in range(2):
         for axis in range(3):
+
             def refine(v, direction):
                 x = np.moveaxis(v, axis, 0)
-                y = np.empty((2*len(x)-1, *x.shape[1:]))
+                y = np.empty((2 * len(x) - 1, *x.shape[1:]))
                 y[::2] = x
-                y[1::2] = np.nextafter((x[:-1]+x[1:])/2, direction)
+                y[1::2] = np.nextafter((x[:-1] + x[1:]) / 2, direction)
                 return np.moveaxis(y, 0, axis)
+
             lo, hi = refine(lo, -np.inf), refine(hi, np.inf)
     for axis in range(3):
+
         def ends(v):
             x = np.moveaxis(v, axis, 0)
             return np.moveaxis(x[:-1], 0, axis), np.moveaxis(x[1:], 0, axis)
+
         lo, hi = np.minimum(*ends(lo)), np.maximum(*ends(hi))
     return lo, hi
 
@@ -117,7 +121,7 @@ def decision(lo, hi, g):
     rod = g["kind"] == "rod"
     if connected(hi < 0, None):
         return ("survived" if rod else "lost"), "path"
-    if not connected(lo <= 0, np.ones((3,)*3)):
+    if not connected(lo <= 0, np.ones((3,) * 3)):
         return ("lost" if rod else "survived"), "cut"
     return None, None
 

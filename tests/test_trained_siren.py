@@ -14,7 +14,9 @@ def test_widest_network_fills_but_never_exceeds_the_budget(variant):
     if not quantised:
         model = Field("siren", width, depth)
         payload = sum(p.numel() * 4 for p in model.parameters())
-        assert payload == ts.stored_bytes(width, depth, False) - len(ts.canonical(ts.metadata(width, depth, False)))
+        assert payload == ts.stored_bytes(width, depth, False) - len(
+            ts.canonical(ts.metadata(width, depth, False))
+        )
 
 
 def test_stacked_forward_matches_the_single_model():
@@ -46,9 +48,10 @@ def test_selection_checks_roster_before_drawing(monkeypatch):
     from neural_geometry import select_siren as select
     from neural_geometry.study_contract import SIREN
 
-    cases = [dict(family=f, seed=1010, index=i, width=None)
-             for f in tf.DEVELOPMENT_FAMILIES for i in range(12)]
-    preferred = {k:SIREN[k] for k in ("variant","steps","near","lr","frequency")}
+    cases = [
+        dict(family=f, seed=1010, index=i, width=None) for f in tf.DEVELOPMENT_FAMILIES for i in range(12)
+    ]
+    preferred = {k: SIREN[k] for k in ("variant", "steps", "near", "lr", "frequency")}
     roster = dict(cases=cases, candidates=[preferred, dict(preferred, steps=20000, lr=0.001)])
     plan, specs = select.panel(roster)
     assert len(plan["cases"]) == 48 and specs[0] == SIREN
@@ -82,7 +85,7 @@ def test_restarts_preserve_ordered_groups(tmp_path, monkeypatch):
     assert seen[-1] == seen[-2] and len(rows) == 4
     with pytest.raises(FileExistsError):
         ts.run_groups(plan, spec, out, device="cpu")
-    out.write_text(out.read_text().splitlines()[0]+"\n")
+    out.write_text(out.read_text().splitlines()[0] + "\n")
     with pytest.raises(ValueError, match="incomplete training group"):
         ts.run_groups(plan, spec, out, resume=True, device="cpu")
 
@@ -98,11 +101,24 @@ def test_development_survival_can_overturn_preference():
     def panel(spec):
         rows = []
         for g in cases:
-            row = {k: g[k] for k in ("family","geometry_id","kind","width")}
-            row.update(method="siren", manifest=plan["sha256"], status="ok", evidence="sampled",
-                       budget_bytes=65536, storage=65000, seed=0, settings=spec, train_s=1,
-                       group=contract.group_id(cases,spec), fit_labels=spec["pool"],
-                       estimate="survived", rms=0.001, near_rms=0.002, max_error=0.01)
+            row = {k: g[k] for k in ("family", "geometry_id", "kind", "width")}
+            row.update(
+                method="siren",
+                manifest=plan["sha256"],
+                status="ok",
+                evidence="sampled",
+                budget_bytes=65536,
+                storage=65000,
+                seed=0,
+                settings=spec,
+                train_s=1,
+                group=contract.group_id(cases, spec),
+                fit_labels=spec["pool"],
+                estimate="survived",
+                rms=0.001,
+                near_rms=0.002,
+                max_error=0.01,
+            )
             rows.append(row)
         return rows
 

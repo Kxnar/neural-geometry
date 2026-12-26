@@ -21,10 +21,15 @@ def test_tensor_encloses_the_stored_polynomial():
 def test_jump_on_leaf_face_encloses_both_sides():
     children = np.zeros((8, 4), np.int64)
     children[:4, 0], children[4:, 0] = -1, 1
-    blob = ac.encode([
-        (np.zeros((1, 4), np.int64), np.array([True]), np.zeros(1, np.int64)),
-        (children, np.zeros(8, bool), np.zeros(8, np.int64)),
-    ], 1, 1.0, 0.0)
+    blob = ac.encode(
+        [
+            (np.zeros((1, 4), np.int64), np.array([True]), np.zeros(1, np.int64)),
+            (children, np.zeros(8, bool), np.zeros(8, np.int64)),
+        ],
+        1,
+        1.0,
+        0.0,
+    )
     lo, hi = rc.adaptive(ac.AdaptiveField(blob))
     assert (hi[0] < 0).all() and (lo[-1] > 0).all()
     for at in [rc.GRID // 2 - 1, rc.GRID // 2]:
@@ -35,7 +40,7 @@ def test_jump_on_leaf_face_encloses_both_sides():
 def test_paths_cuts_and_missing_anchors(rod):
     g = tf.thin_case(1004, "rod_straight" if rod else "gap_balls", 0, 0.05)
     g.update(center=[0, 0, 0], rotation=[1, 0, 0, 0])
-    values = np.full((17,)*3, -1.0)
+    values = np.full((17,) * 3, -1.0)
     assert rc.decision(*rc.trilinear(values), g) == ("survived" if rod else "lost", "path")
     values[8, :, :] = 1
     assert rc.decision(*rc.trilinear(values), g) == ("lost" if rod else "survived", "cut")

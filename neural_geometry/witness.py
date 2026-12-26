@@ -13,9 +13,7 @@ import numpy as np
 def integers(data):
     ratios = [float(x).as_integer_ratio() for x in data.flat]
     common = max(y for _, y in ratios)  # denominators are powers of two
-    return np.array([x * (common // y) for x, y in ratios], object).reshape(
-        data.shape
-    ), common
+    return np.array([x * (common // y) for x, y in ratios], object).reshape(data.shape), common
 
 
 def basis(x, d, degree):
@@ -64,9 +62,7 @@ def upper(coeff, den, depth=10):
         left.append(coeff[0] << (n - k))
         right.append(coeff[-1] << (n - k))
         coeff = [x + y for x, y in zip(coeff, coeff[1:])]
-    return max(
-        upper(left, den << n, depth - 1), upper(right[::-1], den << n, depth - 1)
-    )
+    return max(upper(left, den << n, depth - 1), upper(right[::-1], den << n, depth - 1))
 
 
 def prove(c, line):

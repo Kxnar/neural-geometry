@@ -163,13 +163,17 @@ def patient(work, tries=60, pause=20):
         sleep(pause)
 
 
-def guarded(job, reserve):
+def wait_for_memory(reserve):
     """Hold the next attempt until reserve bytes are free."""
     while reserve:
         available = free_bytes()
         if available is None or available >= reserve:
             break
         sleep(5)
+
+
+def guarded(job, reserve):
+    wait_for_memory(reserve)
     return patient(partial(attempt, job))
 
 
