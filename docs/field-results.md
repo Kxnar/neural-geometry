@@ -46,7 +46,7 @@ The [protocol for unseen shapes](../results/survival/PROTOCOL.md) is a draft. Th
 |---|---:|---:|
 | Chebyshev 25³ | 6.19e-4 | 1.75e-3 |
 | ZFP | 3.96e-4 | 7.01e-4 |
-| Block DCT + zstd | 1.19e-4 | 2.57e-4 |
+| 3D block DCT + zstd | 1.19e-4 | 2.57e-4 |
 | SZ3 | 5.87e-5 | 1.21e-4 |
 | Adaptive Chebyshev | 2.61e-5 | 2.73e-5 |
 

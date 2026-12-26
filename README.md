@@ -1,6 +1,6 @@
 # neural-geometry
 
-**A small average error can hide a closed gap.** Under a 64 KiB storage limit, a Chebyshev polynomial joined two plates that should be 0.05 units apart. Its root-mean-square error was just 0.0033 on 65,536 uniform samples.
+**A small average error can hide a closed gap.** When we compressed a 3D shape to fit in 64 KiB, a Chebyshev polynomial joined two plates that should be 0.05 units apart. Its root-mean-square error was just 0.0033 on 65,536 uniform samples.
 
 ![Cross-sections of the original plates, the global polynomial with a bridge, and the adaptive field with the gap open](docs/images/thin-gap.png)
 
