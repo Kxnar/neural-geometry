@@ -1,5 +1,5 @@
 // Optional C++ kernels for adaptive piecewise Chebyshev fields: leaf lookup,
-// evaluation and rANS symbol decoding. Plain CPython C API and buffer protocol.
+// evaluation and decoding (cpp/adaptive_field.hpp). Plain CPython C API and buffer protocol.
 //
 // Random points rarely share a leaf, so eight points are evaluated together by
 // transposing the coefficient rows of their leaves. The AVX2 version is only
@@ -7,6 +7,8 @@
 
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
+
+#include "adaptive_field.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -298,12 +300,33 @@ PyObject* py_symbols(PyObject*, PyObject* args) {
     return PyLong_FromSsize_t(bad ? -1 : at);
 }
 
+// decode(blob) -> degree, first child of each node (int32) and its coefficients
+// (float32, in nested order), the arrays as bytes.
+PyObject* py_decode(PyObject*, PyObject* blob) {
+    View bytes;
+    if (PyObject_GetBuffer(blob, &bytes.buffer, PyBUF_SIMPLE) != 0) return nullptr;
+    bytes.held = true;
+    ng::AdaptiveField field;
+    ng::Status status;
+    Py_BEGIN_ALLOW_THREADS
+    status = field.open(bytes.buffer.buf, static_cast<size_t>(bytes.buffer.len));
+    Py_END_ALLOW_THREADS
+    if (status.code == ng::Error::out_of_memory) return PyErr_NoMemory();
+    if (!status) return fail(status.message);
+    const auto& link = field.children();
+    const auto& c = field.coefficients();
+    return Py_BuildValue("iy#y#", field.degree(), reinterpret_cast<const char*>(link.data()),
+                         static_cast<Py_ssize_t>(link.size() * sizeof link[0]),
+                         reinterpret_cast<const char*>(c.data()), static_cast<Py_ssize_t>(c.size() * sizeof c[0]));
+}
+
 PyObject* py_avx2(PyObject*, PyObject*) { return PyBool_FromLong(kHasAvx2); }
 
 PyMethodDef kMethods[] = {
     {"check", py_check, METH_VARARGS, "Raise ValueError unless all links and table entries are in range."},
     {"evaluate", py_evaluate, METH_VARARGS, "Evaluate a field at points into out."},
     {"symbols", py_symbols, METH_VARARGS, "Decode one rANS symbol per context entry."},
+    {"decode", py_decode, METH_O, "Decode a file: degree, links and coefficients."},
     {"avx2", py_avx2, METH_NOARGS, "Whether the AVX2 path is available."},
     {nullptr, nullptr, 0, nullptr},
 };
