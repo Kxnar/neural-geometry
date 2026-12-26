@@ -39,6 +39,7 @@ The registered code is [`confirmation.py`](../../neural_geometry/confirmation.py
 - survival by family and by width third, with Wilson 95% intervals
 - geometric mean of the paired ratio of uniform RMS and of near-surface RMS (`|distance| < 0.05`), with 95% intervals from resampling shapes, per family
 - share of attempts with RMS at most 0.05 whose feature was lost
+- new representation against the trained SIREN: paired error ratios and the number of shapes on which only one of them keeps the feature. The verdicts for the network come from a lattice, which can miss a narrow contact, so they err in its favour.
 - stored bytes, number of labels read, build time and query time
 
 The new representation reads far more labels than `chebyshev` (millions against 15,625) and takes seconds to fit. The comparison is at equal bytes, not at equal labels or fitting time, and every report of the result has to say so. On development shapes with at most 15,625 labels, the new representation is about 2 times worse in RMS than `chebyshev`.
