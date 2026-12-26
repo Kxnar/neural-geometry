@@ -16,7 +16,7 @@ Both reconstructions fit in 64 KiB and both have a low root-mean-square (RMS) er
 
 An earlier search over nine methods picked a 25³ Chebyshev interpolant as the most accurate field below 64 KiB. All 240 of its held-out attempts passed the RMS limit of 0.05. A gap of width `w` fills a volume of order `w`, though, so closing it hardly changes the RMS.
 
-The certifier measures the *merge level*: the smallest value that the field must exceed somewhere on every path between the two sides of the feature. It covers space with cubes, computes a lower and an upper bound of the field on each cube, and refines where the answer is still open. The result is `survived`, `lost` or `undecided`, with a bracket around the merge level. A maximum error below `w/2` guarantees survival. No RMS value does. See [`thin_features.py`](neural_geometry/thin_features.py).
+The certifier asks whether the two sides of the feature are still separate (or, for a rod, still connected) in the stored field. It covers space with cubes and computes a lower and an upper bound of the field on each. A chain of cubes that are surely inside proves a connection. If no chain of possibly inside cubes links the two sides, they are proven apart. Otherwise the cubes on the doubtful chains are divided. The result is `survived`, `lost` or, at a limit on the number of cubes, `undecided`. A maximum error below `w/2` guarantees survival. No RMS value does. See [`thin_features.py`](neural_geometry/thin_features.py).
 
 ## The adaptive format
 
