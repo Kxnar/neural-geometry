@@ -1,6 +1,6 @@
 # Estimated-frame reliability: bounded negative result
 
-The single estimated-frame mechanism was rejected: `screen_failed`. The campaign is closed. No reliability improvement, fresh confirmation or CV claim is supported.
+The single estimated-frame mechanism was rejected: `screen_failed`. The campaign is closed. The screen did not establish a reliability improvement or lead to a fresh confirmation.
 
 The candidate estimated one normal from all 16,384 existing training surface coordinates, trained from update zero on x @ Q with unchanged world labels, schedule and loss, then folded Q into the first matrix before ordinary V4 quantization. It used no oracle scene angle, new labels, whitening or input translation.
 
@@ -42,4 +42,4 @@ Historical completed V4 context remains 17/30 narrow, 30/30 controls, 71,304 dep
 
 ## Reproduction and evidence
 
-Use REPRODUCE.txt for quoted PowerShell commands. The CSVs retain all planned and measured denominators; failure-grids.csv retains every measured structural/endpoint failure. Artifact receipts and source/batch manifests bind inputs and implementation. The package manifest seals this report; the separate campaign manifest seals all retained raw data, scientific logs and failures plus referenced frozen inputs. No further mechanism, budget extension or automatic goal is activated.
+Use REPRODUCE.txt for quoted PowerShell commands. The CSVs retain all planned and measured denominators; failure-grids.csv retains every measured structural/endpoint failure. Artifact receipts and source/batch manifests bind inputs and implementation. The package manifest seals this report; the separate campaign manifest seals all retained raw data, scientific logs and failures plus referenced frozen inputs. The campaign ended without a further mechanism or budget extension.

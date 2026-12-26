@@ -1,11 +1,13 @@
+ARCHIVAL TRANSCRIPT. Paths and historical script names use public aliases. See docs/archive.md.
+
 LOCAL REPRODUCTION
 
 Use the source hashes, requirements and recorded environment in report.json.
 The optional ZIP contains campaign/ (all immutable raw data and source snapshots)
 and release/. Restore campaign/source/ as the repository root, retaining its
 requirements and Python package structure. Place campaign/ below that repository,
-for example results/cv-improvement-20261016/reproduced-campaign/, and run commands from the repository
-root. Copy release/cv_improvement_release_v2.py to scripts/ for the module command
+for example results/compact-study-20261016/reproduced-campaign/, and run commands from the repository
+root. Copy release/compact_study_release_v2.py to scripts/ for the module command
 in step 2. This adds the new release utility without altering any frozen source.
 Use absolute paths for CAMPAIGN, EXTRACTED_RELEASE and NEW_AUDIT_RELEASE. Scientific source hashes must match.
 EXTRACTED_RELEASE is the supplied release/ directory containing bounded_replay_v2.py.
@@ -23,7 +25,7 @@ crash cause remains unresolved. Future replay does not reopen either campaign.
 2. Audit every evidence seal, source, charged exit, independent receipt, test log,
    resource output and separate paired cold/warm bound; regenerate the scientific audit/basic-demo output:
    (This frozen generator does not add the later wrapper, cost supplement or replay-proof extensions.)
-   python -m scripts.cv_improvement_release_v2 --campaign CAMPAIGN --out NEW_AUDIT_RELEASE
+   python -m scripts.compact_study_release_v2 --campaign CAMPAIGN --out NEW_AUDIT_RELEASE
 3. Open the basic offline demo (no field inference, no external assets):
    python -m http.server 8765 --directory EXTRACTED_RELEASE
    Open http://localhost:8765/dist/ and follow the three-family selector, drag/zoom/reset.
@@ -35,7 +37,7 @@ crash cause remains unresolved. Future replay does not reopen either campaign.
    new environment and differences, and claims no fresh confirmation. A changed
    GPU/runtime is a portability test, separate from same-environment replay.
 5. Repeat isolated inference in NEW_OUTPUT, one process/workload at a time:
-   python -m scripts.cv_improvement_measure_independent_v1 --mode v4 --checkpoint RUN/checkpoint-30000.pt --prefix RUN/v4-30000 --out NEW_OUTPUT/v4.json
+   python -m scripts.compact_study_measure_independent_v1 --mode v4 --checkpoint RUN/checkpoint-30000.pt --prefix RUN/v4-30000 --out NEW_OUTPUT/v4.json
    Repeat --mode v4_imported, v3 (with RUN/v3-30000) and native/native_streamed/native_inplace/native_inplace_streamed (checkpoint only).
 6. Bounded exact training reproduction uses the frozen independent implementation:
    python EXTRACTED_RELEASE/bounded_replay_v2.py --campaign CAMPAIGN --out NEW_TRAINING_REPLAY --training --max-seconds 600
@@ -54,7 +56,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case0-seed471",
@@ -70,7 +72,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case0-seed472",
@@ -86,7 +88,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case0-seed473",
@@ -102,7 +104,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case0-seed474",
@@ -118,7 +120,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case0-seed475",
@@ -134,7 +136,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case1-seed471",
@@ -150,7 +152,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case1-seed472",
@@ -166,7 +168,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case1-seed473",
@@ -182,7 +184,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case1-seed474",
@@ -198,7 +200,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case1-seed475",
@@ -214,7 +216,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case2-seed471",
@@ -230,7 +232,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case2-seed472",
@@ -246,7 +248,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case2-seed473",
@@ -262,7 +264,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case2-seed474",
@@ -278,7 +280,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case2-seed475",
@@ -294,7 +296,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case3-seed471",
@@ -310,7 +312,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case3-seed472",
@@ -326,7 +328,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case3-seed473",
@@ -342,7 +344,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case3-seed474",
@@ -358,7 +360,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case3-seed475",
@@ -374,7 +376,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case4-seed471",
@@ -390,7 +392,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case4-seed472",
@@ -406,7 +408,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case4-seed473",
@@ -422,7 +424,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case4-seed474",
@@ -438,7 +440,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case4-seed475",
@@ -454,7 +456,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case5-seed471",
@@ -470,7 +472,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case5-seed472",
@@ -486,7 +488,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case5-seed473",
@@ -502,7 +504,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case5-seed474",
@@ -518,7 +520,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case5-seed475",
@@ -534,7 +536,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case6-seed471",
@@ -550,7 +552,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case6-seed472",
@@ -566,7 +568,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case6-seed473",
@@ -582,7 +584,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case6-seed474",
@@ -598,7 +600,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case6-seed475",
@@ -614,7 +616,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case7-seed471",
@@ -630,7 +632,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case7-seed472",
@@ -646,7 +648,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case7-seed473",
@@ -662,7 +664,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case7-seed474",
@@ -678,7 +680,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case7-seed475",
@@ -694,7 +696,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case8-seed471",
@@ -710,7 +712,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case8-seed472",
@@ -726,7 +728,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case8-seed473",
@@ -742,7 +744,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case8-seed474",
@@ -758,7 +760,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case8-seed475",
@@ -774,7 +776,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case9-seed471",
@@ -790,7 +792,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case9-seed472",
@@ -806,7 +808,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case9-seed473",
@@ -822,7 +824,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case9-seed474",
@@ -838,7 +840,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case9-seed475",
@@ -854,7 +856,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case10-seed471",
@@ -870,7 +872,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case10-seed472",
@@ -886,7 +888,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case10-seed473",
@@ -902,7 +904,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case10-seed474",
@@ -918,7 +920,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case10-seed475",
@@ -934,7 +936,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case11-seed471",
@@ -950,7 +952,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case11-seed472",
@@ -966,7 +968,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case11-seed473",
@@ -982,7 +984,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case11-seed474",
@@ -998,7 +1000,7 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
     "argv": [
       "{PYTHON}",
       "-m",
-      "scripts.cv_improvement_confirmation_v2",
+      "scripts.compact_study_confirmation_v2",
       "worker",
       "--task",
       "case11-seed475",
@@ -1015,11 +1017,11 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
       "{PYTHON}",
       "-B",
       "-m",
-      "scripts.cv_improvement_training_replay_v1",
+      "scripts.compact_study_training_replay_v1",
       "--campaign",
-      "{REPO}\\results\\cv-improvement-20261016\\confirmation-v2",
+      "{REPO}\\results\\compact-study-20261016\\confirmation-v2",
       "--out",
-      "{REPO}\\results\\cv-improvement-20261016\\confirmation-v2/training-replay.json"
+      "{REPO}\\results\\compact-study-20261016\\confirmation-v2/training-replay.json"
     ],
     "charged_seconds": 164.9864137000004,
     "exit_code": 0
@@ -1031,11 +1033,11 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
       "{PYTHON}",
       "-B",
       "-m",
-      "scripts.cv_improvement_replay_v1",
+      "scripts.compact_study_replay_v1",
       "--campaign",
-      "{REPO}\\results\\cv-improvement-20261016\\confirmation-v2",
+      "{REPO}\\results\\compact-study-20261016\\confirmation-v2",
       "--out",
-      "{REPO}\\results\\cv-improvement-20261016\\confirmation-v2/independent-summary.json"
+      "{REPO}\\results\\compact-study-20261016\\confirmation-v2/independent-summary.json"
     ],
     "charged_seconds": 3643.6715756999984,
     "exit_code": 0
@@ -1047,11 +1049,11 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
       "{PYTHON}",
       "-B",
       "-m",
-      "scripts.cv_improvement_resources_v2",
+      "scripts.compact_study_resources_v2",
       "--campaign",
-      "{REPO}\\results\\cv-improvement-20261016\\confirmation-v2",
+      "{REPO}\\results\\compact-study-20261016\\confirmation-v2",
       "--out",
-      "{REPO}\\results\\cv-improvement-20261016\\confirmation-v2/resources-summary.json"
+      "{REPO}\\results\\compact-study-20261016\\confirmation-v2/resources-summary.json"
     ],
     "charged_seconds": 1361.3219214000019,
     "exit_code": 0
@@ -1063,9 +1065,9 @@ ORIGINAL CHARGED COMMANDS (JSON argv; replace {PYTHON}/{REPO} locally)
       "{PYTHON}",
       "-B",
       "-m",
-      "scripts.cv_improvement_check_v2",
+      "scripts.compact_study_check_v2",
       "--out",
-      "{REPO}\\results\\cv-improvement-20261016\\confirmation-v2/tests.json",
+      "{REPO}\\results\\compact-study-20261016\\confirmation-v2/tests.json",
       "--basetemp",
       "results/t/cv26c2"
     ],

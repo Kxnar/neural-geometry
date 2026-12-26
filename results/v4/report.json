@@ -919,7 +919,7 @@
       }
     ],
     "recovery_diagnostic": {
-      "path": "results/cv-improvement-20261016/cycle02-process-isolation-batch02/summary.json",
+      "path": "results/compact-study-20261016/cycle02-process-isolation-batch02/summary.json",
       "sha256": "c45a262189cdb4ec5cccffd5f919f037cbf3d56b2eea63f8fc2578efbf19eee6",
       "kind": "process_state_isolation_recovery",
       "expected_workers": 10,
@@ -942,14 +942,14 @@
       "batch": "cycle02-process-isolation-batch01",
       "cause": "Transient reader/OneDrive/scanner sharing lock possible but not established",
       "journal": {
-        "path": "results/cv-improvement-20261016/cycle02-batch01-io-failure.json",
+        "path": "results/compact-study-20261016/cycle02-batch01-io-failure.json",
         "sha256": "9218c263fda659d1992e281d0d99f95b402d0906baf9486258b2376e2c7bca61"
       },
       "receipt_snapshot_paths": [
-        "results/cv-improvement-20261016/cycle02-process-isolation-batch01/manifest.json",
-        "results/cv-improvement-20261016/cycle02-process-isolation-batch01/manifest.json.sha256",
-        "results/cv-improvement-20261016/cycle02-process-isolation-batch01/execution.json",
-        "results/cv-improvement-20261016/cycle02-process-isolation-batch01/001-diagnostic-cpu-tests.log"
+        "results/compact-study-20261016/cycle02-process-isolation-batch01/manifest.json",
+        "results/compact-study-20261016/cycle02-process-isolation-batch01/manifest.json.sha256",
+        "results/compact-study-20261016/cycle02-process-isolation-batch01/execution.json",
+        "results/compact-study-20261016/cycle02-process-isolation-batch01/001-diagnostic-cpu-tests.log"
       ]
     },
     "failed_v1": {
@@ -966,11 +966,11 @@
       "closed_attempt_seconds": 3183.0806498,
       "wall_seconds": 3194.52821,
       "journal": {
-        "path": "results/cv-improvement-20261016/cycle02-failure-v1.json",
+        "path": "results/compact-study-20261016/cycle02-failure-v1.json",
         "sha256": "c669ae90e8cce1c8f833b9ac296b9c189f777d9a7294b7172c4a14a70d1847ed"
       },
       "full_failure_seal": {
-        "path": "results/cv-improvement-20261016/confirmation-v1-failure-seal.json",
+        "path": "results/compact-study-20261016/confirmation-v1-failure-seal.json",
         "sha256": "820d170fdd5819477b1f5fdb67879d04683460195d1be2690d3a988fee594b14",
         "sealed_file_count": 1060,
         "sealed_total_bytes": 942448715
@@ -978,12 +978,12 @@
       "full_raw_archive_in_v2_inputs": false,
       "archive_scope": "The full stopped V1 archive remains separately retained and sealed; V2 inputs and the optional release ZIP contain the verified selected V1 receipts and full seal, not every V1 raw file",
       "receipt_snapshot_paths": [
-        "results/cv-improvement-20261016/confirmation-v1/budget.json",
-        "results/cv-improvement-20261016/confirmation-v1/manifest.json",
-        "results/cv-improvement-20261016/confirmation-v1/protocol.json",
-        "results/cv-improvement-20261016/confirmation-v1/logs/attempt-0013.log",
-        "results/cv-improvement-20261016/confirmation-v1/runs/case2-seed473/attempt-0013/training.jsonl",
-        "results/cv-improvement-20261016/confirmation-v1/runs/case2-seed473/attempt-0013/checkpoint-26000.pt"
+        "results/compact-study-20261016/confirmation-v1/budget.json",
+        "results/compact-study-20261016/confirmation-v1/manifest.json",
+        "results/compact-study-20261016/confirmation-v1/protocol.json",
+        "results/compact-study-20261016/confirmation-v1/logs/attempt-0013.log",
+        "results/compact-study-20261016/confirmation-v1/runs/case2-seed473/attempt-0013/training.jsonl",
+        "results/compact-study-20261016/confirmation-v1/runs/case2-seed473/attempt-0013/checkpoint-26000.pt"
       ]
     },
     "provenance_scope": "Historical receipts and exact diagnostic are retained in V2 frozen inputs. V1 is terminal. Full fresh V2 evidence is a separate inventory; process isolation does not establish that the original native crash cause was fixed."
@@ -22290,31 +22290,31 @@
     "requirements-windows-cu126.txt": "a52cb62d2d7f65bbf826813478a99f3447f0f677d85f51d71425f8c87283040b",
     "scripts/audit_compact_payload.py": "fe018a5bc81e2b83b4d6fcc923ae2e4a0544ee0116cf3c847cc22e8d6e1ec8c6",
     "scripts/compact_field_campaign.py": "543af9152b0aa19a9f0e2731cf3779a144724a62f977b4a71b4b1048b4692776",
-    "scripts/cv_improvement_check_v1.py": "4b002b54a9ea9ec0b711f92fc833341a33c21c41982baebc97a57285d1b3bb54",
-    "scripts/cv_improvement_check_v2.py": "f3eee58eccbb23514bf5b36c07c3c8773afb57fb5e9472c78979034f2c34d29c",
-    "scripts/cv_improvement_confirmation_v1.py": "0ac23c34a5f04cbf1eec7e8cef771a13af153cd19dae3573c206bcdc783ebd84",
-    "scripts/cv_improvement_confirmation_v2.py": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86",
-    "scripts/cv_improvement_crash_record_v1.py": "bc94b8a5e0f61599ed375d9cbde6019ced312420a5333b8821595b61fa3052f0",
-    "scripts/cv_improvement_cycle01_spec_v1.py": "6b0ef7d7319dc2289c5416665da7b71b86c8f73cb8ae3f0478df03f1c627e031",
-    "scripts/cv_improvement_development_v1.py": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207",
-    "scripts/cv_improvement_development_v2.py": "3d4d5fdf33bbbf5e20772ac2bf52d1e8af8a807b5ca5f3ed2eb7aa14c5b4a18b",
-    "scripts/cv_improvement_development_v3.py": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c",
-    "scripts/cv_improvement_durable_io_v1.py": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045",
-    "scripts/cv_improvement_exposed_v1.py": "5ad125a6c4fb61ecb2aef7a1bd296a8c891e4289f5604fac9740691d35b7e0ee",
-    "scripts/cv_improvement_measure_independent_v1.py": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b",
-    "scripts/cv_improvement_phase_screen_v1.py": "234d0fc7a1875bce9ff3676ed084a57bd166d6315ebdb48ffd9fd745d9bee25f",
-    "scripts/cv_improvement_recovery_diagnostic_v1.py": "2cd41d15bbf109cefb02d7feb499934bf557859f982f107d4da64094d1310354",
-    "scripts/cv_improvement_recovery_diagnostic_v2.py": "4c558762a2587b2bac07dbb83cbfda1707f4109baccf4454687f89977c2f63ce",
-    "scripts/cv_improvement_release_preflight_v1.py": "cb549e1427d65bf61a91c6e04afc951ca32f67fa9988103bd58783d491ef7793",
-    "scripts/cv_improvement_release_preflight_v2.py": "e03f18a2007c9158ae771f87e411d201df92af77a37c49c0676fbd2b6bde9ce5",
-    "scripts/cv_improvement_release_v1.py": "5915013dff900b5b3b540d08e974ba5cdf0ff14fdbd02f5eaea1e2d7080ad9a8",
-    "scripts/cv_improvement_release_v2.py": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55",
-    "scripts/cv_improvement_replay_v1.py": "e1ffe5b2c7111e43c64bf4082e17dafa67fb7f009fe92aa10f425a74efeea107",
-    "scripts/cv_improvement_report_screen_v1.py": "6a3e687a43c320c835a1ef6d0d50d90fd5a59213d249e014a8a8769dad2c085d",
-    "scripts/cv_improvement_resources_v1.py": "bd1a002695702d9902dfb40dff47881ceb20fd5e248f1f6a0c23d2e4b7fa9d2c",
-    "scripts/cv_improvement_resources_v2.py": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede",
-    "scripts/cv_improvement_status_v1.py": "8f5239ca4aed8508c40fb493e1bd3580ab243afccb7f2e76f0d159134669ecb8",
-    "scripts/cv_improvement_training_replay_v1.py": "1ecd345c0558122fb85a9385698ac45da686fccee869049fff92ef2389a1bf05",
+    "scripts/compact_study_check_v1.py": "4b002b54a9ea9ec0b711f92fc833341a33c21c41982baebc97a57285d1b3bb54",
+    "scripts/compact_study_check_v2.py": "f3eee58eccbb23514bf5b36c07c3c8773afb57fb5e9472c78979034f2c34d29c",
+    "scripts/compact_study_confirmation_v1.py": "0ac23c34a5f04cbf1eec7e8cef771a13af153cd19dae3573c206bcdc783ebd84",
+    "scripts/compact_study_confirmation_v2.py": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86",
+    "scripts/compact_study_crash_record_v1.py": "bc94b8a5e0f61599ed375d9cbde6019ced312420a5333b8821595b61fa3052f0",
+    "scripts/compact_study_cycle01_spec_v1.py": "6b0ef7d7319dc2289c5416665da7b71b86c8f73cb8ae3f0478df03f1c627e031",
+    "scripts/compact_study_development_v1.py": "fb9ef7e964d9082099a176e2638221767a905d8cfc9ac4f54ab8df704bbf4207",
+    "scripts/compact_study_development_v2.py": "3d4d5fdf33bbbf5e20772ac2bf52d1e8af8a807b5ca5f3ed2eb7aa14c5b4a18b",
+    "scripts/compact_study_development_v3.py": "6d397f49f9b6942d070afa597576cd21ac7e129db5d58560bb63995f96526d8c",
+    "scripts/compact_study_durable_io_v1.py": "c22080a5a452464877387b937d69bc2c508a6687c893bfbf45f5a4ef54b7e045",
+    "scripts/compact_study_exposed_v1.py": "5ad125a6c4fb61ecb2aef7a1bd296a8c891e4289f5604fac9740691d35b7e0ee",
+    "scripts/compact_study_measure_independent_v1.py": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b",
+    "scripts/compact_study_phase_screen_v1.py": "234d0fc7a1875bce9ff3676ed084a57bd166d6315ebdb48ffd9fd745d9bee25f",
+    "scripts/compact_study_recovery_diagnostic_v1.py": "2cd41d15bbf109cefb02d7feb499934bf557859f982f107d4da64094d1310354",
+    "scripts/compact_study_recovery_diagnostic_v2.py": "4c558762a2587b2bac07dbb83cbfda1707f4109baccf4454687f89977c2f63ce",
+    "scripts/compact_study_release_preflight_v1.py": "cb549e1427d65bf61a91c6e04afc951ca32f67fa9988103bd58783d491ef7793",
+    "scripts/compact_study_release_preflight_v2.py": "e03f18a2007c9158ae771f87e411d201df92af77a37c49c0676fbd2b6bde9ce5",
+    "scripts/compact_study_release_v1.py": "5915013dff900b5b3b540d08e974ba5cdf0ff14fdbd02f5eaea1e2d7080ad9a8",
+    "scripts/compact_study_release_v2.py": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55",
+    "scripts/compact_study_replay_v1.py": "e1ffe5b2c7111e43c64bf4082e17dafa67fb7f009fe92aa10f425a74efeea107",
+    "scripts/compact_study_report_screen_v1.py": "6a3e687a43c320c835a1ef6d0d50d90fd5a59213d249e014a8a8769dad2c085d",
+    "scripts/compact_study_resources_v1.py": "bd1a002695702d9902dfb40dff47881ceb20fd5e248f1f6a0c23d2e4b7fa9d2c",
+    "scripts/compact_study_resources_v2.py": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede",
+    "scripts/compact_study_status_v1.py": "8f5239ca4aed8508c40fb493e1bd3580ab243afccb7f2e76f0d159134669ecb8",
+    "scripts/compact_study_training_replay_v1.py": "1ecd345c0558122fb85a9385698ac45da686fccee869049fff92ef2389a1bf05",
     "scripts/gap_confirmation.py": "639ec483e3d5e5ad21d6c11d027f0cae57c7d6349258dbd1b96a6a3f4a3378fc",
     "scripts/gap_density_controls.py": "641065cac18d3dd69aa0c9afcb2ff2f747ee590119c93e395fc253002aabf22f",
     "scripts/gap_lr_controls.py": "753c3065964fbbfe0c4c2cc420859d15aa8c56a6ef9e6dff8c5948c78d44e9c1",
@@ -22328,17 +22328,17 @@
     "scripts/training_access_counter.py": "9d01636091a621c68a73dbe399ae512a81b2113b49042c1b0143acd4d938edde",
     "tests/test_compact_field_v3.py": "cd0ca68e8ea5375ef76bc93fc880ad4f8f5ea1d665aef19e7ba8d2a415cc0a36",
     "tests/test_compact_field_v4.py": "b873adc70cee583a8647e38f45caca19970aa3e79ac2080d450294e24c536ecd",
-    "tests/test_cv_improvement_confirmation_v1.py": "7f52c85b7c0c224264d1ceaa1c6423243655533cb61fdef2ae45205800025fc8",
-    "tests/test_cv_improvement_confirmation_v2.py": "e10d24b8749625ccb3f85e222729e9924394eb0130dbeda513f370ec41bce296",
-    "tests/test_cv_improvement_development_v2.py": "808bb0496bac8b7bcebdbb4e7f705049e5814d04a27f8a584e389820f1a6dcc2",
-    "tests/test_cv_improvement_durable_io_v1.py": "e75078f981c788afb335a76900ebca1d01f9daaa3843e38f7f0389c7367f7fd4",
-    "tests/test_cv_improvement_phase_screen_v1.py": "332e79cc48f4a9918e9802f449957d706e8a0fc4fc8db067468fb4fce8c361f2",
-    "tests/test_cv_improvement_recovery_diagnostic_v1.py": "85c62b569b4b270b1ef8aed40088b4ed5cab85e1dfed45eaf98dd8ae04624096",
-    "tests/test_cv_improvement_recovery_diagnostic_v2.py": "23b472b3c21c6506b187ff31ee2ca57c6224a8bae805414a435ce15b814fefc3",
-    "tests/test_cv_improvement_release_v1.py": "78bb6809567075cb430536cba874abaa44266b01f53935864620dc4d866d060f",
-    "tests/test_cv_improvement_release_v2.py": "58bf2edadb529da903d24213323757edff28886afb08fb0f338483ddfbe18442",
-    "tests/test_cv_improvement_resources_v1.py": "c9940c20c1a8d635e3abbc1d332a7e5292b1d16ff45ca26892e9a64558112e21",
-    "tests/test_cv_improvement_resources_v2.py": "0e3def13171da3d2aace8ee43947f93a29df7499d82fe45a7053808880a29550"
+    "tests/test_compact_study_confirmation_v1.py": "7f52c85b7c0c224264d1ceaa1c6423243655533cb61fdef2ae45205800025fc8",
+    "tests/test_compact_study_confirmation_v2.py": "e10d24b8749625ccb3f85e222729e9924394eb0130dbeda513f370ec41bce296",
+    "tests/test_compact_study_development_v2.py": "808bb0496bac8b7bcebdbb4e7f705049e5814d04a27f8a584e389820f1a6dcc2",
+    "tests/test_compact_study_durable_io_v1.py": "e75078f981c788afb335a76900ebca1d01f9daaa3843e38f7f0389c7367f7fd4",
+    "tests/test_compact_study_phase_screen_v1.py": "332e79cc48f4a9918e9802f449957d706e8a0fc4fc8db067468fb4fce8c361f2",
+    "tests/test_compact_study_recovery_diagnostic_v1.py": "85c62b569b4b270b1ef8aed40088b4ed5cab85e1dfed45eaf98dd8ae04624096",
+    "tests/test_compact_study_recovery_diagnostic_v2.py": "23b472b3c21c6506b187ff31ee2ca57c6224a8bae805414a435ce15b814fefc3",
+    "tests/test_compact_study_release_v1.py": "78bb6809567075cb430536cba874abaa44266b01f53935864620dc4d866d060f",
+    "tests/test_compact_study_release_v2.py": "58bf2edadb529da903d24213323757edff28886afb08fb0f338483ddfbe18442",
+    "tests/test_compact_study_resources_v1.py": "c9940c20c1a8d635e3abbc1d332a7e5292b1d16ff45ca26892e9a64558112e21",
+    "tests/test_compact_study_resources_v2.py": "0e3def13171da3d2aace8ee43947f93a29df7499d82fe45a7053808880a29550"
   },
   "evidence_reports": {
     "independent_training_replay": {
@@ -22376,7 +22376,7 @@
     "rows": [
       {
         "mode": "v3",
-        "source": "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v3.json",
+        "source": "results/compact-study-20261016/cycle01-batch01/timing/repeat0-v3.json",
         "forward_count": 1,
         "input_points": 65536,
         "linear_calls": 36,
@@ -22388,7 +22388,7 @@
       },
       {
         "mode": "v4_imported",
-        "source": "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v4_imported.json",
+        "source": "results/compact-study-20261016/cycle01-batch01/timing/repeat0-v4_imported.json",
         "forward_count": 1,
         "input_points": 65536,
         "linear_calls": 8,
@@ -22400,8 +22400,8 @@
       }
     ],
     "raw_sources": {
-      "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v3.json": "e5cfb7cc5fa18cbe2877991e69ee2821e0b81c033bb53879bdce1113ad824901",
-      "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v4_imported.json": "4b79411f5394dd84415b65a475a35a6cf89c3d108ed893b258b1d7bda5a10cd9"
+      "results/compact-study-20261016/cycle01-batch01/timing/repeat0-v3.json": "e5cfb7cc5fa18cbe2877991e69ee2821e0b81c033bb53879bdce1113ad824901",
+      "results/compact-study-20261016/cycle01-batch01/timing/repeat0-v4_imported.json": "4b79411f5394dd84415b65a475a35a6cf89c3d108ed893b258b1d7bda5a10cd9"
     },
     "exposed_diagnostic_only": true,
     "profiler_overhead_excluded_from_primary_timing": true

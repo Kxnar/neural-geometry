@@ -6,10 +6,10 @@
   "verdict": "Frozen allocator-scoped route A is covered; strict activation/backend component attribution remains incomplete.",
   "review_completed": true,
   "scientific_campaign_pass_claim": false,
-  "literal_user_cost_instruction": "Separately measure label access, payload/metadata, retained tensors, scratch, activation/backend peaks, startup/compilation, training, inference, evaluation and I/O.",
+  "audit_scope": "Label access, payload and metadata, retained tensors, scratch space, activation and backend peaks, startup and compilation, training, inference, evaluation and I/O.",
   "scientific_protocol_sha256": "814c2811d54edab6c77a253a74456bf038d37430d56bfd8858e3119c71f6624c",
   "reviewed_sources": {
-    "scripts/cv_improvement_confirmation_v2.py": {
+    "scripts/compact_study_confirmation_v2.py": {
       "sha256": "dcae281a59156403fef444c9255714b4974da4b95a8adcd3eb7b9bec10af1c86",
       "matches_frozen_protocol": true,
       "line_refs": {
@@ -20,7 +20,7 @@
         "closed_phase_costs": 887
       }
     },
-    "scripts/cv_improvement_resources_v2.py": {
+    "scripts/compact_study_resources_v2.py": {
       "sha256": "1259f15111c39bcf48bf73548a9d8bd034620af7ddd04253adb010dba986eede",
       "matches_frozen_protocol": true,
       "line_refs": {
@@ -29,7 +29,7 @@
         "allocated_gate_and_aggregation": 194
       }
     },
-    "scripts/cv_improvement_measure_independent_v1.py": {
+    "scripts/compact_study_measure_independent_v1.py": {
       "sha256": "32e074807edc3572c15e1eec3fbfde607cbcff668812849fbcf90acba50c7d6b",
       "matches_frozen_protocol": true,
       "line_refs": {
@@ -40,7 +40,7 @@
         "resource_schema_and_scope": 470
       }
     },
-    "scripts/cv_improvement_release_v2.py": {
+    "scripts/compact_study_release_v2.py": {
       "sha256": "19ad0810ddfd1fb19001322ffae5a8d95a970d861b3427023691114063f63e55",
       "matches_frozen_protocol": true,
       "line_refs": {
@@ -80,12 +80,12 @@
     }
   },
   "exposed_raw_evidence_sha256": {
-    "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v3.json": "e5cfb7cc5fa18cbe2877991e69ee2821e0b81c033bb53879bdce1113ad824901",
-    "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-v4_imported.json": "4b79411f5394dd84415b65a475a35a6cf89c3d108ed893b258b1d7bda5a10cd9",
-    "results/cv-improvement-20261016/cycle01-batch01/timing/independent-v4.json": "a2740e101e8021a192f931821b16b70d84cf908dff755516bc656452efa532ca",
-    "results/cv-improvement-20261016/cycle01-batch01/timing/repeat0-native_inplace_streamed.json": "6f7f22ffb801126402a89fd161ab07a002b1e34184311faa5737592844478cbc",
-    "results/cv-improvement-20261016/cycle02-phase-screen-batch03/artifacts/train-complete.json": "b2556e1de5ce76ec66d278685b02ee63896b5dde1b6511596998b3cf26614aff",
-    "results/cv-improvement-20261016/cycle02-phase-screen-batch03/artifacts/eval-complete.json": "b39f35683c9c8eb609c1274ae324947aa870568babf0ff7cba52b2bd6ad23671"
+    "results/compact-study-20261016/cycle01-batch01/timing/repeat0-v3.json": "e5cfb7cc5fa18cbe2877991e69ee2821e0b81c033bb53879bdce1113ad824901",
+    "results/compact-study-20261016/cycle01-batch01/timing/repeat0-v4_imported.json": "4b79411f5394dd84415b65a475a35a6cf89c3d108ed893b258b1d7bda5a10cd9",
+    "results/compact-study-20261016/cycle01-batch01/timing/independent-v4.json": "a2740e101e8021a192f931821b16b70d84cf908dff755516bc656452efa532ca",
+    "results/compact-study-20261016/cycle01-batch01/timing/repeat0-native_inplace_streamed.json": "6f7f22ffb801126402a89fd161ab07a002b1e34184311faa5737592844478cbc",
+    "results/compact-study-20261016/cycle02-phase-screen-batch03/artifacts/train-complete.json": "b2556e1de5ce76ec66d278685b02ee63896b5dde1b6511596998b3cf26614aff",
+    "results/compact-study-20261016/cycle02-phase-screen-batch03/artifacts/eval-complete.json": "b39f35683c9c8eb609c1274ae324947aa870568babf0ff7cba52b2bd6ad23671"
   },
   "cost_category_coverage": {
     "label access": {
@@ -244,16 +244,16 @@
   "final_text_assessment": {
     "allocator_and_timing_scope_accurate": true,
     "existing_disclosure_refs": [
-      "scripts/cv_improvement_measure_independent_v1.py:497",
-      "scripts/cv_improvement_release_v2.py:606",
-      "scripts/cv_improvement_release_v2.py:721"
+      "scripts/compact_study_measure_independent_v1.py:497",
+      "scripts/compact_study_release_v2.py:606",
+      "scripts/compact_study_release_v2.py:721"
     ],
     "required_postcampaign_addendum": "Explicitly label source-derived scratch, combined activation/backend allocator peaks, eager/no-requested-compilation zero, grouped encode/save/load and residual I/O. Do not claim every subcomponent was independently measured or call allocator peaks process/driver VRAM.",
     "wddm_nvml": "No GPU/driver capability query was made by this review. NVML availability, per-process usage support and device-wide peak observability under WDDM are unknown; unsupported is not zero."
   },
   "necessity_judgment": {
     "additional_measurement_necessary_for_frozen_route_a_allocated_gate": false,
-    "separate_cost_instruction_fully_met_with_component_level_attribution": false,
+    "costs_fully_measured_with_component_level_attribution": false,
     "low_cost_postcampaign_supplement_necessary_for_strict_separate_activation_backend_attribution": true,
     "reason": "The only material component-attribution gap is that activation and backend costs have a combined allocator proxy. Disclosure accurately scopes that proxy but cannot turn it into a separately measured activation/backend breakdown. Query counts already measure label access; no explicit graph compilation was requested; grouped I/O can be honestly disclosed.",
     "whole_driver_vram_measurement_necessary_for_frozen_allocated_scope": false,
@@ -290,7 +290,6 @@
     "device_or_nvml_query": false,
     "label_or_field_query": false,
     "browser": false,
-    "source_or_existing_artifact_edits": false,
-    "only_write": "This newly authorized audit JSON."
+    "source_or_existing_artifact_edits": false
   }
 }

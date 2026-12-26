@@ -1,8 +1,8 @@
 # Thin-feature reliability: bounded negative result
 
-No reliability improvement passed the prescribed gates. The completed V4 compact-decoder result is retained, and no new reliability CV wording is supported.
+No reliability improvement passed the prescribed gates. The completed V4 compact-decoder result is retained, with no evidence of improved reliability.
 
-All three permitted mechanisms failed their frozen development gates. Near-zero weighting repaired 0/4 screened failures and failed accuracy guards. Replacement coverage completed all 60 exposed trials with 21/30 narrow and 30/30 control persistent successes, below the required 23/30 narrow; it lost one baseline narrow success and breached individual accuracy/preservation gates. The final append-only screen repaired 1/4 failures, retained only 3/4 incumbents, lost a required earlier repair and breached accuracy/preservation gates. Independent evaluation and the prespecified training replays verified these negative outcomes. The bounded search stops here: no full third expansion, fresh confirmation, fourth intervention, relaxed criterion or new reliability CV claim. The completed V4 release and all historical evidence remain retained.
+All three permitted mechanisms failed their frozen development gates. Near-zero weighting repaired 0/4 screened failures and failed accuracy guards. Replacement coverage completed all 60 exposed trials with 21/30 narrow and 30/30 control persistent successes, below the required 23/30 narrow; it lost one baseline narrow success and breached individual accuracy/preservation gates. The final append-only screen repaired 1/4 failures, retained only 3/4 incumbents, lost a required earlier repair and breached accuracy/preservation gates. Independent evaluation and the prespecified training replays verified these negative outcomes. The bounded search stops here: no full third expansion, fresh confirmation, fourth intervention, relaxed criterion or new reliability claim. The completed V4 release and all historical evidence remain retained.
 
 ## Scope and decisions
 
@@ -138,7 +138,7 @@ Additional CPU audit `results/thin-reliability-20261021/independent/coverage-ful
 Additional CPU audit `results/thin-reliability-20261021/independent/coverage-screen-pool-audit.json`: 0.224 s; its scope, label denominator, pass/failure and source hashes are retained with the receipt. This is separate from GPU workload charges.
 
 
-The final intervention's decision cited the pre-intervention3 operational budget digest. Root preserved those exact bytes before GPU execution as `results/thin-reliability-20261021/intervention3-decision-budget-snapshot-v1.json`, SHA-256 `1b6165a9d5bf3d44bb56a5762e644a2175974e74906d2140b66dc949879259d9`, and retained `intervention3-decision-evidence-addendum-v1.json`. The frozen decision/manifest remain unchanged. This digest identifies a timestamped historical budget snapshot; later authorized charges update the separate operational ledger. All three proof artifacts and immutable decision inputs are bound in the closure evidence map.
+The final intervention's decision cited the pre-intervention3 operational budget digest. The archive preserves those exact bytes before GPU execution as `results/thin-reliability-20261021/intervention3-decision-budget-snapshot-v1.json`, SHA-256 `1b6165a9d5bf3d44bb56a5762e644a2175974e74906d2140b66dc949879259d9`, and retained `intervention3-decision-evidence-addendum-v1.json`. The frozen decision/manifest remain unchanged. This digest identifies a timestamped historical budget snapshot; later charges update the separate operational ledger. All three proof artifacts and immutable decision inputs are bound in the closure evidence map.
 
 
 CPU preparation and engineering failures are listed separately below. A setup/monitor parse failure is not a scientific replay attempt. Every row retains its raw receipt and SHA-256 in cpu-costs.json; recorded intervals can overlap or be nested, so they are not added together. Costs absent from receipts remain unavailable. Earlier unfrozen code hashes describe their historical preparation revision.
@@ -179,7 +179,7 @@ The completed V4 campaign's 17/30 narrow, 30/30 controls, 71,304 deployed bytes 
 
 Fresh confirmation was conditional on full development promotion. It would have used 12 previously unseen analytic shapes across the same three families, six narrow and six controls, five paired seeds each, candidate versus a matched V4 baseline. The primary requirement was at least six additional narrow persistent successes out of 30, no lost baseline success, 30/30 candidate controls, both endpoints and both grids, unchanged accuracy guards, and metadata-inclusive bytes, warm inference and full-pipeline time each at most 110% of matched V4. Exact procedures and all sources would need freezing before those cases were generated.
 
-No fresh cases were generated, no fresh confirmation trials ran, and confirmation charge is 0/21,600 s. Prepared conditional helpers, if present, are unused source artifacts. Development rejection is the supported terminal result. No reliability improvement or new CV wording is claimed, and no further goal or indefinite search starts automatically.
+No fresh cases were generated, no fresh confirmation trials ran, and confirmation charge is 0/21,600 s. Prepared conditional helpers, if present, are unused source artifacts. Development rejection is the supported terminal result. The study ended without a demonstrated improvement in reliability.
 
 ## Reproduction and retained artifacts
 
