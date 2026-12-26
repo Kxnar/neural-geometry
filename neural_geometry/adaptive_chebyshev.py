@@ -97,12 +97,23 @@ def cube(axis):
 
 @lru_cache
 def restriction(degree):
-    """R[k]: parent coefficients @ R[k] = the same polynomial on octant k."""
-    nodes = cube(np.cos(np.pi * (np.arange(degree + 1) + 0.5) / (degree + 1)))
-    inverse = np.linalg.pinv(design(nodes, degree))
-    return np.stack(
-        [(inverse @ design((nodes + 2 * o - 1) / 2, degree)).T for o in OCTANTS]
-    )
+    """R[k]: parent coefficients @ R[k] = the same polynomial on octant k.
+
+    The entries are fractions with a power of two below the line and are exact in
+    float64. Decoded coefficients therefore do not depend on a linear algebra library.
+    """
+    e = exponents(degree)
+    half = np.zeros((2, degree + 1, degree + 2))
+    for m, side in zip(half, (-1, 1)):
+        # T_k((t + side) / 2) = sum of m[k, l] T_l(t), from 2 t T_l = T_(l+1) + T_|l-1|
+        m[0, 0], m[1, 0], m[1, 1] = 1, side / 2, 1 / 2
+        for k in range(2, degree + 1):
+            m[k] = side * m[k - 1] - m[k - 2]
+            m[k, 1:] += m[k - 1, :-1] / 2
+            m[k, :-1] += m[k - 1, 1:] / 2
+            m[k, 1] += m[k - 1, 0] / 2
+    x, y, z = (half[:, e[:, a][:, None], e[:, a]] for a in range(3))
+    return np.stack([x[i] * y[j] * z[k] for i, j, k in OCTANTS])
 
 
 # Entropy coding

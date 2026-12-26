@@ -2,6 +2,7 @@
 
 import struct
 import zlib
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -55,6 +56,31 @@ def test_symbols_round_trip_exactly(degree, spread):
         for a, b in zip(old, new):
             np.testing.assert_array_equal(a, b)
     assert ac.encode(read, *settings) == blob
+
+
+@pytest.mark.parametrize("degree", [1, 5, 8, ac.MAX_DEGREE])
+def test_restriction_is_exact(degree):
+    """Against rational arithmetic, so that every machine decodes the same bits."""
+
+    def chebyshev(x):
+        t = [Fraction(1), x]
+        while len(t) <= degree:
+            t.append(2 * x * t[-1] - t[-2])
+        return t
+
+    e = ac.exponents(degree)
+    rows = np.random.default_rng(0).choice(len(e), min(len(e), 12), replace=False)
+    point = [Fraction(3, 7), Fraction(-5, 9), Fraction(2, 11)]
+    child = [chebyshev(v) for v in point]
+    for octant, matrix in zip(ac.OCTANTS, ac.restriction(degree)):
+        parent = [chebyshev((v + 2 * int(o) - 1) / 2) for v, o in zip(point, octant)]
+        for row in rows:
+            i, j, k = e[row]
+            found = sum(
+                Fraction(float(c)) * child[0][p] * child[1][q] * child[2][r]
+                for c, (p, q, r) in zip(matrix[row], e)
+            )
+            assert found == parent[0][i] * parent[1][j] * parent[2][k]
 
 
 def test_symbol_counts_fill_the_coder_exactly():

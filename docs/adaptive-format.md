@@ -18,7 +18,7 @@ A child does not store its polynomial. It takes the parent's polynomial, rewritt
 c = (parent's polynomial on this child) + q · step · 2^(growth · d) · 2^-fine
 ```
 
-`step` and `growth` hold for the whole file, `fine` (0 to 7) for one node. The root's parent is zero. Coefficients are built in float64 and rounded to float32 once at the end.
+`step` and `growth` hold for the whole file, `fine` (0 to 7) for one node. The root's parent is zero. Coefficients are built in float64 and rounded to float32 once at the end. Rewriting a polynomial for a child uses `T_k((t ± 1) / 2)` written in `T_0(t) ... T_k(t)`. These numbers are fractions with a power of two below the line, exact in float64 up to degree 12. Compute them exactly, for example with `2 t T_l = T_(l+1) + T_|l-1|`; a numerical solver changes the last bits of the result.
 
 ## Layout
 
