@@ -21,10 +21,18 @@ from functools import lru_cache
 import numpy as np
 import torch
 
-try:
-    from . import _adaptive as _native
-except ImportError:
-    _native = None
+
+def _load_native():
+    try:
+        from . import _adaptive
+    except ImportError:
+        return None
+    # Editable installs can retain an older binary with only the query kernel.
+    required = ("decode", "symbols", "check", "evaluate")
+    return _adaptive if all(callable(getattr(_adaptive, name, None)) for name in required) else None
+
+
+_native = _load_native()
 
 MAGIC = 0xAC
 PRECISION = 14

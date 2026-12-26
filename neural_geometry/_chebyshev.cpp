@@ -309,7 +309,8 @@ NG_AVX2 NG_INLINE void rows4_avx2_core(const float* const* c, int n, const float
         _mm256_store_ps(acc0 + 48, c0); _mm256_store_ps(acc0 + 56, c1); _mm256_store_ps(acc0 + 64, c2);
         _mm256_store_ps(acc0 + 72, d0); _mm256_store_ps(acc0 + 80, d1); _mm256_store_ps(acc0 + 88, d2);
     } else {
-        auto fold_into = [&](const float* wt, float* dst) {
+        // Clang compiles the lambda call operator with its own target features.
+        auto fold_into = [&](const float* wt, float* dst) NG_AVX2 {
             __m256 f0 = _mm256_fmadd_ps(d0, _mm256_load_ps(wt + 72), _mm256_load_ps(dst));
             __m256 f1 = _mm256_fmadd_ps(d1, _mm256_load_ps(wt + 80), _mm256_load_ps(dst + 8));
             __m256 f2 = _mm256_fmadd_ps(d2, _mm256_load_ps(wt + 88), _mm256_load_ps(dst + 16));

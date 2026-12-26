@@ -1,13 +1,30 @@
 """The compiled adaptive kernel must agree with NumPy and refuse bad arguments."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 import torch
 
+import neural_geometry
 from neural_geometry import adaptive_chebyshev as ac
 from neural_geometry import benchmark
 
 native = pytest.mark.skipif(ac._native is None, reason="compiled extension not built")
+
+
+def test_stale_extension_falls_back_to_python(monkeypatch):
+    def unexpected(*args):
+        pytest.fail("stale binary was called")
+
+    old = SimpleNamespace(symbols=unexpected, check=unexpected, evaluate=unexpected)
+    monkeypatch.setattr(neural_geometry, "_adaptive", old, raising=False)
+    monkeypatch.setattr(ac, "_native", ac._load_native())
+    assert ac._native is None
+    levels = [(np.array([[4, 0, 0, 0]]), np.array([False]), np.array([0]))]
+    field = ac.AdaptiveField(ac.encode(levels, 1, 0.125, 1.5))
+    assert field.rows is None
+    assert field(torch.zeros(1, 3)).item() == 0.5
 
 
 @pytest.fixture(scope="module", params=[1, 5, 8])
