@@ -48,7 +48,7 @@ CONFIG = {
     "max_cells": 3_000_000,
 }
 RMS_SEED, RMS_SHAPES = 9002, 20
-SIREN = {"variant": "int16-depth2", "budget": BUDGET, "steps": 20000, "near": 0.5}
+SIREN = {"variant": "int16-depth2", "budget": BUDGET, "steps": 20000, "near": 0.5, "lr": 1e-3, "frequency": 30.0}
 
 
 def frozen_methods():
