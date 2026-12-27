@@ -10,9 +10,10 @@ The adaptive field on the right keeps this gap open under the same storage limit
 
 ## Try it
 
-From the repository root, use Python 3.10 or newer in a virtual environment. The C++ kernels are optional. Without a compiler, queries fall back to NumPy.
+Use Python 3.10 or newer in a virtual environment. From the repository root, install CPU-only PyTorch first. On Linux x86-64 with Python 3.14, the PyTorch 2.16 CPU download alone is about 223 MB. The C++ kernels are optional. Without a compiler, queries fall back to NumPy.
 
 ```bash
+python -m pip install "torch>=2.5" --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e ".[dev]"
 python -m pytest -q tests/test_gap_witness.py
 python -m scripts.plot_thin_gap runs/gap.png
@@ -22,8 +23,8 @@ python -m scripts.plot_thin_gap runs/gap.png
 
 ## Results
 
-- [Accuracy and fitting cost](docs/field-results.md#the-adaptive-format) · The adaptive format uses millions of labels. With the global interpolant’s 15,625 labels, its RMS error was about twice as high.
+- [Accuracy and fitting cost](docs/field-results.md#the-adaptive-format) · The adaptive format uses millions of labels. With a cap of 15,625 labels, the adaptive fit had 1.9–2.9× the global interpolant’s RMS error across the three groups.
 - [Grid compressors and real scans](docs/real-data.md) · SZ3 had lower whole-volume RMS error in 8 of 12 development families. Adaptive Chebyshev had the lowest near-surface RMS in all nine scan comparisons.
-- [Query speed](docs/field-results.md#query-speed) · On 1,024 warm torus queries, the AVX2 kernel was about 3× faster than optimised NumPy, or 17× with an optional block table (Ryzen 7 5700U, one thread).
+- [Query speed](docs/field-results.md#query-speed) · For the global polynomial, AVX2 was about 3× faster than optimised NumPy on 1,024 warm torus queries (Ryzen 7 5700U, one thread). The 17× result used a 7.6 MiB block table and excluded its 16–17 ms build time.
 
 [How the proof works](docs/field-results.md) · [File format](docs/adaptive-format.md) · [Experiments](docs/experiments.md) · [Research history](docs/history.md)

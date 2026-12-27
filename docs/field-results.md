@@ -34,7 +34,7 @@ What each part contributes, on development shapes at 64 KiB. Each entry is the R
 | Same, at most 125,000 labels | 124,146 | 3.7 | 7.1 | 3.0 |
 | Same, at most 15,625 labels | 14,647 | 0.45 | 0.35 | 0.52 |
 
-The adaptive format spends more labels and fitting time to reduce error per stored byte. With the interpolant's own 15,625 labels the adaptive format is about two times *worse*.
+The adaptive format spends more labels and fitting time to reduce error per stored byte. With a cap of 15,625 labels, the adaptive fit had about 2.2×, 2.9× and 1.9× the interpolant’s RMS error in the three groups, respectively.
 
 The [protocol for unseen shapes](../results/survival/PROTOCOL.md) is a draft. The settings have not been frozen and the confirmation has not run.
 
