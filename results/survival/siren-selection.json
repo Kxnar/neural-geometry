@@ -1099,5 +1099,42 @@
     },
     "rule": "sampled survival, fewer failures, lower arithmetic mean RMS, preferred setting, roster order",
     "sha256": "a0a0c0ba162b95232cf108ea412b050a55708c773624829c4e3674f179499ac9"
+  },
+  "rehearsal": {
+    "manifest_digests": {
+      "thin": "0b8b4891087eda7d97257ed754ad900633376f6f0358c464496b028ee5928c10",
+      "rms": "f04013f4bdf19c3f4751651312e1040449dcbf3e15b20d4c2a2009c94f081a32"
+    },
+    "row_digests": {
+      "thin/attempts.jsonl": "f759554c9ed0e060d00a92838e4246c6a759f299486ebfcd495fd85e9a81d96c",
+      "thin/siren-sampled.jsonl": "d9bb7211e396bf37ce1f62e20aa17e35107133968d55bef59d20d2d971f9db2e",
+      "rms/attempts.jsonl": "b0736a6ae15f99f53812ccbec25f1f9b5a2b155ed703cdc0712e82faad24f3f2",
+      "rms/siren-sampled.jsonl": "6f6164d81dc3a3dcbb9a286ff638b139f89553f0da68f47f73362710483f93e4"
+    },
+    "independent_checks": {
+      "attempted": 35,
+      "corroborated": 19,
+      "inconclusive": 16
+    },
+    "rechecks": {
+      "chebyshev": {
+        "exact_path": 5,
+        "inconclusive": 7
+      },
+      "adaptive": {
+        "inconclusive": 8,
+        "interval_cut": 2,
+        "not_decisive": 1,
+        "interval_path": 1
+      },
+      "trilinear": {
+        "interval_path": 6,
+        "inconclusive": 1,
+        "interval_cut": 3,
+        "interval_anchor": 2
+      }
+    },
+    "report_digest": "63a29142d3cb9e3cbb2e6059ababf7b63896a75aa4627e206a3f67a388029084",
+    "selection_with_rehearsal_digest": "3965b55238e4efa1c456d959f8c465e53b7059aa29b1597733904defdf4f70ed"
   }
 }

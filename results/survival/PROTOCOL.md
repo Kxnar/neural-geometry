@@ -84,6 +84,20 @@ These are sampled outcomes on the same 48 cases per setting. Each ID is the zero
 
 The selected network kept 2 of 12 features at width 0.01, 6 of 12 at 0.02 and all 12 at each of 0.04 and 0.08. This is a tuning result on four widths and three geometries per family. It does not estimate performance on unseen shapes.
 
+#### Development rehearsal
+
+All 60 CPU fits and 20 network fits succeeded. The 12 thin cases used seed 1014 and the eight earlier families used seed 1015. On the thin cases, the network kept 9 of 12 sampled features. Its three losses were the plate gap, spherical wall and straight rod at width 0.01.
+
+Of 36 CPU decisions, one was undecided. The adaptive fit on `gap_plates` at width 0.01 reached 3,000,000 cells. It received no independent check and counts as lost under the conservative rule. Of the 35 checks attempted, 19 corroborated the decision and 16 were inconclusive. None contradicted it. The table lists every inconclusive check by width. Those primary decisions remain conditional.
+
+| Method | Corroborated | gap_balls | gap_plates | wall_sphere | rod_straight |
+|:---|:---|:---|:---|:---|:---|
+| Chebyshev | 5 exact paths | 0.05, 0.16 | 0.05, 0.16 | 0.16 | 0.01, 0.05 |
+| Adaptive | 1 path, 2 cuts | 0.01, 0.05 | 0.05 | 0.01, 0.05, 0.16 | 0.01, 0.05 |
+| Trilinear | 6 paths, 3 cuts, 2 missing anchors | 0.05 | — | — | — |
+
+After selection, the CPU rehearsal waited for its 2 GiB reserve before writing any rows. We preserved the empty attempt, released the training process and started a fresh rehearsal after at least five minutes with 2 GiB available. We used a 1 GiB scheduling reserve between CPU fits under a separate memory watchdog. This changed only when a fit could start. The selector validated the completed CPU panels, ran the two network groups and reconstructed the selection and rehearsal from the saved rows.
+
 ### Reproducibility
 
 [Development instructions](../../docs/experiments.md#preparing-the-comparison) include the required roster and the rehearsal. Use 65,536 CPU uniform evaluation points per shape in generator order, seeded by each case's evaluation seed modulo 2⁶³. Use double-precision references, the same float32 coordinates across methods and the near subset `|f| < 0.05`. The neural reference uses Adam with cosine decay, batches of 4,096 from a million-point pool and seed 0. Train consecutive groups of 12 in manifest order, including the final smaller group. The same initial seed is used per group. Group membership affects sampling and initialisation. Retry a resource failure as a whole group and never regroup unfinished rows.
