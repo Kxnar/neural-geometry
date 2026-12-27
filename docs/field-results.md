@@ -2,7 +2,13 @@
 
 This project compares grids, meshes, polynomials and neural networks on the same points under a fixed byte limit. A signed distance field is negative inside a solid and positive outside. Its zero set is the surface. A continuous path of strictly negative values between two plates shows that the field has joined them.
 
-Both reconstructions in the [plate example](../README.md) fit in 64 KiB. The global polynomial closed the gap despite a root-mean-square (RMS) error of just 0.0033 on 65,536 uniform samples. An [exact arithmetic test](../tests/test_gap_witness.py) verifies a path through the solid between the two plates. It treats the stored polynomial coefficients and the path vertices as exact binary fractions, then bounds the polynomial on each segment with Bernstein coefficients. This proves closure for this development example (seed 1002, index 2, width 0.05).
+All three fits in the [plate example](../README.md) fit in 64 KiB each. The global polynomial closed the gap despite a root-mean-square (RMS) error of just 0.0033 on 65,536 uniform samples. An [exact arithmetic test](../tests/test_gap_witness.py) verifies a path through the solid between the two plates. It treats the stored polynomial coefficients and the path vertices as exact binary fractions, then bounds the polynomial on each segment with Bernstein coefficients. This proves closure for this development example (seed 1002, index 2, width 0.05).
+
+The [network](../demo/README.md) had an RMS error of 0.0015 on the same points.
+Neighbouring grid samples formed a bridge, but that check only describes the sampled
+grid and can miss a thin connection. The adaptive fit kept the first gap open in
+the numerical test. For the narrower gap the result was `undecided`. The [demo
+data](../demo/fields.js) include the error and connectivity result for each fit.
 
 ## Why RMS is not enough
 

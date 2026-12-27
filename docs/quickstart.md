@@ -1,6 +1,8 @@
 # Running the plate example
 
-Start in the repository root after the [installation step](../README.md#try-it). Run the Python blocks in the same session. The example uses development shapes only.
+Start in the repository root after the [installation step](../README.md#run-it-locally). Run the Python blocks in the same session. The example uses development shapes only.
+
+On Linux x86-64 with Python 3.14, the PyTorch 2.16 CPU download alone is about 223 MB.
 
 ## Compare the two fields
 
