@@ -37,11 +37,52 @@ Widths are drawn log-uniformly from 0.01 to 0.16. Position, rotation and proport
 
 The ceiling is 65,536 bytes including metadata. Compare the global 25³ Chebyshev interpolant against the adaptive encoder merged in PR #1, including its original sign audits and degree-5/degree-8 probe. Exclude the later experimental gap repair and face-cut search. Both methods see point labels only. Trilinear interpolation and a trained SIREN are descriptive references.
 
-### Network selection, pending on the GPU
+### Selected network
 
-The earlier campaign trained networks for only 100 steps. Before freezing, repeat the original 48-case development search using the corrected lattice for every candidate. The provisional preference is the depth-two int16 SIREN with 60,000 steps, initial learning rate 0.00025, near share 0.5 and first-layer frequency 30. It was the strongest reported candidate under the old sampling rule. Include the earlier 20,000-step, 0.001 reference and every other original setting. Retain their order, all failures and the full results. Reconcile the original roster against its source before running. Do not substitute new cases or trim candidates.
+Use the int16 depth-two SIREN with 60,000 steps, initial learning rate 0.00025, near share 0.5 and first-layer frequency 30. It used 65,483 bytes and kept 32 of 48 development features by the sampled test. Candidate 17 also kept 32. Both had zero failures. Candidate 20 won because its arithmetic mean uniform RMS was 20.2% lower. The earlier 20,000-step reference kept 26.
 
-Choose the most sampled survivals. Break ties by fewer failed fits, then lower arithmetic mean uniform RMS among successful fits, then the provisional preference, then roster order. Record the scores, winner and reason in the change log before freezing, even if the preference changes. Network results are sampled estimates only. The unfinished SIREN bounds and certification work are excluded. The lattice has `ceil(2√3 / w)` cells per axis, tests face connectivity and checks the anchors separately. It can miss subcell contacts or cuts.
+The earlier campaign trained networks for only 100 steps. We repeated the development search with the corrected lattice before freezing, under the following rule.
+
+Choose the most sampled survivals. Break ties by fewer failed fits, then lower arithmetic mean uniform RMS among successful fits, then the provisional preference, then roster order. The provisional preference was candidate 20. Network results are sampled estimates only. The unfinished SIREN bounds and certification work are excluded. The lattice has `ceil(2√3 / w)` cells per axis, tests face connectivity and checks the anchors separately. It can miss subcell contacts or cuts.
+
+#### Development roster recovered on 27 December 2026
+
+The original `dev-siren/manifest.json` has internal digest `2b689b7d67f09707c0241d19f5afff87ea0d88b9bd35938a511ca745eb88615e`. In order, use gap_balls, gap_plates, wall_sphere and rod_straight. Within each family use indices 0, 1 and 2 with seed 1000 plus the index. Within each index use widths 0.01, 0.02, 0.04 and 0.08 in that order. All 48 ordered geometry ID and width pairs matched the original manifest.
+
+The external drivers `gpu_select.py`, `gpu_tune.py` and `gpu_tune2.py` declared 6, 11 and 7 settings in that order. We retained the first occurrence of each setting. The int16 depth-two baseline with no near-surface sampling and the int16 depth-three setting at 0.0005 each appeared twice. Of the 22 distinct settings, 14 had all 48 historical rows, one had nine rows, one was launched without saved rows and six were never launched. We ran all 22 from scratch.
+
+We set the failure rule before the repeat. A per-fit numerical error reported by the selector is a failed fit and a lost feature. Keep the row and exclude it from the mean RMS. A resource interruption, a watchdog stop or a program crash leaves the whole unfinished group pending. Preserve the diagnostic and retry the group unchanged. An unresolved technical failure blocks selection. Do not rank incomplete panels.
+
+#### Development scores
+
+These are sampled outcomes on the same 48 cases per setting. Each ID is the zero-based position in the recovered roster. All 1,056 fits completed. Mean RMS is the arithmetic mean across cases, rounded here to nine decimal places. The [selection evidence](siren-selection.json) includes unrounded scores, per-panel digests, the input roster and SHA-256 hashes of the original manifest, drivers, logs and historical row files.
+
+| ID | Variant | Steps | Initial LR | Near | Frequency | Kept / 48 | Failed | Mean RMS |
+|---:|:---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | int16-depth2 | 20,000 | 0.001 | 0.5 | 30 | 26 | 0 | 0.001792282 |
+| 1 | int16-depth3 | 20,000 | 0.001 | 0.5 | 30 | 20 | 0 | 0.004321226 |
+| 2 | float32-depth2 | 20,000 | 0.001 | 0.5 | 30 | 27 | 0 | 0.001338928 |
+| 3 | int16-depth2 | 20,000 | 0.001 | 0 | 30 | 22 | 0 | 0.000604281 |
+| 4 | int16-depth3 | 20,000 | 0.001 | 0 | 30 | 20 | 0 | 0.012428036 |
+| 5 | float32-depth2 | 20,000 | 0.001 | 0 | 30 | 21 | 0 | 0.000677302 |
+| 6 | int16-depth2 | 20,000 | 0.003 | 0.5 | 30 | 2 | 0 | 0.242470148 |
+| 7 | int16-depth2 | 20,000 | 0.0005 | 0.5 | 30 | 31 | 0 | 0.000889045 |
+| 8 | int16-depth2 | 20,000 | 0.001 | 0.5 | 15 | 28 | 0 | 0.001866046 |
+| 9 | int16-depth2 | 20,000 | 0.001 | 0.5 | 60 | 26 | 0 | 0.001594896 |
+| 10 | int16-depth2 | 20,000 | 0.001 | 0.25 | 30 | 25 | 0 | 0.001464393 |
+| 11 | int16-depth2 | 20,000 | 0.001 | 0.8 | 30 | 28 | 0 | 0.002636409 |
+| 12 | int16-depth2 | 60,000 | 0.001 | 0.5 | 30 | 24 | 0 | 0.003227808 |
+| 13 | int16-depth2 | 20,000 | 0.003 | 0.5 | 60 | 8 | 0 | 0.180019716 |
+| 14 | int16-depth2 | 20,000 | 0.003 | 0.5 | 15 | 0 | 0 | 0.248255278 |
+| 15 | int16-depth3 | 20,000 | 0.0005 | 0.5 | 30 | 29 | 0 | 0.000991694 |
+| 16 | int16-depth2 | 20,000 | 0.00025 | 0.5 | 30 | 30 | 0 | 0.000827429 |
+| 17 | int16-depth2 | 60,000 | 0.0005 | 0.5 | 30 | 32 | 0 | 0.000692618 |
+| 18 | int16-depth2 | 20,000 | 0.0005 | 0.25 | 30 | 30 | 0 | 0.000695232 |
+| 19 | int16-depth2 | 20,000 | 0.0005 | 0.8 | 30 | 30 | 0 | 0.001371982 |
+| 20 | int16-depth2 | 60,000 | 0.00025 | 0.5 | 30 | 32 | 0 | 0.000552834 |
+| 21 | int16-depth2 | 20,000 | 0.0005 | 0 | 30 | 22 | 0 | 0.000576117 |
+
+The selected network kept 2 of 12 features at width 0.01, 6 of 12 at 0.02 and all 12 at each of 0.04 and 0.08. This is a tuning result on four widths and three geometries per family. It does not estimate performance on unseen shapes.
 
 ### Reproducibility
 
@@ -85,3 +126,4 @@ Not frozen yet.
 - 26 December 2026, before the freeze and before any fit on confirmation shapes: the verdict is now settled by the sign alone instead of a bracket around the merge level. On development shapes the bracket ran into its cell limit and left thin gaps undecided. A part counts as missing only if the bounds prove it. The width at which half of the features survive is no longer reported, because survival by width third says the same with fewer assumptions. Labels, the memory rule and the cell limit were added.
 - 26 December 2026, before the freeze and before any fit on confirmation shapes: the lattice estimate had 160 cells per axis for the network and 96 for undecided rows, whatever the width. That is too coarse for the thinnest features: with 160 cells it called 2 of 3 *exact* gaps of width 0.01 between plates lost, which is unfair to the network. The lattice now follows the width.
 - 26 December 2026, before the freeze. Retained the merged encoder, made the numerical assumptions and independent checks explicit, and excluded unfinished experimental work. The fixed-width network selection is superseded by a development repeat with width-dependent sampling. The 60,000-step preference remains provisional. Added complete-panel, group, runtime and rehearsal requirements to prevent partial or mismatched comparisons.
+- 27 December 2026, before the freeze. Selected candidate 20 from the [22 development scores](#development-scores). Its 32 sampled survivals and zero failures tied candidate 17. Mean uniform RMS broke the tie, 0.000552834 against 0.000692618. The earlier 20,000-step, 0.001 reference kept six fewer features. An initial memory stop occurred before the first group completed. The repeat used unchanged groups of 12 and the corrected lattice throughout. No historical rows were reused.

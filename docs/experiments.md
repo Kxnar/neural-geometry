@@ -27,10 +27,10 @@ python -m neural_geometry.confirmation rehearse runs/rehearsal --processes 1 --r
 
 This uses the four development families at widths 0.01, 0.05 and 0.16 (seed 1014, one distinct index per width) and one instance of each earlier benchmark family (seed 1015). The 60 fits use the study budget, evaluation count, three-million-cell cap and independent checks. The report splits the four development families into two groups to exercise the paired analysis. There is no confirmation claim. The memory option waits before starting a fit and does not cap its peak usage.
 
-On the verified GPU host only, recover the complete original selection roster before running the next command. The old sweep inputs are external to this repository. Place a JSON object with these two arrays in `runs/development-roster.json`.
+On the verified GPU host only, extract the `roster` object from the [development selection evidence](../results/survival/siren-selection.json) into `runs/development-roster.json`. The [protocol](../results/survival/PROTOCOL.md#development-roster-recovered-on-27-december-2026) records how the original external inputs were reconciled. Keep both arrays in their recorded order.
 
 - `cases` contains all 48 development descriptors in the recorded order. Each has `family`, `seed` (1000–1019), `index` and `width`. Use `null` for a width originally drawn from the seed. Compare the resulting IDs and widths against the original manifest.
-- `candidates` contains every original setting in order. Each has `variant` (`int16-depth2`, `int16-depth3`, `float32-depth2` or `float32-depth3`), `steps`, `lr`, `near` and `frequency`. Include the provisional and previous settings in the protocol. The program can validate structure and required entries but cannot infer a missing historical candidate. Stop if the original panel cannot be recovered.
+- `candidates` contains all 22 distinct settings. Each has `variant` (`int16-depth2`, `int16-depth3` or `float32-depth2` in this roster), `steps`, `lr`, `near` and `frequency`. The program can validate structure and required entries but cannot infer a missing historical candidate.
 
 ```bash
 python -m neural_geometry.select_siren runs/development-roster.json runs/development-selection

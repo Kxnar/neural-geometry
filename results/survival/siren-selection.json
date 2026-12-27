@@ -1,0 +1,1103 @@
+{
+  "source_commit": "6c98d0f00567bcc0bedc21ead4a3d6921dbf0817",
+  "recovery": {
+    "manifest": "2b689b7d67f09707c0241d19f5afff87ea0d88b9bd35938a511ca745eb88615e",
+    "roster_sha256": "7964fee7d47e24b24bf8dcb0d15d460810d34f7029108468ac8c5da59f090b6c",
+    "sha256": {
+      "gpu_select.py": "072915a2368593f565dd0195228457b25318fa87cc658b34739e5eb1aeb63c95",
+      "gpu_select.out.txt": "fe5e121ee9089c1b333d690967b8f05235232d825cffea1519be2d5e9a3ec08d",
+      "gpu_select.err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gpu_tune.py": "994fc69c4cdcc2ea56ee53e2456b715db329386e67ee2482edfa46caadac72a9",
+      "gpu_tune.out.txt": "eaaf9b830c18ba8b4ecc5cbbadcc309b9e4e3f5a8b95c7f0057548065fb2aece",
+      "gpu_tune.err.txt": "4dd845476ba58ca9afbd2f8021dfda407a251f5af81b3263d1b7aa303d097cc3",
+      "gpu_tune2.py": "b76eef88f5c416a5b25c5416e4738d1cf488b6ea40c139253d926b0e904f3e0e",
+      "gpu_tune2.out.txt": "0887b176cb604a7a5c45d2133b16e5263fdcc6823e51b86a9eda90eebcf64212",
+      "gpu_tune2.err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "dev-siren/manifest.json": "5aa2a74de3be22cc43fb005a670728cfc93f46c890a68d030c13254fe0eb3a82",
+      "dev-siren/siren-float32-depth2-near0.5-20000.jsonl": "0b61c3ccfb413dc5af4d244f54e109188078b2ca7e0e312fcf3f62ce5a9d042f",
+      "dev-siren/siren-int16-depth2-near0-lr0.0005-w30-20000.jsonl": "c462715bdbf452d61d40dc26fc369c52f9a6582b093a1f97ceeea76641daf239",
+      "dev-siren/siren-int16-depth2-near0-lr0.001-w30-20000.jsonl": "8108c16a3b6606e3f808db58d939245444508fa20e15e92d11d1ebfcbe2d175e",
+      "dev-siren/siren-int16-depth2-near0.25-lr0.0005-w30-20000.jsonl": "08f4a5b6fca77198db85427c37ba70f8f6a7ef49a05791316cccd981c953ce72",
+      "dev-siren/siren-int16-depth2-near0.5-20000.jsonl": "7208d09ac29b3192c3c1ff167ef964b80ba490cd45391366cafa8361b4557539",
+      "dev-siren/siren-int16-depth2-near0.5-lr0.00025-w30-20000.jsonl": "03c92880052019e121f5e897270472efa2bc8b2ee908cb79c311756f14e1a214",
+      "dev-siren/siren-int16-depth2-near0.5-lr0.00025-w30-60000.jsonl": "7db8db5575c83949fbb08d367eb38af02332eb1b533ef6e8773bbae344f37795",
+      "dev-siren/siren-int16-depth2-near0.5-lr0.0005-w30-20000.jsonl": "9b2cf26dd1165efd3d24a43d30828488b156f946d8ca42f065b4835b216f2546",
+      "dev-siren/siren-int16-depth2-near0.5-lr0.0005-w30-60000.jsonl": "0a97751fdf6fc1ef48bbd64a14ab7165d81074f9ceef0d1f98c990f79a101210",
+      "dev-siren/siren-int16-depth2-near0.5-lr0.001-w15-20000.jsonl": "027cb0f123cd000ff2e401279dbc54016ef2fbfcb3f6a9cec3373f11f43b02b2",
+      "dev-siren/siren-int16-depth2-near0.5-lr0.001-w60-20000.jsonl": "68d64917341fe87eb9c0e242020b64097069a859439a70fc8e0d29605157b3b5",
+      "dev-siren/siren-int16-depth2-near0.5-lr0.003-w30-20000.jsonl": "4d8b228cfa4b400c84d30cae156b4560c09207b69ad62f2aa46d1303cb23a368",
+      "dev-siren/siren-int16-depth2-near0.8-lr0.0005-w30-20000.jsonl": "374812b043f0bdee2cd4c3a0d09b0acbd90fb4b01ab787896da52bdaafe1f8d3",
+      "dev-siren/siren-int16-depth3-near0.5-20000.jsonl": "856885660c493993a1d79a3b5bb2b90d9661c073436eddd063f27f11e6af3539",
+      "dev-siren/siren-int16-depth3-near0.5-lr0.0005-w30-20000.jsonl": "dc5abf7f87cfb172d8d043fd486b4224a5a9b11c0ba5799146d53121d7d84bc7"
+    },
+    "candidates": [
+      {
+        "declared": [
+          "gpu_select"
+        ],
+        "launched": [
+          "gpu_select"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.5-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_select"
+        ],
+        "launched": [
+          "gpu_select"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth3-near0.5-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_select"
+        ],
+        "launched": [
+          "gpu_select"
+        ],
+        "saved": 48,
+        "source": "siren-float32-depth2-near0.5-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_select",
+          "gpu_tune"
+        ],
+        "launched": [
+          "gpu_select",
+          "gpu_tune"
+        ],
+        "saved": 9,
+        "source": "siren-int16-depth2-near0-lr0.001-w30-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_select"
+        ],
+        "launched": [],
+        "saved": 0
+      },
+      {
+        "declared": [
+          "gpu_select"
+        ],
+        "launched": [],
+        "saved": 0
+      },
+      {
+        "declared": [
+          "gpu_tune"
+        ],
+        "launched": [
+          "gpu_tune"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.5-lr0.003-w30-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune"
+        ],
+        "launched": [
+          "gpu_tune"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.5-lr0.0005-w30-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune"
+        ],
+        "launched": [
+          "gpu_tune"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.5-lr0.001-w15-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune"
+        ],
+        "launched": [
+          "gpu_tune"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.5-lr0.001-w60-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune"
+        ],
+        "launched": [
+          "gpu_tune"
+        ],
+        "saved": 0
+      },
+      {
+        "declared": [
+          "gpu_tune"
+        ],
+        "launched": [],
+        "saved": 0
+      },
+      {
+        "declared": [
+          "gpu_tune"
+        ],
+        "launched": [],
+        "saved": 0
+      },
+      {
+        "declared": [
+          "gpu_tune"
+        ],
+        "launched": [],
+        "saved": 0
+      },
+      {
+        "declared": [
+          "gpu_tune"
+        ],
+        "launched": [],
+        "saved": 0
+      },
+      {
+        "declared": [
+          "gpu_tune",
+          "gpu_tune2"
+        ],
+        "launched": [
+          "gpu_tune2"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth3-near0.5-lr0.0005-w30-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune2"
+        ],
+        "launched": [
+          "gpu_tune2"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.5-lr0.00025-w30-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune2"
+        ],
+        "launched": [
+          "gpu_tune2"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.5-lr0.0005-w30-60000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune2"
+        ],
+        "launched": [
+          "gpu_tune2"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.25-lr0.0005-w30-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune2"
+        ],
+        "launched": [
+          "gpu_tune2"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.8-lr0.0005-w30-20000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune2"
+        ],
+        "launched": [
+          "gpu_tune2"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0.5-lr0.00025-w30-60000.jsonl"
+      },
+      {
+        "declared": [
+          "gpu_tune2"
+        ],
+        "launched": [
+          "gpu_tune2"
+        ],
+        "saved": 48,
+        "source": "siren-int16-depth2-near0-lr0.0005-w30-20000.jsonl"
+      }
+    ]
+  },
+  "roster": {
+    "cases": [
+      {
+        "family": "gap_balls",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.01
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.02
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.04
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.08
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.01
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.02
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.04
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.08
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.01
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.02
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.04
+      },
+      {
+        "family": "gap_balls",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.08
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.01
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.02
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.04
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.08
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.01
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.02
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.04
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.08
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.01
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.02
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.04
+      },
+      {
+        "family": "gap_plates",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.08
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.01
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.02
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.04
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.08
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.01
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.02
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.04
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.08
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.01
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.02
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.04
+      },
+      {
+        "family": "wall_sphere",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.08
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.01
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.02
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.04
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1000,
+        "index": 0,
+        "width": 0.08
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.01
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.02
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.04
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1001,
+        "index": 1,
+        "width": 0.08
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.01
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.02
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.04
+      },
+      {
+        "family": "rod_straight",
+        "seed": 1002,
+        "index": 2,
+        "width": 0.08
+      }
+    ],
+    "candidates": [
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth3",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "float32-depth2",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.0,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth3",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.0,
+        "frequency": 30.0
+      },
+      {
+        "variant": "float32-depth2",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.0,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.003,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.0005,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.5,
+        "frequency": 15.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.5,
+        "frequency": 60.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.25,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.001,
+        "near": 0.8,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 60000,
+        "lr": 0.001,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.003,
+        "near": 0.5,
+        "frequency": 60.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.003,
+        "near": 0.5,
+        "frequency": 15.0
+      },
+      {
+        "variant": "int16-depth3",
+        "steps": 20000,
+        "lr": 0.0005,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.00025,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 60000,
+        "lr": 0.0005,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.0005,
+        "near": 0.25,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.0005,
+        "near": 0.8,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 60000,
+        "lr": 0.00025,
+        "near": 0.5,
+        "frequency": 30.0
+      },
+      {
+        "variant": "int16-depth2",
+        "steps": 20000,
+        "lr": 0.0005,
+        "near": 0.0,
+        "frequency": 30.0
+      }
+    ]
+  },
+  "selection": {
+    "manifest": "9d689f4391cb10b708c20867a775b2fd2cb950f9ab9f671467496f758d2dfd99",
+    "scores": [
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.001,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 26,
+        "failures": 0,
+        "mean_rms": 0.0017922823557621525,
+        "panel_sha256": "dccd619b59b4042bccd6634d84ef94b10ca2975b1da597258870446ef1664fe5"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth3",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.001,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 20,
+        "failures": 0,
+        "mean_rms": 0.004321225971404484,
+        "panel_sha256": "8a1aea627777462e534cc83a234f94b159c6b4d32b474fe549c9e610a4fbc294"
+      },
+      {
+        "settings": {
+          "variant": "float32-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.001,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 27,
+        "failures": 0,
+        "mean_rms": 0.0013389275940778368,
+        "panel_sha256": "450e400fe3f6bbd71861d7fe54ff89fc26c09f883b4070ecb6e5dead519c3476"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.0,
+          "lr": 0.001,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 22,
+        "failures": 0,
+        "mean_rms": 0.0006042809964139158,
+        "panel_sha256": "121a24554531dacc3d172984c98466f76c53c1303c70a1f22645f04b32f3beb4"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth3",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.0,
+          "lr": 0.001,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 20,
+        "failures": 0,
+        "mean_rms": 0.012428036416086162,
+        "panel_sha256": "29c32384da85d1eea4a1ba3b96c55f7947faa024e7f76f574d07a5d3a05eed3d"
+      },
+      {
+        "settings": {
+          "variant": "float32-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.0,
+          "lr": 0.001,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 21,
+        "failures": 0,
+        "mean_rms": 0.000677301602497292,
+        "panel_sha256": "6311845dc931a661c8b1c5c043c869fedd36d55eda9a13c07960f4b0ef569161"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.003,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 2,
+        "failures": 0,
+        "mean_rms": 0.24247014802555764,
+        "panel_sha256": "2f6f35c0ac91977efba27a26b8ed5c680fb2412112de19f1bb2216532119d584"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.0005,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 31,
+        "failures": 0,
+        "mean_rms": 0.0008890454780101413,
+        "panel_sha256": "dadc341f0e7b86975979e7e28c7a0ca065da2be58df48afdf0f5598df6b58a51"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.001,
+          "frequency": 15.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 28,
+        "failures": 0,
+        "mean_rms": 0.0018660458134487719,
+        "panel_sha256": "566a21c7ddc2fafa3438b530b600f8afebf2596929329ecd7d9d404595767b29"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.001,
+          "frequency": 60.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 26,
+        "failures": 0,
+        "mean_rms": 0.0015948955801171592,
+        "panel_sha256": "bd9d5393f67c09e5f0c911f9150255ae619e72c96272045526bc9ca4b858070d"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.25,
+          "lr": 0.001,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 25,
+        "failures": 0,
+        "mean_rms": 0.0014643931584353755,
+        "panel_sha256": "bd5565a83c2c28d30bca2fd33eb13cb84d593ef762b6dd85fefd925c6e30a2a5"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.8,
+          "lr": 0.001,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 28,
+        "failures": 0,
+        "mean_rms": 0.0026364093745476474,
+        "panel_sha256": "59d0a11a16181fe667cb439edde67c86707ae672b1040d0b565cc9f0a1b38074"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 60000,
+          "near": 0.5,
+          "lr": 0.001,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 24,
+        "failures": 0,
+        "mean_rms": 0.0032278075976918063,
+        "panel_sha256": "3ed5252a7b6a07919512faff8334477636f35eb1a21962720d30741228239ee6"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.003,
+          "frequency": 60.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 8,
+        "failures": 0,
+        "mean_rms": 0.1800197157923686,
+        "panel_sha256": "5ed5784f567e30f32a3a86ce014c62364163cc0611faa7a92138c8fc596fc926"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.003,
+          "frequency": 15.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 0,
+        "failures": 0,
+        "mean_rms": 0.2482552782415163,
+        "panel_sha256": "d5d6f5fecf8f24073f5838fba2bc14c531528eff3fc44de5a3884f511091bddb"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth3",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.0005,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 29,
+        "failures": 0,
+        "mean_rms": 0.000991693942094109,
+        "panel_sha256": "90f11eb2da6d54dc2392401d7bd45426e917f450a1f9ca0045660c6a97783125"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.5,
+          "lr": 0.00025,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 30,
+        "failures": 0,
+        "mean_rms": 0.0008274290882989407,
+        "panel_sha256": "5d07dd5b8a390d19e5449c9a6d2e5db97d298dd4dfd7f46f2ecc144cbf8c5e3a"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 60000,
+          "near": 0.5,
+          "lr": 0.0005,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 32,
+        "failures": 0,
+        "mean_rms": 0.0006926183663254422,
+        "panel_sha256": "9b4c056934feb260035003cdc28e036dc2df29283a2bbd570b5c3be1d7ee477a"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.25,
+          "lr": 0.0005,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 30,
+        "failures": 0,
+        "mean_rms": 0.0006952316771689466,
+        "panel_sha256": "3c90254aabc037e864b3aec8419e9eaafee4a85de6bb6c2f30e33b73fa797d88"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.8,
+          "lr": 0.0005,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 30,
+        "failures": 0,
+        "mean_rms": 0.001371982440283072,
+        "panel_sha256": "d845edf2ab8f2b22d1d4c69ab18fc11409096dc680776e62ab3f31fb5c4fa49e"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 60000,
+          "near": 0.5,
+          "lr": 0.00025,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 32,
+        "failures": 0,
+        "mean_rms": 0.0005528337648707934,
+        "panel_sha256": "147d76fee8fa4d6f4191dfde732f24904252fcf0c1f27e33e5e2111796157e8e"
+      },
+      {
+        "settings": {
+          "variant": "int16-depth2",
+          "budget": 65536,
+          "steps": 20000,
+          "near": 0.0,
+          "lr": 0.0005,
+          "frequency": 30.0,
+          "together": 12,
+          "batch": 4096,
+          "pool": 1000000,
+          "seed": 0
+        },
+        "kept": 22,
+        "failures": 0,
+        "mean_rms": 0.0005761170579469801,
+        "panel_sha256": "e997d1d9e8a016774ba885e45b3070de0246304f74c2869ff2759f7347978db7"
+      }
+    ],
+    "winner": {
+      "variant": "int16-depth2",
+      "budget": 65536,
+      "steps": 60000,
+      "near": 0.5,
+      "lr": 0.00025,
+      "frequency": 30.0,
+      "together": 12,
+      "batch": 4096,
+      "pool": 1000000,
+      "seed": 0
+    },
+    "rule": "sampled survival, fewer failures, lower arithmetic mean RMS, preferred setting, roster order",
+    "sha256": "a0a0c0ba162b95232cf108ea412b050a55708c773624829c4e3674f179499ac9"
+  }
+}
