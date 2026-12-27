@@ -186,9 +186,41 @@ def check_scores(page):
     rms = [np.sqrt(np.mean((pred - truth) ** 2)) for pred in (predictions, poly)]
     print("encoded bytes", len(net), len(fit), "independent RMS", *rms)
     np.testing.assert_allclose(rms, data["rms"], atol=1e-6, rtol=0)
+    t = np.linspace(0, 2 * np.pi, 193)
+    span = np.ptp(0.238 * (np.sin(t) + 2 * np.sin(2 * t))) + 0.32
+    assert abs(page.evaluate("last.shape.span") - span) < 1e-10
+    page.click("#about")
+    expect(page.locator("dialog")).to_be_visible()
     for key, score, size in zip(["nn", "fit"], rms, [len(net), len(fit)]):
-        expect(page.locator(f"#{key}-error")).to_have_text(f"RMS {score:.5f}")
-        expect(page.locator(f"#{key}-size")).to_have_text(f"{size:,} B")
+        expect(page.locator(f"#{key}-error")).to_have_text(
+            f"{100 * score / span:.2f}% error"
+        )
+        expect(page.locator(f"#{key}-size")).to_have_text(f"{size / 1024:.0f} KiB")
+        expect(page.locator("#numbers")).to_contain_text(f"{score:.6f} units")
+        expect(page.locator("#bytes")).to_contain_text(f"{size:,} bytes")
+    page.keyboard.press("Escape")
+    expect(page.locator("dialog")).to_be_hidden()
+
+
+def check_normals(page):
+    """An analytic tube has no corrugation along its length."""
+    error = page.evaluate("""async () => {
+        const {surface,lattice,evaluate}=await import('./surface.js');
+        const field=(x,y,z)=>Math.hypot(x-.33*y,z)-.16;
+        const {vertices:v}=surface(42,evaluate(lattice(42),field));
+        let worst=0, count=0;
+        for(let i=0;i<v.length;i+=7){
+            const [x,y,z,nx,ny,nz]=v.subarray(i,i+6);
+            if(Math.abs(y)>.5) continue;
+            const a=x-.33*y, b=-.33*a;
+            const dot=(nx*a+ny*b+nz*z)/Math.hypot(nx,ny,nz)/Math.hypot(a,b,z);
+            worst=Math.max(worst,Math.acos(Math.min(1,dot))*180/Math.PI);
+            count++;
+        }
+        return count>100 ? worst : null;
+    }""")
+    print("Maximum tube normal error in degrees", error)
+    assert error is not None and error < 0.5
 
 
 def check_device_loss(page, url):
@@ -243,9 +275,20 @@ def check_ui(page, url):
     status = page.locator("#status")
     expect(status).to_have_text("Ready · CPU", timeout=15000)
     expect(page.locator("#alert")).to_be_hidden()
+    check_normals(page)
     check_steps(page)
+    assert (
+        page.evaluate(
+            "Array.from(document.querySelectorAll('#choices img')).filter(img=>img.naturalWidth>0).length"
+        )
+        == 5
+    )
     page.locator("#train").press("Enter")
     expect(page.locator("#scrub")).to_be_enabled()
+    pause = page.locator("#train")
+    background = pause.evaluate("el => getComputedStyle(el).backgroundColor")
+    pause.hover()
+    expect(pause).to_have_css("background-color", background)
     page.click("#train")
     expect(status).to_contain_text("Paused")
     page.click("#restart")
@@ -262,12 +305,28 @@ def check_ui(page, url):
     expect(page.locator("#legend")).to_be_visible()
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth === 390")
+    github = page.locator("nav").get_by_role("link", name="GitHub")
+    expect(github).to_be_in_viewport(ratio=1)
+    expect(github).to_have_attribute("href", "https://github.com/Kxnar/neural-geometry")
     assert page.locator("#train").bounding_box()["y"] < 800
+    expect(page.locator("#rotate")).to_have_text("Rotate")
+    page.locator("#rotate").press("Enter")
+    expect(page.locator("#rotate")).to_have_attribute("aria-pressed", "true")
+    page.locator("#view").press("Home")
+    expect(page.locator("#rotate")).to_have_attribute("aria-pressed", "false")
+    page.locator("#errors").press("Space")
+    expect(page.locator("#legend")).to_be_hidden()
     for name in ["Spring", "Links", "Bloom", "Block"]:
         page.get_by_role("button", name=name, exact=True).click()
         expect(status).to_contain_text("Ready", timeout=15000)
         expect(page.locator("#alert")).to_be_hidden()
-
+        span = page.evaluate("last.shape.span")
+        if name == "Bloom":
+            assert 1.45 < span < 1.52
+        else:
+            np.testing.assert_allclose(
+                span, {"Spring": 1.518, "Links": 1.5, "Block": 1.148}[name], atol=1e-7
+            )
     obj = b"v 0 0 0\nv 0 0 1\nv 0 1 0\nv 1 0 0\nf 1 2 3\nf 1 4 2\nf 1 3 4\nf 4 3 2\n"
 
     def upload(name, data):
@@ -323,6 +382,7 @@ def check_ui(page, url):
     upload("tetra.obj", obj)
     expect(status).to_contain_text("Ready", timeout=15000)
     expect(page.locator("#source")).to_have_text("Local mesh")
+    assert page.evaluate("last.shape.span") == 1.46
     page.goto(url + "#crossing")
     expect(page.locator("#crossing")).to_be_visible()
     page.get_by_role("button", name="Two spheres").click()

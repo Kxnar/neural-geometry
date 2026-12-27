@@ -73,9 +73,13 @@ export function surface(n, values) {
                 const u = x + p[0] / hits,
                     v0 = y + p[1] / hits,
                     w = z + p[2] / hits;
-                normal[0] = sample(u + 1, v0, w) - sample(u - 1, v0, w);
-                normal[1] = sample(u, v0 + 1, w) - sample(u, v0 - 1, w);
-                normal[2] = sample(u, v0, w + 1) - sample(u, v0, w - 1);
+                // Differentiate the field at the crossing. Averaging normals over
+                // irregularly spaced neighbours produces bands even on a round tube.
+                for (let d = 0; d < 3; d++) {
+                    const at = (t) =>
+                        sample(u + (d === 0 ? t : 0), v0 + (d === 1 ? t : 0), w + (d === 2 ? t : 0));
+                    normal[d] = 8 * (at(1) - at(-1)) - (at(2) - at(-2));
+                }
                 const length = Math.hypot(...normal) || 1;
                 // A few concentric samples near the outward normal approximate
                 // occlusion at crossings. This only affects shading.
@@ -106,22 +110,7 @@ export function surface(n, values) {
                     faces.push(v, a, b, v, b, c);
                 }
             }
-    // Average shading normals and visibility over one ring. The geometry
-    // stays fixed, including holes and ridges in a partially trained field.
-    const smooth = new Float32Array(vertices);
-    const counts = new Uint8Array(vertices.length / 7).fill(1);
-    for (let i = 0; i < faces.length; i += 3) {
-        for (let j = 0; j < 3; j++) {
-            const a = faces[i + j],
-                b = faces[i + ((j + 1) % 3)];
-            for (let k = 3; k < 7; k++) smooth[7 * a + k] += vertices[7 * b + k];
-            counts[a]++;
-        }
-    }
-    for (let i = 0; i < counts.length; i++) {
-        for (let k = 3; k < 7; k++) smooth[7 * i + k] /= counts[i];
-    }
-    return { vertices: smooth, faces: new Uint32Array(faces) };
+    return { vertices: new Float32Array(vertices), faces: new Uint32Array(faces), values, n };
 }
 
 export function surfacePoints(mesh, sdf) {

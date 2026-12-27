@@ -8,8 +8,14 @@ const canvas = $('view'),
     replay = $('replay');
 const choices = [...$('choices').children];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const names = ['a trefoil knot', 'two links', 'a spring', 'a bloom', 'a drilled block', 'your mesh'];
-const caption = $('caption').textContent;
+const about = document.querySelector('dialog');
+$('about').onclick = () => about.showModal();
+about.onclick = (e) => {
+    if (e.target !== about) return;
+    const box = about.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+        about.close();
+};
 const useGPU = new URLSearchParams(location.search).get('gpu') === '1';
 let engine, worker, backend, frames, shape, fit, current, selected, file;
 let mode = 'loading',
@@ -28,13 +34,16 @@ const warn = (message) => {
 };
 function initView() {
     try {
-        engine = renderer(canvas, [...document.querySelectorAll('.slot')]);
+        engine = renderer(
+            canvas,
+            ['original', 'network', 'adaptive'].map((name) => document.querySelector('.' + name + ' .slot'))
+        );
     } catch (e) {
         warn(e.message);
     }
 }
 function draw() {
-    engine?.draw([shape, frames[current], fit], yaw, pitch, heat);
+    engine?.draw([shape, frames[current], fit], yaw, pitch, heat, selected === 0 ? -0.13 : 0);
 }
 function resetView() {
     yaw = [0.19, 0.38, 0.28, 0.27, 0.6, 0.34][selected];
@@ -43,8 +52,19 @@ function resetView() {
 }
 
 function metrics(id, frame) {
-    $(id + '-error').textContent = frame ? 'RMS ' + frame.rms.toFixed(5) : 'Fitting…';
-    $(id + '-size').textContent = frame ? frame.bytes.byteLength.toLocaleString('en-US') + ' B' : '';
+    const percent = frame && (100 * frame.rms) / shape.span;
+    $(id + '-error').textContent = frame
+        ? percent.toFixed(2) + '% error'
+        : mode === 'failed'
+          ? 'Unavailable'
+          : 'Fitting…';
+    $(id + '-size').textContent = frame ? Math.round(frame.bytes.byteLength / 1024) + ' KiB' : '';
+}
+
+function label(button, text) {
+    button.querySelector('span').textContent = text;
+    button.setAttribute('aria-label', text);
+    button.title = text;
 }
 function update() {
     const frame = frames[current],
@@ -52,20 +72,23 @@ function update() {
     const playing = mode === 'replay',
         active = playing || mode === 'run';
     train.disabled = !ready;
-    if (!ready) train.textContent = mode === 'failed' ? 'Stopped' : 'Loading…';
-    else if (active) train.textContent = 'Pause';
-    else if (finished) train.textContent = 'Train again';
-    else train.textContent = frames.length > 1 ? 'Resume' : 'Start training';
+    if (!ready) label(train, mode === 'failed' ? 'Stopped' : 'Loading…');
+    else if (active) label(train, 'Pause');
+    else if (finished) label(train, 'Train again');
+    else label(train, frames.length > 1 ? 'Resume' : 'Start training');
     train.classList.toggle('pause', active);
+    train.classList.toggle('initial', ready && !active && frames.length === 1);
     $('restart').disabled = mode === 'loading' || finished;
     $('restart').hidden = finished;
     replay.disabled = frames.length < 2 || playing;
-    replay.textContent = mode === 'paused' && current < frames.length - 1 ? 'Play from here' : 'Replay';
+    label(replay, mode === 'paused' && current < frames.length - 1 ? 'Play from here' : 'Replay');
     scrub.disabled = frames.length < 2;
     scrub.max = STEPS;
     scrub.value = frame?.step || 0;
-    scrub.setAttribute('aria-valuetext', 'Step ' + scrub.value);
-    $('steps').textContent = 'Step ' + scrub.value + ' / ' + STEPS;
+    scrub.style.setProperty('--progress', (100 * scrub.value) / STEPS + '%');
+    const steps = 'Step ' + scrub.value + ' / ' + STEPS;
+    scrub.setAttribute('aria-valuetext', steps);
+    scrub.title = steps;
     $('elapsed').textContent = ((frame?.elapsed || 0) / 1000).toFixed(1) + ' s';
     const state = {
         idle: 'Ready',
@@ -80,6 +103,15 @@ function update() {
     if ($('status').textContent !== status) $('status').textContent = status;
     metrics('nn', frame);
     metrics('fit', fit);
+    $('steps').textContent = steps;
+    $('numbers').textContent =
+        frame && fit
+            ? `The original spans ${shape.span.toFixed(4)} units. The network’s RMS error is ${frame.rms.toFixed(6)} units. The adaptive fit’s is ${fit.rms.toFixed(6)} units.`
+            : '';
+    $('bytes').textContent =
+        frame && fit
+            ? `The network uses ${frame.bytes.length.toLocaleString('en-US')} bytes. The adaptive fit uses ${fit.bytes.length.toLocaleString('en-US')} bytes. Both sizes include the model headers.`
+            : '';
     draw();
 }
 
@@ -129,8 +161,7 @@ function choose(index, mesh, auto = false) {
     ready = false;
     if (engine) warn('');
     choices.forEach((b, i) => pressed(b, i === selected));
-    $('name').textContent = names[selected];
-    $('source').textContent = file ? 'Local mesh' : 'Formula';
+    $('source').textContent = file ? 'Local mesh' : choices[index].title;
     resetView();
     update();
     worker = new Worker('./worker.js', { type: 'module' });
@@ -172,7 +203,7 @@ function choose(index, mesh, auto = false) {
         }
         update();
     };
-    worker.postMessage({ type: 'init', name: choices[index].textContent.trim(), file, useGPU });
+    worker.postMessage({ type: 'init', name: choices[index].dataset.shape, file, useGPU });
 }
 choices.slice(0, -1).forEach((b, i) => (b.onclick = () => choose(i)));
 $('upload').onclick = () => $('file').click();
@@ -216,18 +247,12 @@ scrub.onkeydown = (e) => {
     current = Math.min(frames.length - 1, Math.max(0, current + delta));
     update();
 };
-function errors(on) {
-    heat = on;
-    pressed($('normal'), !on);
-    pressed($('errors'), on);
-    $('legend').hidden = !on;
-    $('caption').textContent = on
-        ? 'Colour shows absolute error on the original surface. Blue is close. Red means a miss of 0.04 units or more. RMS still uses all 4,096 test points.'
-        : caption;
+$('errors').onclick = () => {
+    heat = !heat;
+    $('errors').setAttribute('aria-checked', heat);
+    $('legend').hidden = !heat;
     draw();
-}
-$('errors').onclick = () => errors(true);
-$('normal').onclick = () => errors(false);
+};
 
 function animate(now) {
     if (!spin) return;
@@ -281,9 +306,11 @@ canvas.onwebglcontextrestored = () => {
     initView();
     draw();
 };
-new ResizeObserver(() => {
+const layout = new ResizeObserver(() => {
     engine?.resize();
     draw();
-}).observe(canvas);
+});
+layout.observe(canvas);
+for (const slot of document.querySelectorAll('.slot')) layout.observe(slot);
 initView();
 choose(0);

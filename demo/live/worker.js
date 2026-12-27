@@ -1,7 +1,7 @@
 import { cpu, encode, samples, random, TEST, BATCH, STEPS } from './network.js';
 import { gpu } from './gpu.js';
 import { fit, decode } from './adaptive.js';
-import { formulas, mesh } from './shapes.js';
+import { formulas, mesh, objectSpan } from './shapes.js';
 import { lattice, evaluate, surface, surfacePoints } from './surface.js';
 
 let sdf, network, trainGPU, reference, test, grid;
@@ -40,7 +40,7 @@ async function prepare({ name, file, useGPU }) {
     grid = lattice(resolution);
     const model = surface(resolution, evaluate(grid, sdf));
     if (!model.faces.length) throw Error('No surface visible. Try a thicker, closed mesh.');
-    postMessage({ type: 'shape', model });
+    postMessage({ type: 'shape', model, span: objectSpan(name, sdf) });
     reference = surfacePoints(model, sdf);
     test = samples(random(167), sdf, TEST);
     network = await wasm;

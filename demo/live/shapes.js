@@ -57,7 +57,9 @@ function tube(curve, radius) {
     const root = tree(
         points.slice(1).map((p, i) => ({ vertices: [p, points[i]], squared: segment(p, points[i]) }))
     );
-    return (x, y, z) => Math.sqrt(nearest(root, x, y, z)) - radius;
+    const distance = (x, y, z) => Math.sqrt(nearest(root, x, y, z)) - radius;
+    distance.span = Math.max(...sub(root.hi, root.lo)) + 2 * radius;
+    return distance;
 }
 
 const { sin, cos, sqrt, abs } = Math;
@@ -90,6 +92,38 @@ export const formulas = {
         return Math.max(cube, 0.331 - sqrt(Math.min(x * x + y * y, y * y + z * z, z * z + x * x)));
     },
 };
+
+// The scale for both scores is the longest axis of the original's bounds.
+// Tubes use the actual segment endpoints, meshes are normalized on import.
+export function objectSpan(name, sdf) {
+    if (sdf.span) return sdf.span;
+    if (name === 'Links') return 2 * (0.216 + 0.405 + 0.129);
+    if (name === 'Block') return 2 * (0.46 + 0.114);
+    if (name === 'Bloom') {
+        // The maximum radial extent at each angle lies on y = 0.
+        // Bracket the zero of the formula on each ray around the equator.
+        const lo = [0, 0],
+            hi = [0, 0];
+        for (let i = 0; i < 2048; i++) {
+            const a = (i * Math.PI) / 1024,
+                x = cos(a),
+                z = sin(a);
+            let left = 0,
+                right = 1;
+            for (let j = 0; j < 20; j++) {
+                const r = (left + right) / 2;
+                if (sdf(r * x, 0, r * z) < 0) left = r;
+                else right = r;
+            }
+            lo[0] = Math.min(lo[0], x * left);
+            hi[0] = Math.max(hi[0], x * left);
+            lo[1] = Math.min(lo[1], z * left);
+            hi[1] = Math.max(hi[1], z * left);
+        }
+        return Math.max(...sub(hi, lo), (2 * 0.645) / sqrt(1.5));
+    }
+    throw Error('Missing shape dimensions.');
+}
 
 const MAX_FACES = 20000;
 function check(condition, message = 'Broken mesh. Check the vertices and triangle indices.') {
@@ -207,8 +241,9 @@ export function mesh(name, bytes) {
         Number.isFinite(size) && size > 0 && hi.every((x, i) => x > lo[i]),
         'Mesh has no volume. Use a closed solid.'
     );
+    const span = 1.46;
     for (const v of vertices)
-        for (let j = 0; j < 3; j++) v[j] = 1.46 * ((v[j] - lo[j]) / size - (0.5 * (hi[j] - lo[j])) / size);
+        for (let j = 0; j < 3; j++) v[j] = span * ((v[j] - lo[j]) / size - (0.5 * (hi[j] - lo[j])) / size);
     for (const face of faces)
         for (let j = 0; j < 3; j++) {
             const a = face[j].join(),
@@ -221,5 +256,7 @@ export function mesh(name, bytes) {
         'Open or non-manifold mesh. Each edge needs two triangles.'
     );
     const root = tree(faces.map(triangle));
-    return (x, y, z) => (inside(root, x, y, z) ? -1 : 1) * sqrt(nearest(root, x, y, z));
+    const distance = (x, y, z) => (inside(root, x, y, z) ? -1 : 1) * sqrt(nearest(root, x, y, z));
+    distance.span = span;
+    return distance;
 }

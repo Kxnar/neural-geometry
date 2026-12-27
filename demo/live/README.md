@@ -16,8 +16,15 @@ It starts a loopback server and a fresh headless Chromium. The WebGPU check requ
 
 - Compare all 16,121 CPU gradients for one batch of 128 points with [PyTorch](../../neural_geometry/models.py). Maximum absolute difference allowed is 0.000002.
 - Start CPU and WebGPU from the same weights and compare after each of four Adam steps on the same batches. The largest absolute differences must stay below 0.00005 for weights and 0.0001 for predictions on 256 points. This short test makes no claim that longer runs stay identical. A separate run destroys the software device after step 384 and checks that training finishes on the CPU.
-- Read both models from a 768-step browser run. Check the complete encoded lengths against 65,536 bytes. Recompute the knot distances in Python and check each reported RMS error to 0.000001 on the same 4,096 uniform points. Check the rounded labels too.
+- Read both models from a 768-step browser run. Check the complete encoded lengths against 65,536 bytes. Recompute the knot distances in Python and check each reported RMS error to 0.000001 on the same 4,096 uniform points. Check the percentage labels, exact byte counts and underlying errors in **How it works**.
 - Refit every encoded leaf with [the Python fitter](../../neural_geometry/adaptive_chebyshev.py). Compare all coefficients within half a quantization step plus floating-point roundoff. The check also exercises the controls, shape changes, mesh inputs and the original cutaways.
+- Check the shading normals on a smooth tilted tube against its analytic normals. The maximum angle away from the ends must stay below 0.5°.
+
+## Reading the display
+
+The error labels divide each RMS field error by the longest side of the original’s axis-aligned bounding box. This is a scale for the error across the cube. It does not measure the fraction of the surface that is wrong. The dimensions come from the defining primitives, including the sampled path and tube radius for the knot and spring. The bloom’s width is estimated along 2,048 rays in its equatorial plane. A local mesh is scaled to a longest side of 1.46 units. Neither rotation nor the changing network prediction affects this denominator.
+
+The map colours both fits on the original surface, using absolute field error at each vertex divided by that same length. Red starts at 2%. The displayed sizes round to the nearest KiB. **How it works** gives the underlying scores, step and exact byte counts.
 
 ## What the byte limit covers
 
