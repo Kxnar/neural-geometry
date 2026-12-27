@@ -873,7 +873,9 @@ class AdaptiveField:
         return self._locate_cells(unit * 2**MAX_DEPTH)
 
     def _locate_cells(self, fine):
-        fine = np.clip(fine, 0, 2**MAX_DEPTH - 1).astype(np.int32)
+        # As in the C++ grid lookup, use cell zero for a NaN coordinate.
+        # The original coordinate still propagates NaN through the polynomial.
+        fine = np.fmax(0, np.minimum(fine, 2**MAX_DEPTH - 1)).astype(np.int32)
         block = fine >> (MAX_DEPTH - TOP)
         first = ((block[:, 0] << TOP) + block[:, 1] << TOP) + block[:, 2]
         return self._descend(self.top[first].astype(np.int64), fine, TOP, MAX_DEPTH)

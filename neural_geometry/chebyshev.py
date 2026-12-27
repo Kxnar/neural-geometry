@@ -166,7 +166,9 @@ class ChebyshevField:
     """
 
     def __init__(self, coeff, *, chunk_size=None, backend="auto", num_threads=1):
-        arr = np.ascontiguousarray(coeff, dtype=np.float32)
+        # Own one aligned snapshot so the dense fallback cannot see changes
+        # to the caller's array after the block table has been built.
+        arr = np.array(coeff, dtype=np.float32, order="C", copy=True)
         if arr.ndim != 3 or min(arr.shape) < 1:
             raise ValueError(f"Expected non-empty 3D coefficient tensor, got shape {arr.shape}")
         if backend not in ("auto", "cpp", "cpp_scalar", "numpy"):
@@ -179,6 +181,7 @@ class ChebyshevField:
             chunk_size = max(1, min(1024, _MAX_SCRATCH_FLOATS // (arr.shape[0] * arr.shape[1])))
         elif chunk_size < 1:
             raise ValueError("chunk_size must be positive")
+        arr.flags.writeable = False
         self.coeff = arr
         self.backend = backend
         self.num_threads = int(num_threads)

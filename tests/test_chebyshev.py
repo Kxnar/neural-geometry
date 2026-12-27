@@ -215,6 +215,20 @@ def test_table_sends_outside_points_to_the_dense_kernel(coefficients, count):
 
 
 @native
+def test_table_and_dense_queries_share_a_coefficient_snapshot():
+    coeff = np.zeros((25, 25, 25), np.float32)
+    coeff[0, 0, 0] = 1
+    field = ChebyshevField(coeff)
+    assert field.build_table()
+    coeff[0, 0, 0] = 2
+    # The second point uses the dense fallback even with a table.
+    points = np.array([[0, 0, 0], [1.01, 0, 0]], np.float32)
+    np.testing.assert_array_equal(field.evaluate_numpy(points), [1, 1])
+    field.drop_table()
+    np.testing.assert_array_equal(field.evaluate_numpy(points), [1, 1])
+
+
+@native
 def test_table_limits_and_copies(coefficients):
     field = ChebyshevField(coefficients())
     assert not field.build_table(max_bytes=100_000) and field.table_info is None
