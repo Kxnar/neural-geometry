@@ -27,6 +27,18 @@ def test_stale_extension_falls_back_to_python(monkeypatch):
     assert field(torch.zeros(1, 3)).item() == 0.5
 
 
+def test_numpy_fallback_propagates_nan_on_each_axis(monkeypatch):
+    monkeypatch.setattr(ac, "_native", None)
+    levels = [(np.array([[4, 0, 0, 0]]), np.array([False]), np.array([0]))]
+    field = ac.AdaptiveField(ac.encode(levels, 1, 0.125, 1.5))
+    points = torch.zeros(4, 3)
+    points[:3].fill_diagonal_(float("nan"))
+    with np.errstate(invalid="raise"):
+        out = field(points)
+    assert out[:3].isnan().all()
+    assert out[3].item() == 0.5
+
+
 @pytest.fixture(scope="module", params=[1, 5, 8])
 def fields(request):
     """The same blob decoded with and without the kernel."""
