@@ -4,6 +4,30 @@ Start in the repository root after the [installation step](../README.md#run-it-l
 
 On Linux x86-64 with Python 3.14, the PyTorch 2.16 CPU download alone is about 223 MB.
 
+## Save a shape in the browser
+
+[Open the live demo locally](../demo/live/README.md). Choose a shape or drop in a closed OBJ or STL. Click **Save** under the gold adaptive fit. The network can keep training. The download is a raw [adaptive field](adaptive-format.md) of at most 64 KiB.
+
+For the knot, save the download as `runs/knot.ngac`. In Python, query the field at the origin.
+
+```python
+from pathlib import Path
+import torch
+from neural_geometry.adaptive_chebyshev import AdaptiveField
+
+field = AdaptiveField(Path("runs/knot.ngac").read_bytes())
+print(field(torch.zeros(1, 3)).item())
+```
+
+The C++17 reader can query the same point. The first number is the field value.
+
+```bash
+c++ -std=c++17 -O2 cpp/sample.cpp -o runs/sample
+./runs/sample runs/knot.ngac 0 0 0
+```
+
+Drop the file back on the page to view it without training. **Export STL** saves the displayed triangles in the field’s normalized coordinates. The original mesh and its units are absent from the file.
+
 ## Compare the two fields
 
 ```python

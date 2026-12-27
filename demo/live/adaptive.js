@@ -1,11 +1,7 @@
-// Browser port of adaptive_chebyshev.Tree (KINKED). Fixed-size leaves
-// replace the offline rate search, residual coding and sign audits.
-const degree = 5;
-const powers = [];
-for (let d = 0; d <= degree; d++)
-    for (let i = 0; i <= d; i++) {
-        for (let j = 0; j <= d - i; j++) powers.push([i, j, d - i - j]);
-    }
+// Browser port of adaptive_chebyshev.Tree (KINKED).
+import { exponents, MAX_BYTES, INITIAL_STEP } from './ngac.js';
+export const degree = 5;
+const powers = exponents(degree);
 const terms = powers.length;
 const axis = [
     -0.9491079123427585, -0.7415311855993945, -0.4058451513773972, 0, 0.4058451513773972,
@@ -74,8 +70,9 @@ function dot(a, b) {
 
 const samples = projector();
 const f = Math.fround;
-const leafSize = 1 + 4 + 2 * terms; // flag, scale, int16 coefficients
-const header = 8;
+// Preserve the original live allocation (79 splits at 64 KiB), even
+// when the portable representation takes less room.
+const leafCost = 1 + 4 + 2 * terms;
 
 function cell(sdf, x, y, z, h) {
     const values = new Float32Array(samples.length);
@@ -95,17 +92,19 @@ function cell(sdf, x, y, z, h) {
             miss = values[i] - f(dot(coeff, p.row));
         error += miss * miss * p.weight * (1 + (0.2 / (Math.abs(values[i]) + 0.01)) ** 2);
     }
-    return { x, y, z, h, scale, q, error: error * h ** 3 };
+    // Choose the initial precision from the scale used for split decisions.
+    const fine = Math.max(0, Math.min(7, Math.ceil(Math.log2(INITIAL_STEP / scale))));
+    return { x, y, z, h, exact, fine, error: error * h ** 3 };
 }
 
-export function fit(sdf, limit = 65536) {
+export function allocate(sdf) {
     const root = cell(sdf, 0, 0, 0, 1);
     const leaves = [root];
-    let size = header + leafSize;
-    const cost = 1 + 7 * leafSize;
+    let size = 8 + leafCost;
+    const cost = 1 + 7 * leafCost;
     // Every split costs the same. Refine the largest remaining weighted
     // distortion first, forcing the first two levels to avoid aliasing.
-    while (size + cost <= limit) {
+    while (size + cost <= MAX_BYTES) {
         let index = -1;
         for (let i = 0; i < leaves.length; i++) {
             const a = leaves[i],
@@ -127,48 +126,5 @@ export function fit(sdf, limit = 65536) {
         leaves.push(...node.children);
         size += cost;
     }
-    const bytes = new Uint8Array(size),
-        view = new DataView(bytes.buffer);
-    bytes.set([67, 72, 69, 66, 1, degree, 16, 0]);
-    let at = header;
-    function write(node) {
-        bytes[at++] = node.children ? 1 : 0;
-        if (node.children) return node.children.forEach(write);
-        view.setFloat32(at, node.scale, true);
-        at += 4;
-        for (const v of node.q) {
-            view.setInt16(at, v, true);
-            at += 2;
-        }
-    }
-    write(root);
-    return bytes;
-}
-
-// All reported numbers and surfaces are computed from the stored leaf values.
-export function decode(bytes) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
-    let at = header;
-    function read() {
-        if (bytes[at++]) return { children: Array.from({ length: 8 }, read) };
-        const scale = view.getFloat32(at, true);
-        at += 4;
-        return {
-            coeff: powers.map(() => {
-                at += 2;
-                return view.getInt16(at - 2, true) * scale;
-            }),
-        };
-    }
-    const root = read();
-    return (x, y, z) => {
-        let node = root;
-        while (node.children) {
-            node = node.children[4 * (x >= 0) + 2 * (y >= 0) + (z >= 0)];
-            x = 2 * x - (x >= 0 ? 1 : -1);
-            y = 2 * y - (y >= 0 ? 1 : -1);
-            z = 2 * z - (z >= 0 ? 1 : -1);
-        }
-        return dot(node.coeff, design(x, y, z));
-    };
+    return root;
 }

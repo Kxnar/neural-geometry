@@ -1,3 +1,4 @@
+import { stl } from './surface.js';
 import { renderer } from './render.js';
 import { STEPS } from './network.js';
 
@@ -17,8 +18,10 @@ about.onclick = (e) => {
         about.close();
 };
 const useGPU = new URLSearchParams(location.search).get('gpu') === '1';
-let engine, worker, backend, frames, shape, fit, current, selected, file;
+let engine, worker, fieldWorker, backend, frames, shape, fit, current, selected, file;
 let mode = 'loading',
+    opened = false,
+    fieldFailed = false,
     ready = false,
     heat = false,
     spin = false,
@@ -55,7 +58,7 @@ function metrics(id, frame) {
     const percent = frame && (100 * frame.rms) / shape.span;
     $(id + '-error').textContent = frame
         ? percent.toFixed(2) + '% error'
-        : mode === 'failed'
+        : mode === 'failed' || (id === 'fit' && fieldFailed)
           ? 'Unavailable'
           : 'Fitting…';
     $(id + '-size').textContent = frame ? Math.round(frame.bytes.byteLength / 1024) + ' KiB' : '';
@@ -67,6 +70,17 @@ function label(button, text) {
     button.title = text;
 }
 function update() {
+    $('save').hidden = opened || !fit;
+    $('export').disabled = !opened || !fit;
+    if (opened) {
+        $('fit-error').textContent = fit ? fit.size.toLocaleString('en-US') + ' bytes' : '';
+        $('fit-size').textContent = '';
+        $('numbers').textContent = '';
+        $('bytes').textContent = fit ? 'The saved file uses ' + $('fit-error').textContent + '.' : '';
+        $('status').textContent = fit ? 'Opened' : mode === 'failed' ? 'Stopped' : 'Opening';
+        draw();
+        return;
+    }
     const frame = frames[current],
         finished = frames.at(-1)?.step === STEPS;
     const playing = mode === 'replay',
@@ -152,6 +166,18 @@ function start() {
 function choose(index, mesh, auto = false) {
     clearTimeout(timer);
     worker?.terminate();
+    fieldWorker?.terminate();
+    worker = fieldWorker = null;
+    fieldFailed = false;
+    opened = !!mesh && /\.ngac$/i.test(mesh.name);
+    document.querySelector('main').classList.toggle('opened', opened);
+    $('filename').textContent = opened ? mesh.name : '';
+    canvas.setAttribute(
+        'aria-label',
+        (opened ? 'Saved surface. ' : 'Three linked surfaces. ') +
+            'Drag or use the arrow keys to rotate. Home resets the view.'
+    );
+    if (opened) setHeat(false);
     selected = index;
     file = mesh;
     mode = 'loading';
@@ -164,25 +190,50 @@ function choose(index, mesh, auto = false) {
     $('source').textContent = file ? 'Local mesh' : choices[index].title;
     resetView();
     update();
-    worker = new Worker('./worker.js', { type: 'module' });
     function fail(message) {
         ready = false;
         mode = 'failed';
         warn(message);
         update();
     }
-    worker.onerror = () =>
-        fail('Could not load the trainer. Open the page over HTTP or HTTPS and try again.');
-    worker.onmessage = ({ data }) => {
+    function fieldJob(input) {
+        const job = (fieldWorker = new Worker('./field-worker.js', { type: 'module' }));
+        function fieldFailure(message) {
+            if (job !== fieldWorker) return;
+            job.terminate();
+            fieldFailed = true;
+            if (opened) fail(message);
+            else {
+                warn(message);
+                update();
+            }
+        }
+        job.onerror = () => fieldFailure('Could not load the adaptive field.');
+        job.onmessage = ({ data }) => {
+            if (job !== fieldWorker) return;
+            if (data.type === 'failed') return fieldFailure(data.message);
+            fit = data;
+            job.terminate();
+            update();
+        };
+        job.postMessage(input);
+    }
+    if (opened) return fieldJob({ file: mesh });
+    const trainer = (worker = new Worker('./worker.js', { type: 'module' }));
+    trainer.onerror = () => {
+        if (trainer === worker)
+            fail('Could not load the trainer. Open the page over HTTP or HTTPS and try again.');
+    };
+    trainer.onmessage = ({ data }) => {
+        if (trainer !== worker) return;
         switch (data.type) {
             case 'failed':
                 return fail(data.message);
             case 'shape':
                 shape = data;
                 break;
-            case 'fit':
-                fit = data;
-                break;
+            case 'encode':
+                return fieldJob(data);
             case 'frame':
                 frames.push(data);
                 if (mode === 'run') {
@@ -205,6 +256,16 @@ function choose(index, mesh, auto = false) {
     };
     worker.postMessage({ type: 'init', name: choices[index].dataset.shape, file, useGPU });
 }
+function download(bytes, name) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+$('save').onclick = () =>
+    download(fit.bytes, (choices[selected].dataset.shape?.toLowerCase() || 'mesh') + '.ngac');
+$('export').onclick = () => download(stl(fit.model), file.name.replace(/\.ngac$/i, '.stl'));
 choices.slice(0, -1).forEach((b, i) => (b.onclick = () => choose(i)));
 $('upload').onclick = () => $('file').click();
 $('file').onchange = () => {
@@ -247,10 +308,13 @@ scrub.onkeydown = (e) => {
     current = Math.min(frames.length - 1, Math.max(0, current + delta));
     update();
 };
-$('errors').onclick = () => {
-    heat = !heat;
+function setHeat(on) {
+    heat = on;
     $('errors').setAttribute('aria-checked', heat);
     $('legend').hidden = !heat;
+}
+$('errors').onclick = () => {
+    setHeat(!heat);
     draw();
 };
 
@@ -311,6 +375,6 @@ const layout = new ResizeObserver(() => {
     draw();
 });
 layout.observe(canvas);
-for (const slot of document.querySelectorAll('.slot')) layout.observe(slot);
+for (const slot of document.querySelectorAll('figure,.slot')) layout.observe(slot);
 initView();
 choose(0);

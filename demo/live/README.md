@@ -4,9 +4,15 @@ From the repository root, run `python -m http.server --bind 127.0.0.1 8000 --dir
 
 The page draws with WebGL 2 and trains on the CPU using WebAssembly SIMD. For development, append `?gpu=1` to opt in to experimental WebGPU training. Hardware validation is pending. If the device is lost, the CPU resumes from the last displayed weights with fresh Adam moments. Both paths evaluate the weights with the same CPU kernel. To rebuild that kernel with Clang and wasm-ld, run `sh demo/live/build.sh`.
 
+## Save and open a field
+
+Click **Save** below the gold shape. The file contains the adaptive fit. Drop it onto the page or choose it with the file button to view it without training. [Read the same file in Python or C++](../../docs/quickstart.md#save-a-shape-in-the-browser).
+
+The viewer accepts raw `.ngac` files up to 65,536 bytes. It checks the header, checksum, model and stream lengths, symbol ranges, coefficient density and final decoder states before displaying a field. A valid field can have no visible surface on the 42³ grid. **Export STL** writes that grid’s triangles in normalized coordinates. It cannot recover the source mesh, physical scale or detail below the display resolution. A surface that intersects the cube boundary can produce an open mesh.
+
 ## Check a run
 
-Use the Python environment from the [project setup](../../README.md#run-it-locally). Install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. Then run this command from the repository root.
+Use the Python environment from the [project setup](../../README.md#run-it-locally). The checks require a C++17 compiler (`c++`, or set `CXX`). Install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. Then run this command from the repository root.
 
 ```sh
 python -m tests.check_live
@@ -14,6 +20,7 @@ python -m tests.check_live
 
 It starts a loopback server and a fresh headless Chromium. The WebGPU check requires a software adapter and fails if unavailable. It uses SwiftShader so no physical GPU is needed.
 
+- Download all five built-in fits and a dropped tetrahedron. Re-encode each set of integer coefficients with the Python writer and require identical bytes. Compare browser queries against both repository readers at 4,096 random points and 729 grid points, including cell faces. The maximum absolute tolerance is 0.000002 field units. Reopen the downloads, verify identical grids and triangles, export STL and reject damaged files.
 - Compare all 16,121 CPU gradients for one batch of 128 points with [PyTorch](../../neural_geometry/models.py). Maximum absolute difference allowed is 0.000002.
 - Start CPU and WebGPU from the same weights and compare after each of four Adam steps on the same batches. The largest absolute differences must stay below 0.00005 for weights and 0.0001 for predictions on 256 points. This short test makes no claim that longer runs stay identical. A separate run destroys the software device after step 384 and checks that training finishes on the CPU.
 - Read both models from a 768-step browser run. Check the complete encoded lengths against 65,536 bytes. Recompute the knot distances in Python and check each reported RMS error to 0.000001 on the same 4,096 uniform points. Check the percentage labels, exact byte counts and underlying errors in **How it works**.
@@ -32,6 +39,8 @@ Both models answer queries in the cube from −1 to 1 on each axis. The target i
 
 The network has the project's two layers of 124 sine units at frequency 30 and a linear output. It starts from the same rough sphere for every shape. Adam uses a cosine schedule from 0.00024 to 0.000024. The file has an eight-byte header and 16,121 float32 parameters. The elapsed time includes sampling, updates and surface evaluation, excluding setup and pauses.
 
-The project’s C++ implementation reads adaptive fields. The worker ports the Python fitter’s degree-five Chebyshev basis, seven Gauss points per axis, weighted projection, border checks and near-surface emphasis. It splits the highest weighted error first after two mandatory levels. The browser uses a fixed cost per split in place of the offline compressor’s rate search, entropy coding and sign audits. Its separate format stores an eight-byte header and a depth-first tree. A branch takes one byte. A leaf takes a flag, a float32 scale and 56 signed 16-bit coefficients. The decoder reads these bytes before evaluation.
+The project’s C++ implementation reads adaptive fields. The worker ports the Python fitter’s degree-five Chebyshev basis, seven Gauss points per axis, weighted projection, border checks and near-surface emphasis. It splits the highest weighted error first after two mandatory levels. The live fitter retains its allocation of 79 splits and 554 leaves. It uses the same local int16 rounding to prioritize splits, without the offline rate search or sign audits.
+
+A separate worker encodes the projections in the [repository format](../../docs/adaptive-format.md) after training is enabled. It rewrites each parent polynomial in the child’s coordinates and quantizes the residual with zero growth, an initial step of 2⁻¹⁵ and per-node precision based on the allocation scale. If the stream exceeds 64 KiB it doubles the step and encodes the same tree again. Spare bytes do not buy extra splits. The page decodes the file before drawing or measuring the adaptive fit.
 
 The worker samples the three fields on identical 42³ grids. Surface nets join zero crossings. Colours in the error view use full predictions at the original mesh vertices. The replay keeps those colours, the surface and the model from each displayed training step. None of this display data is needed to query a model.

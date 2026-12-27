@@ -1,6 +1,6 @@
 import { cpu, encode, samples, random, TEST, BATCH, STEPS } from './network.js';
 import { gpu } from './gpu.js';
-import { fit, decode } from './adaptive.js';
+import { allocate, degree } from './adaptive.js';
 import { formulas, mesh, objectSpan } from './shapes.js';
 import { lattice, evaluate, surface, surfacePoints } from './surface.js';
 
@@ -45,12 +45,7 @@ async function prepare({ name, file, useGPU }) {
     test = samples(random(167), sdf, TEST);
     network = await wasm;
     postMessage({ type: 'frame', ...snapshot(), elapsed: 0 });
-    const bytes = fit(sdf);
-    const field = decode(bytes);
-    const rms = measure(evaluate(test, field), test);
-    const heat = errors(evaluate(reference, field));
-    const adaptive = surface(resolution, evaluate(grid, field));
-    postMessage({ type: 'fit', model: adaptive, bytes, rms, heat });
+    const root = allocate(sdf);
     if (useGPU && navigator.gpu) {
         try {
             const adapter = await navigator.gpu.requestAdapter();
@@ -62,6 +57,8 @@ async function prepare({ name, file, useGPU }) {
         }
     }
     postMessage({ type: 'ready', backend: trainGPU ? 'WebGPU' : 'CPU' });
+    // The training loop can start while a separate worker encodes the tree.
+    postMessage({ type: 'encode', root, degree, reference, test, resolution });
 }
 
 async function advance() {

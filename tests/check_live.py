@@ -12,8 +12,15 @@ import numpy as np
 import torch
 from playwright.sync_api import expect, sync_playwright
 
-from neural_geometry.adaptive_chebyshev import KINKED, Tree, design
+from neural_geometry.adaptive_chebyshev import (
+    KINKED,
+    AdaptiveField,
+    Tree,
+    decode,
+    restriction,
+)
 from neural_geometry.models import Field
+from tests.check_ngac import check_files
 
 ROOT = Path(__file__).resolve().parents[1]
 N = 124
@@ -113,56 +120,35 @@ def knot(points):
 
 def adaptive(blob, points):
     """Decode independently and compare every leaf to the Python fitter."""
-    assert blob[:8] == b"CHEB\x01\x05\x10\x00"
-    offset = 8
+    levels, degree, step, growth = decode(blob)
+    assert degree == 5 and growth == 0
     tree = Tree(knot, KINKED)
-    output = np.full(len(points), np.nan)
-
-    # Browser records are depth first. Build a separate Python tree from the
-    # split flags, batching each level as in the original fitter.
-    def read():
-        nonlocal offset
-        flag = blob[offset]
-        offset += 1
-        if flag == 1:
-            return [read() for _ in range(8)]
-        assert flag == 0
-        scale, *q = struct.unpack_from("<f56h", blob, offset)
-        offset += 116
-        return scale, np.array(q) * scale
-
-    root = read()
-    assert offset == len(blob)
-    queue = [(root, np.arange(len(points)))]
-    depth = leaves = 0
+    predicted = np.zeros((1, 56))
+    leaves = 0
     max_miss = 0
-    while queue:
-        level = tree.levels[depth]
-        assert len(level["cells"]) == len(queue)
-        splits, following = [], []
-        for i, (entry, indices) in enumerate(queue):
-            local = (points[indices] + 1) * 2**depth - (2 * level["cells"][i] + 1)
-            if isinstance(entry, list):
-                splits.append(i)
-                octants = (local >= 0) @ np.array([4, 2, 1])
-                following.extend(
-                    (child, indices[octants == j]) for j, child in enumerate(entry)
-                )
-            else:
-                scale, coefficients = entry
-                exact = level["exact"][i]
-                miss = np.max(np.abs(exact - coefficients))
-                max_miss = max(miss, max_miss)
-                assert miss <= 0.5001 * scale + 1e-10
-                output[indices] = design(local, 5) @ coefficients
-                leaves += 1
-        if splits:
-            tree.children(depth, np.array(splits))
-        queue = following
-        depth += 1
+    for depth, (values, split, fine) in enumerate(levels):
+        exact = tree.levels[depth]["exact"]
+        unit = step * 2.0 ** (-fine[:, None])
+        # Rebuild each predictor from its parent, independently of the page.
+        expected = np.floor((exact - predicted) / unit + 0.5).astype(np.int64)
+        np.testing.assert_array_equal(values, expected)
+        built = predicted + values * unit
+        miss = np.abs(exact - built)
+        assert (miss <= 0.5001 * unit + 1e-10).all()
+        max_miss = max(max_miss, miss.max())
+        leaves += int((~split).sum())
+        if split.any():
+            tree.children(depth, np.flatnonzero(split))
+            predicted = np.einsum(
+                "ni,kij->nkj", built[split], restriction(degree)
+            ).reshape(-1, 56)
     print("Chebyshev leaves vs Tree", leaves, "max coefficient error", max_miss)
-    assert leaves == 554 and np.isfinite(output).all()
-    return output
+    assert leaves == 554
+    return (
+        AdaptiveField(blob)(torch.as_tensor(points, dtype=torch.float32))
+        .numpy()
+        .ravel()
+    )
 
 
 def check_scores(page):
@@ -176,7 +162,7 @@ def check_scores(page):
     }""")
     net, fit = [base64.b64decode(data[k]) for k in ("net", "fit")]
     assert net[:8] == b"SINE\x01|\x02\x1e"
-    assert len(net) == 64492 and len(fit) == 64905 and max(len(net), len(fit)) <= 65536
+    assert len(net) == 64492 and 0 < len(fit) <= 65536
     points = torch.tensor(data["test"]).reshape(-1, 4)
     truth = knot(points[:, :3]).numpy()
     np.testing.assert_allclose(points[:, 3], truth, rtol=0, atol=1e-7)
@@ -275,6 +261,7 @@ def check_ui(page, url):
     status = page.locator("#status")
     expect(status).to_have_text("Ready · CPU", timeout=15000)
     expect(page.locator("#alert")).to_be_hidden()
+    check_files(page, url)
     check_normals(page)
     check_steps(page)
     assert (
