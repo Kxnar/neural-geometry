@@ -1,0 +1,54 @@
+# How the cutaways were made
+
+Open [index.html](index.html) directly. All data and stills are local. The page
+uses WebGL 2 and the browser’s gzip decoder when both are available.
+
+From the repository root, run `python -m scripts.export_demo` to rebuild
+[fields.js](fields.js) on CPU. The committed run used Python 3.13, PyTorch
+2.14.1+cpu, NumPy 2.5.5 and SciPy 1.18.1 with the optional C++ kernels. Numerical
+results can vary across builds. The stills and README figure are captures of
+the initial centre cuts, with automatic rotation paused.
+
+The first case comes from [the exact bridge test](../tests/test_gap_witness.py).
+The other two are the plate pair at seed 1000 and the sphere pair at seed 1002
+in the [development comparison](../results/codecs/zfp.csv), both at index 0.
+The demo refits all three methods on each shape. Only the rule for answering
+distance queries and its metadata count towards 64 KiB. The display samples
+are extra working data.
+
+Each fit uses seed 0. The sine network is the repository’s two-hidden-layer
+baseline. Adam starts at 0.0003 and follows a cosine decay over 10,000 batches
+of 512 uniform points. For each method, a separate generator at seed 1 supplies
+the same 65,536 points in the full cube for RMS error.
+
+For the first global polynomial the exporter verifies the exact negative path.
+For the adaptive fits it starts with 16 cells per axis and allows 150,000 cells.
+For the other global fits and all three networks it checks six-neighbour
+connectivity between the samples nearest the centres of the two bodies.
+That last test describes only the grid.
+
+## How much does the display change?
+
+The shader samples an 8-bit texture with trilinear filtering. The first and last
+texel centres lie on the faces of the display box. One byte represents a distance
+of `(byte - 128) × 0.018 / 127`. The exporter checks every lattice sign after
+rounding. No mesh is extracted.
+
+For a separate off-grid check, we drew 4,096 local points per fit with
+`numpy.random.default_rng(790).uniform(-1, 1, (4096, 3)) * half`, restarting the
+generator each time. Here `half` is the vector of half-extents in the data file.
+We transformed them to world coordinates as in the exporter for the Python
+queries. We also uploaded the local coordinates as a float texture and ran
+the same GLSL `field` function in headless Chromium with SwiftShader. We read
+back the distances rounded to the nearest millionth of a unit.
+
+| Development shape | Global sign differences | Adaptive sign differences | Network sign differences |
+| --- | ---: | ---: | ---: |
+| Two plates | 5 | 5 | 1 |
+| Narrow gap | 3 | 11 | 2 |
+| Two spheres | 0 | 0 | 1 |
+
+Across 36,864 comparisons, 28 signs differed. The largest absolute difference
+after clipping Python distances to the display band was 0.002822 units. These
+checks measure texture sampling. Ray steps and screen resolution can also hide
+small features, so the page reports the connectivity tests separately.

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Can 64 KiB keep two plates apart? · Neural Geometry</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="fields.js"></script>
+  <script defer src="render.js"></script>
+  <script defer src="article.js"></script>
+</head>
+<body>
+<header>
+  <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 10 16 3l14 7-14 7zM2 19l14 7 14-7M2 14.5l14 7 14-7"/></svg>Neural Geometry</span>
+  <a href="#method">How it works ↓</a>
+  <button id="theme" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor"/></svg>
+  </button>
+</header>
+<main>
+  <h1>Can 64 KiB keep two plates apart?</h1>
+  <p class="lead">The plates start 0.05 units apart. One polynomial welds them together even though its average error is just <strong>0.0033</strong>.</p>
+  <section aria-label="Interactive comparison">
+    <div class="toolbar">
+      <div id="shapes" role="group" aria-label="Development shape">
+        <button aria-pressed="true">Two plates</button>
+        <button aria-pressed="false">Narrow gap</button>
+        <button aria-pressed="false">Two spheres</button>
+      </div>
+      <div class="tools">
+        <button id="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12m6-12v12"/></svg><span>Pause</span></button>
+        <button id="reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4v5h5M3 9a7 7 0 1 1 2 6"/></svg><span>Reset</span></button>
+      </div>
+    </div>
+    <div id="stage">
+      <div id="figures" aria-live="polite" aria-atomic="true"></div>
+      <canvas id="view" tabindex="0" role="img" aria-label="Rotate all four cutaways by dragging or using the arrow keys. Press Home to reset." aria-describedby="finding"></canvas>
+    </div>
+    <div class="controls">
+      <label for="cut">Cut depth</label>
+      <input type="range" id="cut" min="0" max="1000" value="500">
+      <button id="whole">Whole</button>
+      <button id="slice">Through bridge</button>
+    </div>
+    <p id="fallback" hidden>Still views of the centre cut. Rotation and slicing need WebGL 2 and gzip decompression.</p>
+    <div class="key">
+      <span><i></i> Material in the middle of the original gap</span>
+      <span class="hint">Drag to rotate · Arrow keys work too</span>
+    </div>
+    <p id="finding" aria-live="polite"></p>
+  </section>
+
+  <article id="method">
+    <h2>Why can the average miss a bridge?</h2>
+    <p>Pick a point. A signed distance field tells you how far it is from the surface. Negative means inside. Positive means outside. Each fit has up to 64 KiB to store a rule for answering that question anywhere in the cube.</p>
+    <p>We checked the answers at 65,536 uniformly sampled points. The root mean square (RMS) error counts large misses more heavily. But the gap takes up very little space. A thin path of negative values across it can join the plates while barely moving the average.</p>
+    <h2>How do we know they touch?</h2>
+    <p>For the first polynomial, we traced a path from the centre of one plate to the centre of the other. Exact arithmetic puts the entire path inside the solid, even between samples. <span class="hint">Choose <b>Through bridge</b> on the first example to cut through the bend in that path.</span></p>
+    <p>For the adaptive fits, we bound the values inside small cubes and check which cubes connect. The floating-point bounds have no general error proof. <b>Undecided</b> means the test ran out of cells. For the other global fits and all networks, we checked for a chain of neighbouring inside samples on the display grid. A grid can miss fine connections.</p>
+    <details>
+      <summary>What is stored and what is drawn?</summary>
+      <p>The global fit uses one Chebyshev polynomial with 25 coefficients along each axis. The adaptive fit divides the cube into smaller cubes and stores local polynomials. The neural network uses sine waves in two hidden layers. We trained it for 10,000 steps per shape with a decreasing learning rate.</p>
+      <p id="sizes"></p>
+      <p>WebGL ray marches the original formula and 3D grids sampled from the Python decoders. The grids store 8-bit values near the surface and clip distances beyond ±0.018. Interpolation can smooth edges and narrow gaps. Orange marks solid in the central half of the original gap. The RMS values come from the full decoders before display sampling. On 36,864 random points in the display boxes, the shader and the decoders disagreed about inside versus outside at 28 points.</p>
+      <p>These are selected development examples. The fits share a storage limit, but use different numbers of samples and different amounts of training time.</p>
+    </details>
+  </article>
+</main>
+<footer>Neural Geometry <span>Development examples</span></footer>
+</body>
+</html>
