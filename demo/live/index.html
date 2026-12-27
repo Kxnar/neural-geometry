@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Live training · Neural Geometry</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+<header>
+  <strong><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 10 16 3l14 7-14 7zM2 19l14 7 14-7M2 14.5l14 7 14-7"/></svg>Neural Geometry</strong>
+  <a href="../#crossing">Plate study</a>
+  <a href="https://github.com/Kxnar/neural-geometry">GitHub ↗</a>
+</header>
+<main>
+  <div class="intro">
+    <div>
+      <h1>Learning <em id="name">a trefoil knot</em></h1>
+      <p>Train a neural network in your browser. Compare it with an adaptive polynomial. Each gets 64 KiB.</p>
+    </div>
+    <div class="selection">
+      <div id="choices" role="group" aria-label="Choose a shape">
+        <button aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M16 22C9 22 1 20 3 16S12 11 17 15S27 27 22 28S11 21 11 14S15 0 19 4S24 13 21 18S12 26 7 26S3 20 7 16S18 10 25 12S31 20 22 22Z"/></svg>Knot</button>
+        <button aria-pressed="false"><svg viewBox="0 0 32 32"><g transform="rotate(-38 16 16)"><ellipse cx="10" cy="16" rx="9" ry="6"/><ellipse cx="22" cy="16" rx="9" ry="6"/></g></svg>Links</button>
+        <button aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M7 6C7 0 25 3 25 7S7 14 7 10S25 7 25 12S7 19 7 15S25 12 25 17S7 24 7 20S25 17 25 22S7 29 7 25S25 22 25 28"/></svg>Spring</button>
+        <button aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M12 8Q16-3 20 8Q32 3 25 15Q36 22 23 23Q23 35 16 26Q9 35 9 23Q-4 22 7 15Q0 3 12 8Z"/></svg>Bloom</button>
+        <button aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M3 9 16 3 29 9V23L16 29 3 23ZM3 9 16 15 29 9M16 15V29"/><ellipse cx="16" cy="9" rx="4" ry="2"/><circle cx="9.5" cy="19" r="3"/><circle cx="22.5" cy="19" r="3"/></svg>Block</button>
+        <button id="upload" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M4 21V27H28V21M16 21V4M8 12 16 4 24 12"/></svg>Mesh</button>
+      </div>
+      <input type="file" accept=".obj,.stl" id="file" hidden>
+      <p>Drop an OBJ or STL here. It stays on your device.</p>
+    </div>
+  </div>
+  <p role="alert" id="alert" hidden></p>
+  <section aria-label="Three views">
+    <div class="viewbar">
+      <div class="modes" role="group" aria-label="Surface display">
+        <button id="normal" aria-pressed="true">Shape</button>
+        <button id="errors" aria-pressed="false">Error map</button>
+      </div>
+      <span id="legend" hidden>0 <i></i> 0.04+</span>
+      <span class="hint">Drag to rotate · Arrow keys work too</span>
+      <button id="rotate" aria-pressed="false" title="Rotate automatically"><svg viewBox="0 0 24 24"><path d="M9 17C-1 16-1 7 12 7S26 16 15 17M6 13 10 17 6 21"/></svg>Rotate</button>
+    </div>
+    <div id="stage">
+      <figure>
+        <div class="slot"></div>
+        <figcaption><h2>Original</h2><span id="source">Formula</span><span>4,096 test points</span></figcaption>
+      </figure>
+      <figure>
+        <div class="slot"></div>
+        <figcaption><h2>Neural network</h2><span id="nn-error"></span><span id="nn-size"></span></figcaption>
+      </figure>
+      <figure>
+        <div class="slot"></div>
+        <figcaption><h2>Adaptive <span>polynomial</span></h2><span id="fit-error"></span><span id="fit-size"></span></figcaption>
+      </figure>
+      <canvas id="view" role="img" tabindex="0" aria-label="Three linked surfaces. Drag or use the arrow keys to rotate. Home resets the view."></canvas>
+    </div>
+  </section>
+  <section aria-label="Training" class="controls">
+    <button id="train" disabled>Loading…</button>
+    <button id="restart" title="Restart training" aria-label="Restart training" disabled><svg viewBox="0 0 24 24"><path d="M4 4V10H10M4 10A8 8 0 1 1 5 16"/></svg></button>
+    <div class="timeline">
+      <div><span id="steps">Step 0 / 768</span><span id="status" role="status"></span><span id="elapsed">0.0 s</span></div>
+      <input type="range" id="scrub" min="0" max="0" value="0" disabled aria-label="Replay saved steps">
+    </div>
+    <button id="replay" disabled>Replay</button>
+  </section>
+  <p id="caption">RMS error measures how far off each fit is at the same 4,096 points held out of training. Lower is better.</p>
+  <footer>
+    <details>
+      <summary>How it works</summary>
+      <p>The network starts as a rough sphere. It learns a signed field from batches of 128 random points in a cube two units wide. Negative values are inside. Two layers of 124 sine units predict the value at each point.</p>
+      <p>The other fit splits the cube where a polynomial misses detail. It uses the project’s degree-five Chebyshev fit with a simpler split rule and fixed-size leaves. Both byte counts include the data needed to answer queries. Training, display and replay memory are extra.</p>
+      <p>The RMS numbers use the full fits. All three views use the same 42³ display grid. Thin parts can disappear between samples. The error map checks both fits at vertices of the original surface.</p>
+      <p>I made the five shapes from formulas for this page. The knot and spring use tubes along curves. The links are two rings, the bloom is a fluted ellipsoid and the block has three round bores.</p>
+      <p>Use closed OBJ or STL meshes up to 4 MiB and 20,000 triangles. Triangulate concave faces first. Self-intersections can confuse the inside test.</p>
+    </details>
+    <p>This short run demonstrates training in your browser. <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/field-results.md">See the project benchmarks ↗</a></p>
+  </footer>
+</main>
+</body>
+</html>
