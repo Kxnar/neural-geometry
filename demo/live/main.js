@@ -10,6 +10,7 @@ const choices = [...$('choices').children];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const names = ['a trefoil knot', 'two links', 'a spring', 'a bloom', 'a drilled block', 'your mesh'];
 const caption = $('caption').textContent;
+const useGPU = new URLSearchParams(location.search).get('gpu') === '1';
 let engine, worker, backend, frames, shape, fit, current, selected, file;
 let mode = 'loading',
     ready = false,
@@ -75,7 +76,7 @@ function update() {
         failed: 'Stopped',
         loading: 'Preparing',
     };
-    const status = [state[mode], backend].filter(Boolean).join(' · ');
+    const status = backend === 'CPU' ? state[mode] + ' · CPU' : state[mode];
     if ($('status').textContent !== status) $('status').textContent = status;
     metrics('nn', frame);
     metrics('fit', fit);
@@ -171,7 +172,7 @@ function choose(index, mesh, auto = false) {
         }
         update();
     };
-    worker.postMessage({ type: 'init', name: choices[index].textContent.trim(), file });
+    worker.postMessage({ type: 'init', name: choices[index].textContent.trim(), file, useGPU });
 }
 choices.slice(0, -1).forEach((b, i) => (b.onclick = () => choose(i)));
 $('upload').onclick = () => $('file').click();

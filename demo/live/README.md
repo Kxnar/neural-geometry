@@ -2,7 +2,7 @@
 
 From the repository root, run `python -m http.server --bind 127.0.0.1 8000 --directory demo` and open [the live page](http://127.0.0.1:8000/live/). The worker needs HTTP or HTTPS. The checked-in files are ready to serve.
 
-The page uses WebGL 2 for drawing and WebGPU compute for training when a hardware adapter is available. Without WebGPU it trains on the CPU using WebAssembly SIMD. Both paths evaluate the learned weights with the same CPU kernel. To rebuild that kernel with Clang and wasm-ld, run `sh demo/live/build.sh`.
+The page draws with WebGL 2 and trains on the CPU using WebAssembly SIMD. For development, append `?gpu=1` to opt in to experimental WebGPU training. Hardware validation is pending. If the device is lost, the CPU resumes from the last displayed weights with fresh Adam moments. Both paths evaluate the weights with the same CPU kernel. To rebuild that kernel with Clang and wasm-ld, run `sh demo/live/build.sh`.
 
 ## Check a run
 
@@ -15,7 +15,7 @@ python -m tests.check_live
 It starts a loopback server and a fresh headless Chromium. The WebGPU check requires a software adapter and fails if unavailable. It uses SwiftShader so no physical GPU is needed.
 
 - Compare all 16,121 CPU gradients for one batch of 128 points with [PyTorch](../../neural_geometry/models.py). Maximum absolute difference allowed is 0.000002.
-- Start CPU and WebGPU from the same weights and compare after each of four Adam steps on the same batches. The largest absolute differences must stay below 0.00005 for weights and 0.0001 for predictions on 256 points. This short test makes no claim that longer runs stay identical.
+- Start CPU and WebGPU from the same weights and compare after each of four Adam steps on the same batches. The largest absolute differences must stay below 0.00005 for weights and 0.0001 for predictions on 256 points. This short test makes no claim that longer runs stay identical. A separate run destroys the software device after step 384 and checks that training finishes on the CPU.
 - Read both models from a 768-step browser run. Check the complete encoded lengths against 65,536 bytes. Recompute the knot distances in Python and check each reported RMS error to 0.000001 on the same 4,096 uniform points. Check the rounded labels too.
 - Refit every encoded leaf with [the Python fitter](../../neural_geometry/adaptive_chebyshev.py). Compare all coefficients within half a quantization step plus floating-point roundoff. The check also exercises the controls, shape changes, mesh inputs and the original cutaways.
 

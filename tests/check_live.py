@@ -191,6 +191,44 @@ def check_scores(page):
         expect(page.locator(f"#{key}-size")).to_have_text(f"{size:,} B")
 
 
+def check_device_loss(page, url):
+    # Intercept only this disposable test worker. Use the real device's
+    # destroy method and keep the page and optimizer code unchanged.
+    setup = """
+        const request = navigator.gpu.requestAdapter.bind(navigator.gpu);
+        navigator.gpu.requestAdapter = () => request({forceFallbackAdapter:true});
+        const create = GPUAdapter.prototype.requestDevice;
+        let device;
+        GPUAdapter.prototype.requestDevice = async function(...args) {
+            if (!this.info.isFallbackAdapter) throw Error('Expected a software adapter');
+            device = await create.apply(this,args);
+            return device;
+        };
+        const send = self.postMessage.bind(self);
+        self.postMessage = (data,...args) => {
+            send(data,...args);
+            if (data.type === 'frame' && data.step === 384) device.destroy();
+        };
+    """
+
+    def instrument(route):
+        response = route.fetch()
+        route.fulfill(response=response, body=setup + response.text())
+
+    page.route("**/worker.js", instrument)
+    page.goto(url + "live/?gpu=1")
+    status = page.locator("#status")
+    expect(status).to_have_text("Ready", timeout=15000)
+    assert page.evaluate("last.ready.backend") == "WebGPU"
+    page.click("#train")
+    expect(status).to_have_text("Complete · CPU", timeout=180000)
+    expect(page.locator("#alert")).to_contain_text("Continuing on CPU")
+    assert page.evaluate("last.frame.step===768 && Number.isFinite(last.frame.rms)")
+    print(
+        "Software device loss at step 384, final RMS", page.evaluate("last.frame.rms")
+    )
+
+
 def check_ui(page, url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -293,6 +331,7 @@ def check_ui(page, url):
     expect(page.locator(".lead")).to_contain_text("150,000")
     page.get_by_role("button", name="Two plates").click()
     expect(page.locator(".lead")).to_contain_text("0.0033")
+    check_device_loss(page, url)
     assert not errors, errors
 
 

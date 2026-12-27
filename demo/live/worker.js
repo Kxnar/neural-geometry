@@ -29,7 +29,7 @@ function snapshot() {
     return { step, bytes, model, rms, heat };
 }
 
-async function prepare({ name, file }) {
+async function prepare({ name, file, useGPU }) {
     if (file) {
         if (file.size > 4194304) throw Error('Mesh too large. Use a file under 4 MiB.');
         sdf = mesh(file.name, await file.arrayBuffer());
@@ -51,10 +51,10 @@ async function prepare({ name, file }) {
     const heat = errors(evaluate(reference, field));
     const adaptive = surface(resolution, evaluate(grid, field));
     postMessage({ type: 'fit', model: adaptive, bytes, rms, heat });
-    if (navigator.gpu) {
+    if (useGPU && navigator.gpu) {
         try {
             const adapter = await navigator.gpu.requestAdapter();
-            if (adapter && !adapter.info?.isFallbackAdapter) {
+            if (adapter) {
                 trainGPU = await gpu(network.weights, adapter);
             }
         } catch {
@@ -80,7 +80,7 @@ async function advance() {
             postMessage({
                 type: 'backend',
                 backend: 'CPU',
-                warning: 'WebGPU stopped. Continuing on CPU with fresh Adam moments.',
+                warning: 'Continuing on CPU with fresh Adam moments.',
             });
         }
     }
