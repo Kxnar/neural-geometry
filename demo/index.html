@@ -9,11 +9,13 @@
   <script defer src="fields.js"></script>
   <script defer src="render.js"></script>
   <script defer src="article.js"></script>
+  <script defer src="bridge-data.js"></script>
+  <script defer src="bridge.js"></script>
 </head>
 <body>
 <header>
   <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 10 16 3l14 7-14 7zM2 19l14 7 14-7M2 14.5l14 7 14-7"/></svg>Neural Geometry</span>
-  <a href="#method">How it works ↓</a>
+  <a href="#crossing">See the proof ↓</a>
   <button id="theme" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor"/></svg>
   </button>
@@ -51,12 +53,46 @@
     <p id="finding" aria-live="polite"></p>
   </section>
 
+  <section id="crossing" aria-labelledby="path-title">
+    <h2 id="path-title">Can you stay inside all the way across?</h2>
+    <p>Take the same route in both fits. Negative means inside.</p>
+    <div class="sections">
+      <figure>
+        <canvas id="global-cut" role="img" aria-label="Side view of the global polynomial. The route bends through the bridge and reaches the upper plate."></canvas>
+        <figcaption>
+          <h3>Global polynomial</h3>
+          <span id="global-state"></span>
+          <output id="global-field" aria-label="Global field value" aria-live="off"></output>
+        </figcaption>
+      </figure>
+      <figure>
+        <canvas id="adaptive-cut" role="img" aria-label="Side view of the adaptive polynomial. The route stops at the edge of the lower plate."></canvas>
+        <figcaption>
+          <h3>Adaptive polynomial</h3>
+          <span id="adaptive-state"></span>
+          <output id="adaptive-field" aria-label="Adaptive field value" aria-live="off"></output>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="trip">
+      <button id="follow" type="button">Follow the path</button>
+      <div class="timeline">
+        <input id="progress" type="range" min="0" value="0" aria-label="Position along the certified path">
+        <div class="stops">
+          <button>Start</button><button>Gap</button><button>End</button>
+        </div>
+      </div>
+    </div>
+    <p class="caption">Side-view illustration of the first plate pair. The adaptive marker stops at the last inside sample. The next value is <span id="outside"></span>, outside the solid.</p>
+    <p class="proof"><a href="#proof">Exact arithmetic</a> bounds the global polynomial along both segments, including the spaces a grid leaves unchecked.</p>
+  </section>
+
   <article id="method">
     <h2>Why can the average miss a bridge?</h2>
     <p>Pick a point. A signed distance field tells you how far it is from the surface. Negative means inside. Positive means outside. Each fit has up to 64 KiB to store a rule for answering that question anywhere in the cube.</p>
     <p>We checked the answers at 65,536 uniformly sampled points. The root mean square (RMS) error counts large misses more heavily. But the gap takes up very little space. A thin path of negative values across it can join the plates while barely moving the average.</p>
-    <h2>How do we know they touch?</h2>
-    <p>For the first polynomial, we traced a path from the centre of one plate to the centre of the other. Exact arithmetic puts the entire path inside the solid, even between samples. <span class="hint">Choose <b>Through bridge</b> on the first example to cut through the bend in that path.</span></p>
+    <h2 id="proof">How do we know they touch?</h2>
+    <p>For the first polynomial, we traced a path from the centre of one plate to the centre of the other. The <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/field-results.md">path test</a> treats the stored coefficients and the three path vertices as exact fractions. It rewrites the polynomial along each segment in a form whose coefficients bound its values. Even the upper bound is negative (<span id="ceiling"></span>). This proof applies to the global polynomial alone. <span class="hint">Choose <b>Through bridge</b> on the first example to cut through the bend in that path.</span></p>
     <p>For the adaptive fits, we bound the values inside small cubes and check which cubes connect. The floating-point bounds have no general error proof. <b>Undecided</b> means the test ran out of cells. For the other global fits and all networks, we checked for a chain of neighbouring inside samples on the display grid. A grid can miss fine connections.</p>
     <details>
       <summary>What is stored and what is drawn?</summary>

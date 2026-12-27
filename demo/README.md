@@ -52,3 +52,26 @@ Across 36,864 comparisons, 28 signs differed. The largest absolute difference
 after clipping Python distances to the display band was 0.002822 units. These
 checks measure texture sampling. Ray steps and screen resolution can also hide
 small features, so the page reports the connectivity tests separately.
+
+## Follow the path
+
+[The side cuts](index.html#crossing) show the plane through the centres of the
+first two plates and the bend used in the [exact test](../tests/test_gap_witness.py).
+The path belongs to the global polynomial. The network has a grid check only.
+
+Run `python -m scripts.export_bridge` to rebuild both cuts and
+[the path data](bridge-data.js). The exporter checks the two display grids
+byte for byte before writing. Use the build above to reproduce them. The data
+includes the original float32 polynomial coefficients and the adaptive file
+so that verification does not depend on getting the same fit on another machine.
+
+Run `python -m pytest -q tests/test_demo_bridge.py` to check the stored data.
+The test repeats the exact Bernstein bound on both world-space segments and
+checks their projection onto the side cuts. With Node installed it also runs
+the browser’s drawing function at all 1,025 slider positions for each fit.
+Every stroke must follow the segments in order, including the bend.
+
+The readout uses samples spaced at 1/512 of each segment. The adaptive marker
+stops at the last negative sample before the first nonnegative one. This locates
+an exit along one route to within a sample step. The separate cell test in the
+four-way view checks connectivity over the whole cube.

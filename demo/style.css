@@ -109,3 +109,46 @@ footer { border-top: 1px solid var(--rule); padding: 20px 0 }
   .toolbar { flex-wrap: wrap }
   #shapes button { padding: 0 5px }
 }
+
+#crossing { margin: 64px auto 0; padding-top: 30px; border-top: 1px solid var(--rule); scroll-margin-top: 12px }
+#crossing h2 { margin: 0 0 12px }
+#crossing p { margin: 0 0 24px; font-size: 18px }
+.sections { display: grid; grid-template-columns: 1fr 1fr; gap: 18px }
+.sections canvas { display: block; width: 100%; aspect-ratio: 1.52; background: var(--wash) }
+.sections figcaption { display: flex; align-items: baseline; padding: 14px 0; gap: 12px }
+.sections h3 { margin: 0; font-size: clamp(15px,1.4vw,18px) }
+.sections span { margin-left: auto; color: var(--muted); font-size: 14px }
+.sections output { font: 600 16px var(--mono); color: var(--accent) }
+.sections [data-stopped] { color: var(--rust) }
+.trip { display: flex; align-items: center; gap: 30px; padding: 8px 0; border-block: 1px solid var(--rule) }
+#follow { background: var(--accent); color: var(--paper); min-width: 166px; font-weight: 600 }
+#follow::before { content: ""; border-block: 5px solid transparent; border-left: 8px solid currentColor; margin-right: 3px }
+#follow.playing::before { border: solid currentColor; border-width: 0 3px; height: 10px; width: 3px }
+#follow:hover { filter: brightness(1.12) }
+.timeline { flex: 1; min-width: 0 }
+#progress { display: block; width: 100%; margin: 0; height: 34px; accent-color: var(--accent); cursor: ew-resize }
+.stops { display: grid; grid-template-columns: 1fr 1fr 1fr }
+.stops button { min-height: 32px; padding-inline: 0 }
+.stops button:first-child { justify-content: start }
+.stops button:last-child { justify-content: end }
+#crossing .caption { color: var(--muted); margin: 14px 0 20px; font-size: 14px }
+#crossing .proof { max-width: 780px; padding-left: 1em; border-left: 3px solid var(--accent) }
+.proof a, article a { color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; margin: 0; padding: 0 }
+#proof { scroll-margin: 24px }
+@media (max-width: 960px) {
+  .sections figcaption { gap: 7px }
+  .sections output { font-size: 14px }
+  .sections span { font-size: 12px }
+}
+@media (max-width: 760px) {
+  #crossing { margin-top: 36px; padding-top: 15px; scroll-margin-top: 0 }
+  #crossing h2 { font-size: 30px; margin-bottom: 8px; text-wrap: balance }
+  #crossing p { font-size: 15px; margin-bottom: 12px }
+  .sections { grid-template-columns: 1fr; gap: 4px }
+  .sections canvas { height: clamp(162px,22vh,260px); aspect-ratio: auto }
+  .sections figcaption { padding: 7px 0 12px; flex-wrap: wrap }
+  .sections h3 { font-size: 14px }
+  .trip { gap: 14px; padding: 3px 0 }
+  #follow { min-width: 124px }
+  #crossing .caption { font-size: 12px; margin: 10px 0 }
+}
