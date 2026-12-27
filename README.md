@@ -1,14 +1,20 @@
-# neural-geometry
+# Neural Geometry
 
-**A small average error can hide a closed gap.** When we compressed a 3D shape to fit in 64 KiB, a Chebyshev polynomial joined two plates that should be 0.05 units apart. Its root-mean-square error was just 0.0033 on 65,536 uniform samples.
+Can you fit two plates in 64 KiB and keep the gap between them?
 
-![Cross-sections of the original plates, the global polynomial with a bridge, and the adaptive field with the gap open](docs/images/thin-gap.png)
+The plates start 0.05 units apart. One polynomial got the average error down to
+0.0033 and **joined the plates together**. A small neural network got the error
+down to 0.0015. Its sampled shape also has a bridge.
 
-[An exact arithmetic test](tests/test_gap_witness.py) proves the bridge exists in the stored polynomial. It bounds the field along an entire path between the plates, including the stretches between sample points.
+[Try it in your browser](https://kxnar.github.io/neural-geometry/demo/). Drag to rotate
+all four shapes. Move the cut through the plates to see where they touch.
 
-The adaptive field on the right keeps this gap open under the same storage limit. Its numerical connectivity test can return `undecided`, and its floating-point bounds have no general error proof. This is a development example. The [study on unseen shapes](results/survival/PROTOCOL.md) has yet to run, and its settings are still open.
+![A cut through the original plates and three 64 KiB fits. Orange marks material in the gap. The global polynomial and the network join the plates. The adaptive fit keeps them apart.](demo/plates.png)
 
-## Try it
+## Run it locally
+
+Open [demo/index.html](demo/index.html) from a copy of the repository. It works
+offline and needs no build. To check the bridge in Python, follow the steps below.
 
 Use Python 3.10 or newer in a virtual environment. From the repository root, install CPU-only PyTorch first. On Linux x86-64 with Python 3.14, the PyTorch 2.16 CPU download alone is about 223 MB. The C++ kernels are optional. Without a compiler, queries fall back to NumPy.
 
@@ -21,10 +27,44 @@ python -m scripts.plot_thin_gap runs/gap.png
 
 [Compare the fields in Python, use the C++ reader or convert a mesh](docs/quickstart.md).
 
-## Results
+Run `python -m scripts.export_demo` to [rebuild the display grids](scripts/export_demo.py)
+on CPU. [How closely does the display match the stored fields?](demo/README.md)
 
-- [Accuracy and fitting cost](docs/field-results.md#the-adaptive-format) · The adaptive format uses millions of labels. With a cap of 15,625 labels, the adaptive fit had 1.9–2.9× the global interpolant’s RMS error across the three groups.
-- [Grid compressors and real scans](docs/real-data.md) · SZ3 had lower whole-volume RMS error in 8 of 12 development families. Adaptive Chebyshev had the lowest near-surface RMS in all nine scan comparisons.
-- [Query speed](docs/field-results.md#query-speed) · For the global polynomial, AVX2 was about 3× faster than optimised NumPy on 1,024 warm torus queries (Ryzen 7 5700U, one thread). The 17× result used a 7.6 MiB block table and excluded its 16–17 ms build time.
+## How can the error be so small?
+
+A signed distance field tells you how far a point is from a surface. Negative means
+inside. Positive means outside. The root mean square (RMS) error measures how far
+the stored answers are from the original distances. We used 65,536 uniformly
+sampled points. Few of them land in the gap.
+
+The global fit uses one Chebyshev polynomial for the whole cube. An
+[exact arithmetic test](tests/test_gap_witness.py) proves that a path from one plate to
+the other lies entirely inside the reconstructed solid, even between samples.
+
+The adaptive fit stores smaller polynomials in different parts of the cube. Its
+numerical test found the first gap open under the same storage limit. The test
+can return `undecided`, as it did for the narrower gap in the demo. Its
+floating-point bounds have no general error proof. The network result comes from
+checking neighbouring grid samples. A grid can miss a thin connection.
+
+These are development examples. When we made this comparison, the
+[study on unseen shapes](results/survival/PROTOCOL.md) had yet to run and its
+settings were still open.
+
+## What does the same storage limit cost?
+
+The adaptive fit asks for millions of distances while it learns the shape. When
+we limited it to the same 15,625 distances as the global polynomial, its RMS error was
+[1.9 to 2.9 times as high](docs/field-results.md#the-adaptive-format) across the three groups.
+
+[On grids and real scans](docs/real-data.md), the grid compressor SZ3 had lower
+RMS error across the whole volume in 8 of 12 development families. Close to the
+surface, the adaptive polynomial had the lowest RMS error in all nine scan comparisons.
+
+[On one CPU thread](docs/field-results.md#query-speed), the AVX2 code evaluated
+the global polynomial about 3 times as fast as optimised NumPy for 1,024 torus
+queries with warm caches on a Ryzen 7 5700U. A lookup table brought that to
+17 times as fast. The table took 7.6 MiB and 16–17 ms to build. That build time
+is excluded from the comparison.
 
 [How the proof works](docs/field-results.md) · [File format](docs/adaptive-format.md) · [Experiments](docs/experiments.md) · [Research history](docs/history.md)
