@@ -24,25 +24,21 @@ const view = {};
 const bend = -.262378998269388;
 const bridgeStep = () => Math.round(500*(1+bend / fields.examples[0].half[1]));
 
-const firstHeading = $('h1').textContent;
-const firstLead = [...$('.lead').childNodes];
 function describe(index) {
     const {models, dims, size} = fields.examples[index];
     const gap = dims.at(-1);
-    const messages = [
-        'An exact test proves the polynomial joined the plates. The adaptive fit keeps them apart. Even with less than half the polynomial’s average error, the network still shows a bridge on the grid.',
-        'Here the plates are only about ' + gap.toFixed(3) + ' units apart. The adaptive fit looks clear in some slices, but the test could not settle the question within 150,000 cells.',
-        'The spheres start about ' + gap.toFixed(3) + ' units apart. The neural network keeps them separate on the grid, with a lower average error than the global polynomial.'
-    ];
-    const heading = [firstHeading, 'Can 64 KiB keep a narrower gap open?', 'Can 64 KiB keep two spheres apart?'][index];
-    $('h1').textContent = heading;
+    const heading = ['Two plates', 'Narrow gap', 'Two spheres'][index];
+    $('h1').textContent = heading + ' · Field cutaways';
     document.title = heading + ' · Neural Geometry';
-    if (index) $('.lead').textContent = messages[index];
-    else $('.lead').replaceChildren(...firstLead);
+    $('.lead').textContent = '64 KiB per model · Gap ' + Number(gap.toFixed(3)) + ' · ' + [
+        'Global RMS ' + models[0].rms.toFixed(4),
+        'Adaptive test undecided at 150,000 cells',
+        '65,536 uniform test points'
+    ][index];
     $('#finding').textContent = [
-        messages[0],
-        'The grid shows a bridge in both the global polynomial and the network.',
-        'All three fits keep the gap open on the grid.'
+        'The global polynomial bridges the gap along a certified path. The network also shows a bridge on the grid despite its lower RMS error.',
+        'Both the global polynomial and the network bridge the gap on the display grid.',
+        'All three fits preserve the gap on the display grid.'
     ][index];
     $('#sizes').textContent = 'For this shape the global polynomial uses ' + models[0].bytes.toLocaleString('en-US') +
         ' bytes, the adaptive fit ' + models[1].bytes.toLocaleString('en-US') + ' and the network ' +

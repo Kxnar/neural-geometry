@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Can 64 KiB keep two plates apart? · Neural Geometry</title>
+  <title>Thin gaps in signed distance fields · Neural Geometry</title>
+  <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="style.css">
   <script defer src="fields.js"></script>
   <script defer src="render.js"></script>
@@ -14,16 +15,20 @@
 </head>
 <body>
 <header>
-  <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 10 16 3l14 7-14 7zM2 19l14 7 14-7M2 14.5l14 7 14-7"/></svg>Neural Geometry</span>
-  <a href="live/">Train a network</a>
-  <a href="#crossing">Proof ↓</a>
-  <button id="theme" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor"/></svg>
-  </button>
+  <strong>Neural Geometry</strong>
+  <nav>
+    <a href="live/">Training</a>
+    <b aria-current="page">Cutaways</b>
+    <a href="#crossing">Bridge proof</a>
+    <button id="theme" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor"/></svg>
+    </button>
+    <a class="repo" href="https://github.com/Kxnar/neural-geometry">GitHub repository</a>
+  </nav>
 </header>
 <main>
-  <h1>Can 64 KiB keep two plates apart?</h1>
-  <p class="lead">The plates start 0.05 units apart. One polynomial welds them together even though its average error is just <strong>0.0033</strong>.</p>
+  <h1>Thin gaps in signed distance fields</h1>
+  <p class="lead"></p>
   <section aria-label="Interactive comparison">
     <div class="toolbar">
       <div id="shapes" role="group" aria-label="Development shape">
@@ -48,16 +53,14 @@
     </div>
     <p id="fallback" hidden>Still views of the centre cut. Rotation and slicing need WebGL 2 and gzip decompression.</p>
     <div class="key">
-      <span><i></i> Material in the middle of the original gap</span>
-      <span class="hint">Drag to rotate · Arrow keys work too</span>
+      <span><i></i> Solid in the central half of the gap</span>
+      <span class="hint">Drag or use arrow keys to rotate</span>
     </div>
     <p id="finding" aria-live="polite"></p>
   </section>
 
   <section id="crossing" aria-labelledby="path-title">
-    <strong class="pair">First plate pair</strong>
-    <h2 id="path-title">Can you stay inside all the way across?</h2>
-    <p>Take the same route in both fits. Negative means inside.</p>
+    <h2 id="path-title">Bridge test · First plate pair</h2>
     <div class="sections">
       <figure>
         <canvas id="global-cut" role="img" aria-label="Side view of the global polynomial. The route bends through the bridge and reaches the upper plate."></canvas>
@@ -85,23 +88,17 @@
         </div>
       </div>
     </div>
-    <p class="caption">Side-view illustration of the first plate pair. The adaptive marker stops at the last inside sample. The next value is <span id="outside"></span>, outside the solid.</p>
-    <p class="proof"><a href="#proof">Exact arithmetic</a> bounds the global polynomial along both segments, including the spaces a grid leaves unchecked.</p>
+    <p class="caption">The adaptive marker stops at the last inside sample. The next field value is <span id="outside"></span>.</p>
   </section>
-
   <article id="method">
-    <h2>Why can the average miss a bridge?</h2>
-    <p>Pick a point. A signed distance field tells you how far it is from the surface. Negative means inside. Positive means outside. Each fit has up to 64 KiB to store a rule for answering that question anywhere in the cube.</p>
-    <p>We checked the answers at 65,536 uniformly sampled points. The root mean square (RMS) error counts large misses more heavily. But the gap takes up very little space. A thin path of negative values across it can join the plates while barely moving the average.</p>
-    <h2 id="proof">How do we know they touch?</h2>
-    <p>For the first polynomial, we traced a path from the centre of one plate to the centre of the other. The <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/field-results.md">path test</a> treats the stored coefficients and the three path vertices as exact fractions. It rewrites the polynomial along each segment in a form whose coefficients bound its values. Even the upper bound is negative (<span id="ceiling"></span>). This proof applies to the global polynomial alone. <span class="hint">Choose <b>Through bridge</b> on the first example to cut through the bend in that path.</span></p>
-    <p>For the adaptive fits, we bound the values inside small cubes and check which cubes connect. The floating-point bounds have no general error proof. <b>Undecided</b> means the test ran out of cells. For the other global fits and all networks, we checked for a chain of neighbouring inside samples on the display grid. A grid can miss fine connections.</p>
+    <h2 id="proof">Connectivity checks</h2>
+    <p>For the first plate pair, the <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/field-results.md">exact path test</a> bounds the global polynomial above by <span id="ceiling"></span> along both segments. The entire path lies inside the fit.</p>
+    <p>Adaptive fits use floating-point cell bounds without a general rounding guarantee. Other global fits and all networks use grid connectivity, which can miss thin bridges.</p>
     <details>
-      <summary>What is stored and what is drawn?</summary>
-      <p>The global fit uses one Chebyshev polynomial with 25 coefficients along each axis. The adaptive fit divides the cube into smaller cubes and stores local polynomials. The neural network uses sine waves in two hidden layers. We trained it for 10,000 steps per shape with a decreasing learning rate.</p>
+      <summary>Models and sampling</summary>
+      <p>Global Chebyshev fit with 25 coefficients per axis, adaptive piecewise polynomials and a sine network with two hidden layers trained for 10,000 steps. RMS errors use 65,536 uniform points from the full decoders.</p>
       <p id="sizes"></p>
-      <p>WebGL ray marches the original formula and 3D grids sampled from the Python decoders. The grids store 8-bit values near the surface and clip distances beyond ±0.018. Interpolation can smooth edges and narrow gaps. Orange marks solid in the central half of the original gap. The RMS values come from the full decoders before display sampling. On 36,864 random points in the display boxes, the shader and the decoders disagreed about inside versus outside at 28 points.</p>
-      <p>These are selected development examples. The fits share a storage limit, but use different numbers of samples and different amounts of training time.</p>
+      <p>The 8-bit display grids clip at ±0.018. In 36,864 random samples, 28 shader signs disagreed with the decoders. These development examples share a storage limit, with different sample counts and training times.</p>
     </details>
   </article>
 </main>

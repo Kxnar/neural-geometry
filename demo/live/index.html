@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Live training · Neural Geometry</title>
+  <link rel="stylesheet" href="../base.css">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="main.js"></script>
 </head>
@@ -12,17 +13,19 @@
 <header>
   <strong>Neural Geometry</strong>
   <nav>
-    <button id="about">How it works</button>
-    <a class="study" href="../#crossing">Plate study</a>
-    <a href="https://github.com/Kxnar/neural-geometry">GitHub</a>
+    <b aria-current="page">Training</b>
+    <a href="../">Cutaways</a>
+    <a href="../#crossing">Bridge proof</a>
+    <button id="about">Method</button>
+    <a class="repo" href="https://github.com/Kxnar/neural-geometry">GitHub repository</a>
   </nav>
 </header>
 <main>
   <section class="intro">
-    <h1 class="training">Watch a neural network learn <span>a shape</span></h1>
-    <p class="training">The gold shape uses adaptive polynomials, with the same 64 KiB limit as the network.</p>
+    <h1 class="training">Signed distance field fitting</h1>
+    <p class="training">64 KiB per model · RMS error on 4,096 held-out points</p>
     <h1 id="filename" class="saved"></h1>
-    <p class="saved">Drag to rotate the saved adaptive fit.</p>
+    <p class="saved">Saved adaptive field</p>
   </section>
   <section class="selection" aria-label="Choose a shape">
     <div id="choices">
@@ -36,7 +39,7 @@
       </button>
     </div>
     <input type="file" accept=".obj,.stl,.ngac" id="file" hidden>
-    <p>Drop OBJ, STL or .ngac. Files stay on your device.</p>
+    <p>Local files · OBJ, STL or .ngac</p>
   </section>
   <div role="alert" id="alert" hidden></div>
   <figure class="network">
@@ -86,24 +89,17 @@
 
 <dialog aria-labelledby="how">
   <form method="dialog"><button aria-label="Close">×</button></form>
-  <h2 id="how">How it works</h2>
-  <p>The blue network starts as a rough sphere. It gets just 768 training steps, about half a minute on a laptop. More training can improve the fit.</p>
-  <p>At each step the network learns from 128 random points. Two layers of 124 sine units predict a signed value at each point. Negative means inside.</p>
-  <p>The browser calculates the gold fit directly from the shape. It divides the space into smaller cubes where the error is higher and fits a degree-five polynomial in each cube. Save downloads the gold fit as a .ngac file.</p>
-  <h3>What does the error mean?</h3>
-  <p>We compare both predictions with the original at the same 4,096 points held out of training. We divide the root mean square error by the longest side of the original shape’s bounding box. Lower is better.</p>
+  <h2 id="how">Model comparison</h2>
+  <p>Two hidden layers of 124 sine units, 768 steps, 128 points per step. The adaptive fit uses degree-five polynomials on an octree.</p>
+  <p>RMS error uses the same 4,096 held-out points for both models, normalised by the longest bounding-box edge. The map shows absolute surface error on the same scale.</p>
   <p id="steps" class="training"></p>
   <p id="numbers"></p>
-  <p>The error map shows the absolute error at points on the original surface. Blue is close and red means at least 2% of the original’s size. Both fits use a coarse grid during training and a 128³ grid when finished. Thin parts can disappear between samples.</p>
-  <h3>What fits in 64 KiB?</h3>
   <p id="bytes"></p>
-  <p>These are the bytes needed to answer queries. Training, display and replay use extra memory.</p>
-  <h3>Shapes</h3>
-  <p>I made the five shapes from formulas. The knot and spring follow curves, the links are two rings, the bloom is a fluted ellipsoid and the block has three round bores.</p>
-  <p>Drop a saved .ngac file here to view it without training. Export STL uses the 128³ grid and closes cuts at the cube boundary. This tab remembers the size and position of your mesh for a matching file. The file itself stores only the fit.</p>
-  <p>Closed OBJ or STL files up to 4 MiB stay on your device. Text files can have up to 20,000 triangles. Triangulate concave faces first. Self-intersections can confuse the inside test.</p>
-  <p>This short browser run is a demonstration. <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/field-results.md">See the project benchmarks</a>.</p>
-  <p><a href="../#crossing">Plate study</a> · <a href="https://github.com/Kxnar/neural-geometry">GitHub</a></p>
+  <p>The 64 KiB limit covers the query model. Display grids reach 128³ after training and can miss thin features.</p>
+  <h3>Local files</h3>
+  <p>Closed OBJ or STL up to 4 MiB. Text meshes allow 20,000 triangles. Triangulate concave faces first. Self-intersections can invalidate signs.</p>
+  <p>Save writes the adaptive fit only. STL export caps the 128³ grid at the boundary. Original coordinates are available for matching meshes in this tab.</p>
+  <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/field-results.md">Full benchmarks</a>
 </dialog>
 </body>
 </html>

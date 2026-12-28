@@ -1,222 +1,78 @@
-:root {
-    --ink: #171a21;
-    --sub: #525d6f;
-    --wash: #e9edf3;
-    --accent: #265ee2;
-    --page: #f6f8fa;
-    --rail: min(4.7vw, 80px);
-    --gap: clamp(10px, 1.5vh, 18px);
-    font: 16px/1.4 system-ui, sans-serif;
-    letter-spacing: -.015em;
-    color: var(--ink);
-    background: var(--page);
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --paper: #14181d; --ink: #edf0f3; --muted: #b3bdc8; --rule: #46505c; --accent: #81bcff; --wash: #222932; --tint: #213d60 }
 }
-* { box-sizing: border-box }
-[hidden] { display: none !important }
-body { width: min(calc(100% - 2*var(--rail)), 1480px); margin: auto }
-header, nav, button, .controls, #legend { display: flex; align-items: center }
-header { justify-content: space-between; height: clamp(68px,10vh,108px) }
-header strong { font-size: 20px; letter-spacing: -.042em; font-weight: 680 }
-nav { gap: 34px }
-button, a { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer }
-nav a, nav button { font-weight: 530; text-decoration: none }
-button { appearance: none; border: none; background: none; padding: 0; justify-content: center; min-height: 44px; gap: 8px }
-button:disabled { opacity: .48; cursor: default }
-button:enabled:hover, a:hover, #rotate[aria-pressed=true] { color: var(--accent) }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
-svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
-p, h1, h2, figure { margin: 0 }
-p { color: var(--sub) }
-
 main {
-    position: relative; display: grid;
-    grid-template-columns: 26% 48% 22%;
-    justify-content: space-between;
-    grid-template-rows: auto auto max-content;
-    min-height: min(940px, 86svh);
-    padding-bottom: 0;
+  display: grid; position: relative; grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-areas: "intro intro selection" "original network adaptive" "controls controls controls" "status status status";
 }
-.intro, .selection { grid-column: 1; position: relative; z-index: 1 }
-.intro { grid-row: 1; align-self: end; padding-bottom: 12px }
-h1 { font-size: clamp(34px,min(3.3vw,5.5vh),56px); line-height: 1.1; letter-spacing: -.043em; font-weight: 665 }
-h1 span { white-space: nowrap }
-.intro p { margin-top: clamp(16px,3vh,34px); line-height: 1.45; max-width: 340px; font-size: clamp(16px,1.25vw,20px) }
-.selection { grid-row: 2; align-self: start; padding-top: clamp(15px,3vh,32px) }
-#choices { display: grid; grid-template-columns: repeat(3,1fr); gap: var(--gap); width: min(100%,32vh,284px) }
-#choices button { min-width: 0; aspect-ratio: 1; border-radius: 14px; background: var(--wash) }
-#choices button:hover { background: #dae2ee }
-#choices img { width: 80%; display: block }
-#choices button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); background: #e3ebfc }
-#choices #upload { background: none; border: 1.7px dashed #a0acbb; color: var(--sub) }
-#upload svg { width: 27px; height: 27px; stroke-width: 1.8 }
-.selection p { font-size: 15px; margin-top: 16px }
-body.drop { outline: 3px dashed var(--accent); outline-offset: 6px }
-#alert { position: absolute; top: 0; left: 25%; width: 55%; z-index: 3; background: #fee4d6; color: #862a14; padding: 1em; border-radius: 10px; text-align: center }
-
-figure { text-align: center; align-self: center; min-width: 0 }
-.network { grid-area: 1 / 2 / 3 / 3 }
-.original { grid-area: 1 / 3 }
-.adaptive { grid-area: 2 / 3 }
-.slot { height: clamp(168px,24svh,260px) }
-.network .slot { height: clamp(442px,65svh,739px) }
-figcaption { font-size: clamp(15px,1.18vw,18px); color: var(--sub); margin: 8px 0 }
-h2 { color: var(--ink); font-size: clamp(17px,1.4vw,22px); line-height: 1.3; letter-spacing: -.033em; font-weight: 640; margin-bottom: 4px }
-.network h2 { font-size: 24px }
-.network figcaption { font-size: 18px }
-figure:not(.original) h2::before { content: ""; display: inline-block; margin-right: 9px; background: var(--accent); width: .53em; height: .53em; vertical-align: .08em; border-radius: 50% }
-figure.adaptive h2::before { background: #e7a50a }
-figcaption span+span:not(:empty)::before { content: "·"; padding: 0 9px }
-#view { position: absolute; grid-area: 1 / 2 / 3 / 4; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none }
+.intro { grid-area: intro; align-self: center; margin: 20px 0 }
+h1 { margin: 0 0 4px; overflow-wrap: anywhere }
+p, figcaption, #status { color: var(--muted); font-size: 14px }
+.selection { grid-area: selection; align-self: center; text-align: right; padding: 12px 0 }
+.selection p { margin-top: 4px; font-size: 13px }
+#choices { display: flex; justify-content: flex-end; gap: 7px }
+#choices button { width: 48px; max-width: 14%; aspect-ratio: 1; padding: 2px; min-width: 0 }
+#choices img { display: block; width: 100% }
+#choices [aria-pressed=true] { color: var(--ink); border-color: var(--accent); background: var(--tint); outline: 1px solid var(--accent) }
+#upload { border-style: dashed }
+body.drop { outline: 2px dashed var(--accent); outline-offset: 6px }
+#alert { position: absolute; top: 0; width: 100%; z-index: 3; background: #fee4d6; color: #862a14; padding: 1em; text-align: center }
+figure { text-align: center; border-top: 1px solid var(--rule); padding: 8px 0 16px }
+.original { grid-area: original }
+.network { grid-area: network }
+.adaptive { grid-area: adaptive }
+.slot { height: min(34vw,405px) }
+figcaption h2 { color: var(--ink); margin-bottom: 5px }
+figcaption span+span:not(:empty)::before { content: " · " }
+#view { position: absolute; grid-area: original-start / 1 / original-end / -1; width: 100%; height: 100%; cursor: grab; touch-action: none }
 #view:active { cursor: grabbing }
-#legend { position: absolute; z-index: 1; pointer-events: none; grid-area: 1 / 2; justify-self: center; gap: 6px; background: var(--page); padding: 5px 10px; border-radius: 6px; font-size: 14px }
-#legend i { width: 108px; height: 10px; background: linear-gradient(to right,#1f4785,#fcc95e 45%,#d41f12) }
-
-.controls { grid-area: 3 / 1 / 4 / -1; gap: clamp(14px,2.05vw,34px); font-weight: 550; font-size: clamp(15px,1.16vw,18px); margin-top: 22px; padding: 18px 28px 18px 20px; background: var(--wash); border-radius: 19px }
-#train { height: 54px; min-width: 136px; padding: 0 19px; background: var(--ink); color: white; border-radius: 11px; gap: 12px }
-@media (hover: hover) {
-    #train:enabled:not(.pause):hover { background: var(--accent) }
-}
-#train:enabled::before { content: ""; width: 0; border-block: 7px solid transparent; border-left: 11px solid }
-#train.pause:enabled::before { width: 5px; height: 15px; border: none; border-inline: 4px solid }
-#elapsed { font-variant-numeric: tabular-nums; min-width: 3em; font-weight: 520 }
-#scrub {
-    margin: 0; appearance: none; flex: 1; min-width: 60px; height: 40px; cursor: ew-resize;
-    background: linear-gradient(to right, var(--accent) var(--progress,0%), #cdd4df var(--progress,0%)) center / 100% 6px no-repeat;
-}
-#scrub::-webkit-slider-thumb { appearance: none; border-radius: 50%; background: var(--accent); width: 16px; height: 16px }
-#scrub::-moz-range-thumb { border: none; border-radius: 50%; background: var(--accent); width: 16px; height: 16px }
-#scrub:disabled { opacity: .55 }
-#rotate svg { width: 24px; height: 24px; stroke-width: 1.6 }
-#errors::before { content: ""; width: 43px; height: 24px; border-radius: 14px; background: #9ba5b3 radial-gradient(circle at 12px center, white 8.5px, transparent 9.5px) }
-#errors[aria-checked=true]::before { background: var(--accent) radial-gradient(circle at calc(100% - 12px) center,white 8.5px,transparent 9.5px) }
-#status { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
-
-dialog { color: var(--ink); background: var(--page); border: 0; border-radius: 18px; padding: clamp(20px,4vw,42px); width: min(94%,615px); max-height: 86svh; line-height: 1.5 }
-dialog::backdrop { background: #12182588 }
-dialog h2 { font-size: 28px }
-dialog h3 { margin: 22px 0 0 }
-dialog p { margin-top: 12px }
-dialog a { color: #194ebf }
-dialog form { float: right; position: sticky; top: 0 }
-dialog button { width: 44px; font-size: 30px; border-radius: 50%; background: var(--wash) }
-
-@media(max-width:1100px), (max-height:760px) {
-    :root { --rail: 3vw }
-    header { height: 68px }
-    main { min-height: 0; grid-template-columns: 27% 44% 25% }
-    .network .slot { height: clamp(370px,59svh,50vw) }
-    .slot { height: clamp(135px,22svh,19vw) }
-    .controls { padding: 11px 16px; margin-top: 13px; gap: 1.55vw }
-    #train { min-width: 100px; height: 48px; padding-inline: 13px }
-    #choices { width: min(100%,32vh,225px); gap: 9px }
-    .selection p { font-size: 14px }
-}
-@media(max-width:940px) {
-    #restart span,#replay span { display: none }
-    #restart, #replay { width: 36px }
-    #choices button { border-radius: 10px }
-    .intro p { font-size: 15px }
-    h1 { font-size: 31px }
-    figcaption { font-size: 14px }
-}
-@media(max-width:760px) {
-    :root { --rail: 5vw }
-    body { width: min(91%,520px) }
-    header { height: 54px }
-    nav .study { display: none }
-    nav { font-size: 14px; gap: 18px }
-    nav a { line-height: 44px }
-    header strong { font-size: 17px }
-    main {
-        display: grid; grid-template-columns: 1fr 1fr;
-        grid-template-rows: auto auto auto auto auto;
-        grid-template-areas: "intro intro" "network network" "controls controls" "original adaptive" "selection selection";
-        padding-bottom: 8px;
-    }
-    .intro { grid-area: intro; padding: 0 }
-    h1 { font-size: clamp(27px,8vw,38px); line-height: 1.07 }
-    .intro p { font-size: 14px; line-height: 1.32; margin: 8px 0 0; max-width: none }
-    .selection { grid-area: selection; padding: 14px 0 0 }
-    #choices { grid-template-columns: repeat(6,1fr); width: 100%; gap: 7px }
-    #upload svg { width: 22px; height: 22px }
-    .selection p { font-size: 13px; text-align: center; margin-top: 6px }
-    #alert { left: 0; width: 100%; grid-area: network }
-    .network { grid-area: network }
-    .original { grid-area: original }
-    .adaptive { grid-area: adaptive }
-    .network .slot { height: min(79vw,34svh); margin-top: 4px; min-height: 235px }
-    .slot { height: min(25vw,11svh); margin-top: 10px }
-    #view { grid-area: 2 / 1 / 5 / -1; touch-action: none }
-    #legend { grid-area: network; top: 2px; font-size: 13px }
-    .network h2 { font-size: 18px }
-    .network figcaption { font-size: 15px }
-    h2 { font-size: clamp(13px,3.8vw,17px); margin-bottom: 3px }
-    figcaption { font-size: clamp(12px,3.45vw,16px); margin: 4px 0 }
-    figcaption span+span:not(:empty)::before { padding: 0 5px }
-    figure:not(.original) h2::before { margin-right: 6px }
-    .controls { grid-area: controls; z-index: 2; margin-top: 12px; font-size: 15px; border-radius: 13px; gap: 2.7vw; padding: 9px 11px }
-    #train.initial { white-space: nowrap; font-size: 14px; gap: 8px }
-    .controls:has(#train.initial) :is(#restart, #replay) { display: none }
-    #train { min-width: 44px; height: 44px; padding: 0 13px; border-radius: 9px }
-    #train:not(.initial):enabled span { display: none }
-    #train:disabled { font-size: 13px; padding: 0 6px }
-    #rotate,#errors { position: absolute; bottom: calc(100% + 16px); font-size: 12px; flex-direction: column; gap: 4px }
-    #rotate { left: 0; min-width: 54px }
-    #errors { right: 0; min-width: 54px }
-    #errors::before { width: 36px; height: 22px }
-    #restart,#replay { min-width: 34px }
-    .controls { position: relative }
-    #scrub { min-width: 38px }
-}
-@media(max-width:380px) {
-    header strong { font-size: 15px }
-    nav { font-size: 13px; gap: 12px }
-    #train { font-size: 13px; padding-inline: 9px; gap: 6px }
-    .controls { gap: 6px }
-    #choices { gap: 3px }
-    #choices button { min-height: 38px }
-    #rotate,#errors { font-size: 11px }
-}
-@media(min-width:761px) {
-    #legend { top: -29px }
-    #replay { min-width: 104px }
-}
-@media(min-width:761px) and (max-width:940px) {
-    #replay { min-width: 36px }
-}
-@media(max-width:760px) {
-    main:has(#legend:not([hidden])) .network .slot {
-        margin-top: 30px;
-        height: calc(min(79vw,34svh) - 26px);
-        min-height: 209px;
-    }
-}
-
-#downloads { position: relative; z-index: 2; margin-top: 7px; display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: center; justify-content: center }
-#coordinates { flex-basis: 100%; text-align: center; font-size: max(12px,.8em); color: var(--sub) }
-#save, main:not(.opened) #export { padding: 0 14px; min-height: 36px; border-radius: 8px; background: var(--wash); color: var(--ink); font-weight: 560 }
-#save:hover { color: var(--accent) }
-#save svg { width: 17px; height: 17px }
+#legend { grid-area: network; align-self: start; justify-self: center; z-index: 1; pointer-events: none; font-size: 13px; background: var(--paper) }
+#legend i { display: inline-block; width: 84px; height: 9px; background: linear-gradient(to right,#1f4785,#fcc95e 45%,#d41f12) }
+.controls { grid-area: controls; display: flex; align-items: center; gap: 10px; border-block: 1px solid var(--rule); padding: 12px 0 }
+#train { background: var(--ink); color: var(--paper); min-width: 110px }
+#elapsed { min-width: 54px; text-align: right; font: 14px var(--mono) }
+#scrub { flex: 1; margin: 0; min-width: 50px; height: 30px; accent-color: var(--accent) }
+#status { grid-area: status; margin-top: 8px }
+#downloads { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px 6px; margin-top: 8px }
+#downloads button { font-size: 13px; padding: 4px 8px; min-height: 30px }
+#coordinates { flex-basis: 100%; font-size: 12px }
 main:not(.opened) .saved, .opened :is(.training,.network,.original), .opened .controls > :not(#rotate,#downloads) { display: none }
-#filename { overflow-wrap: anywhere; font-size: clamp(28px,3vw,44px) }
-.opened .adaptive { grid-area: 1 / 2 / 3 / -1 }
-.opened .adaptive .slot { height: clamp(380px,65svh,739px) }
-.opened .adaptive figcaption { font-size: 18px }
-.opened #downloads { display: grid; justify-items: center; margin: 0 }
-.opened .controls { align-items: flex-start; justify-content: center; background: none; margin-top: 0; gap: 30px }
-.opened #export { background: var(--ink); color: white; border-radius: 10px; padding: 0 20px }
-.opened #export:enabled:hover { background: var(--accent) }
+.opened .adaptive, .opened #view { grid-area: 2 / 1 / 3 / -1 }
+.opened .slot { height: clamp(275px,55vh,620px) }
+.opened .controls { justify-content: center }
+.opened #downloads { margin: 0 }
+dialog { background: var(--paper); color: var(--ink); width: min(93%,610px); padding: 22px; border: 1px solid var(--rule) }
+dialog::backdrop { background: #12182588 }
+dialog form { float: right }
+dialog p { margin: 10px 0 }
+dialog h3 { font-size: 16px; margin: 16px 0 0 }
+@media(max-width:900px) {
+  .controls { gap: 6px }
+  .controls button { padding-inline: 8px }
+  #choices { gap: 5px }
+}
 @media(max-width:760px) {
-    #downloads { margin-top: 4px; gap: 2px 5px }
-    #save, main:not(.opened) #export { min-height: 32px; padding: 0 7px; gap: 4px }
-    #save svg { width: 14px }
-    .original { align-self: start }
-    .selection { padding-top: 5px }
-    .network .slot { height: min(79vw,30svh) }
-    .opened .adaptive { grid-area: network }
-    .opened .adaptive .slot { height: min(91vw,46svh) }
-    .opened .controls { padding: 14px 0 20px }
-    .opened #rotate { position: static; font-size: 15px; flex-direction: row; gap: 8px }
-    .opened #view { grid-area: network }
-    .opened h1 { font-size: 28px }
+  main {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-areas: "intro intro" "selection selection" "controls controls" "network network" "original adaptive" "status status";
+  }
+  .intro { margin: 14px 0 0 }
+  .intro p, figcaption { font-size: 13px }
+  .selection { text-align: center; padding: 10px 0 }
+  #choices { justify-content: center; gap: 2.5% }
+  .slot { height: min(36vw,195px) }
+  .network .slot { height: min(58vw,265px) }
+  figure { padding: 4px 0 10px }
+  .network, .opened .adaptive { border-top: none }
+  figcaption h2 { font-size: clamp(15px,4vw,19px); margin-bottom: 2px }
+  #view { grid-area: 4 / 1 / 6 / -1 }
+  #downloads button { font-size: 12px; padding: 3px 5px; gap: 2px }
+  #save svg, .controls svg { display: none }
+  .controls { flex-wrap: wrap; justify-content: space-between; padding: 8px 0 }
+  .controls button { padding: 5px; font-size: 12px }
+  #train { min-width: 88px }
+  #scrub { flex: 1 0 calc(100% - 170px) }
+  .opened .adaptive, .opened #view { grid-area: 4 / 1 / 5 / -1 }
+  .opened .slot { height: min(85vw,380px) }
+  main:has(#legend:not([hidden])) .network { padding-top: 20px }
 }

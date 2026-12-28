@@ -45,7 +45,7 @@ The network gets 768 training steps and uses 64,492 bytes for each shape. The br
 | Drilled block | 0.00601831 | 0.00067028 | 0.52% | 0.06% | 65,064 | 2,409 |
 | Uploaded tetrahedron | 0.00539349 | 0.00027750 | 0.37% | 0.02% | 65,196 | 3,305 |
 
-The tetrahedron comes from the [file checks](../../tests/check_ngac.py). The [README recording](training.gif) shows the trefoil run at about 1.4× speed, then the error map and the saved field. It skips the wait for the final 128³ surfaces and for the file to reopen. The [project benchmarks](../../docs/field-results.md) use a different fitting procedure.
+The tetrahedron comes from the [file checks](../../tests/check_ngac.py). The [README recording](training.gif) replays selected CPU checkpoints at uneven step intervals, then shows the error map and the reopened field. The [project benchmarks](../../docs/field-results.md) use a different fitting procedure.
 
 ## Reading the display
 

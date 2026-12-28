@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #171d26;
+  --muted: #495766;
+  --rule: #bcc6cf;
+  --accent: #064fa3;
+  --rust: #af3e12;
+  --wash: #f2f4f6;
+  --tint: #e3edfa;
+  --mono: 'Courier New', monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #14181d;
+  --ink: #edf0f3;
+  --muted: #b3bdc8;
+  --rule: #46505c;
+  --accent: #81bcff;
+  --rust: #ffa673;
+  --wash: #222932;
+  --tint: #213d60;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  width: min(93%, 1120px); margin: auto; background: var(--paper); color: var(--ink);
+  font: 15px/1.5 Arial, sans-serif; font-variant-numeric: tabular-nums;
+}
+header, nav { display: flex; align-items: center; justify-content: space-between; gap: 16px }
+header { padding: 18px 0 10px; border-bottom: 2px solid var(--ink) }
+header strong, h1, h2 { font-family: Georgia, 'Times New Roman', serif; line-height: 1.2 }
+header strong { font-size: 22px }
+nav { flex: 1; justify-content: center; gap: 22px }
+nav .repo { position: absolute; right: 0 }
+header:has(nav .repo) { position: relative; padding-right: 140px }
+.repo { font-weight: bold }
+a, #about { color: var(--accent); text-decoration: underline; text-underline-offset: 2px }
+h1 { font-size: 31px; margin: 21px 0 4px }
+h2 { font-size: 21px; margin: 0 }
+p, figure { margin: 0 }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  color: var(--ink); background: var(--wash); font: 14px Arial, sans-serif;
+  padding: 5px 12px; min-height: 34px; border: 1px solid var(--rule); border-radius: 2px; cursor: pointer;
+}
+button:disabled { opacity: .48; cursor: default }
+button:enabled:hover { border-color: var(--accent) }
+button[aria-pressed=true], button[aria-checked=true] { background: var(--ink); color: var(--paper) }
+#about, #theme { font: inherit; border: none; padding: 0; min-height: 0; background: none }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+@media(max-width:760px) {
+  header, header:has(nav .repo) { flex-wrap: wrap; padding: 12px 0 8px; gap: 9px }
+  header strong { font-size: 18px }
+  nav { order: 1; flex: auto; width: 100%; justify-content: space-between; gap: 6px; font-size: 13px }
+  nav .repo { top: 13px }
+  .repo { font-size: 13px }
+  h1 { font-size: 26px; margin-top: 16px }
+  h2 { font-size: 19px }
+  button { font-size: 13px; padding: 6px 8px }
+}

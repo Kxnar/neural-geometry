@@ -1,12 +1,12 @@
 # Neural Geometry
 
-Neural Geometry compares how well small neural networks and polynomials can store a 3D shape in 64 KiB.
+Neural networks and polynomial fits for 3D signed distance fields under a 64 KiB limit.
 
-[Train a network in your browser](https://kxnar.github.io/neural-geometry/demo/live/) · [Explore the plate cutaways](https://kxnar.github.io/neural-geometry/demo/) · [Follow the bridge proof](https://kxnar.github.io/neural-geometry/demo/#crossing)
+[Live training](https://kxnar.github.io/neural-geometry/demo/live/) · [Field cutaways](https://kxnar.github.io/neural-geometry/demo/) · [Bridge proof](https://kxnar.github.io/neural-geometry/demo/#crossing)
 
-[![A network learns a trefoil knot beside an adaptive polynomial. The saved knot reopens at the end.](demo/live/training.gif)](https://kxnar.github.io/neural-geometry/demo/live/)
+[![Trefoil knot, network training checkpoints and adaptive fit, followed by the error map and reopened field.](demo/live/training.gif)](https://kxnar.github.io/neural-geometry/demo/live/)
 
-CPU training at about 1.4× speed. The recording skips the wait for the final surfaces. [Run the live demo and its checks locally](demo/live/README.md).
+Selected checkpoints from 768 CPU training steps. [Browser setup and checks](demo/live/README.md).
 
 ## Run it locally
 
