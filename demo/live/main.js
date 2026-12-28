@@ -90,7 +90,7 @@ function update() {
     $('save').hidden = opened || !fit;
     $('downloads').hidden = !fit;
     $('export').disabled = !fineFit || exporting || fieldFailed || !fineFit.model.faces.length;
-    $('coordinates').textContent = transform ? 'Original coordinates' : 'Normalized coordinates';
+    $('coordinates').textContent = transform ? 'Original size and position' : 'Standard size';
     if (opened) {
         $('fit-error').textContent = fit ? fit.size.toLocaleString('en-US') + ' bytes' : '';
         $('fit-size').textContent = '';

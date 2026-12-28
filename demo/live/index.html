@@ -87,8 +87,9 @@
 <dialog aria-labelledby="how">
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2 id="how">How it works</h2>
-  <p>The blue network starts as a rough sphere. On each step it learns from 128 random points. Two layers of 124 sine units predict a signed value at each point. Negative means inside.</p>
-  <p>The gold fit divides the space into smaller cubes where it needs more detail. It fits a degree-five polynomial in each cube. This version uses a simpler split rule. Save downloads the gold fit as a .ngac file.</p>
+  <p>The blue network starts as a rough sphere. It gets just 768 training steps, about half a minute on a laptop. More training can improve the fit.</p>
+  <p>At each step the network learns from 128 random points. Two layers of 124 sine units predict a signed value at each point. Negative means inside.</p>
+  <p>The browser calculates the gold fit directly from the shape. It divides the space into smaller cubes where the error is higher and fits a degree-five polynomial in each cube. Save downloads the gold fit as a .ngac file.</p>
   <h3>What does the error mean?</h3>
   <p>We compare both predictions with the original at the same 4,096 points held out of training. We divide the root mean square error by the longest side of the original shape’s bounding box. Lower is better.</p>
   <p id="steps" class="training"></p>

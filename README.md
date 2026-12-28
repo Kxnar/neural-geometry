@@ -4,9 +4,9 @@ Neural Geometry compares how well small neural networks and polynomials can stor
 
 [Train a network in your browser](https://kxnar.github.io/neural-geometry/demo/live/) · [Explore the plate cutaways](https://kxnar.github.io/neural-geometry/demo/) · [Follow the bridge proof](https://kxnar.github.io/neural-geometry/demo/#crossing)
 
-[![A network learns a trefoil knot beside an adaptive polynomial. CPU training shown at twice normal speed.](demo/live/training.gif)](https://kxnar.github.io/neural-geometry/demo/live/)
+[![A network learns a trefoil knot beside an adaptive polynomial. The saved knot reopens at the end.](demo/live/training.gif)](https://kxnar.github.io/neural-geometry/demo/live/)
 
-CPU training at 2× speed. [Run the live demo and its checks locally](demo/live/README.md).
+CPU training at about 1.4× speed. The recording skips the wait for the final surfaces. [Run the live demo and its checks locally](demo/live/README.md).
 
 ## Run it locally
 

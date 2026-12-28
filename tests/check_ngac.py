@@ -108,7 +108,7 @@ def check_open(page, path):
             return a.length===b.length && a.every((x,i)=>x===b[i]);
         })""")
     expect(page.locator("#coordinates")).to_have_text(
-        "Original coordinates" if path.stem == "mesh" else "Normalized coordinates"
+        "Original size and position" if path.stem == "mesh" else "Standard size"
     )
     data = export(page)
     check_stl(data)
@@ -160,7 +160,7 @@ def check_coordinates(page, folder):
     drop(page, "box.obj", box.encode())
     path = save(page, folder)
     expect(page.locator("#export")).to_be_enabled(timeout=15000)
-    expect(page.locator("#coordinates")).to_have_text("Original coordinates")
+    expect(page.locator("#coordinates")).to_have_text("Original size and position")
     box_stl = export(page)
     vertices = check_stl(box_stl)
     bounds = np.stack([vertices.min(axis=0), vertices.max(axis=0)])
@@ -176,10 +176,10 @@ def check_coordinates(page, folder):
     # identical contents must restore exactly the same STL.
     drop(page, path.name, (folder / "knot.ngac").read_bytes())
     expect(page.locator("#status")).to_have_text("Opened", timeout=15000)
-    expect(page.locator("#coordinates")).to_have_text("Normalized coordinates")
+    expect(page.locator("#coordinates")).to_have_text("Standard size")
     drop(page, "renamed.ngac", path.read_bytes())
     expect(page.locator("#status")).to_have_text("Opened", timeout=15000)
-    expect(page.locator("#coordinates")).to_have_text("Original coordinates")
+    expect(page.locator("#coordinates")).to_have_text("Original size and position")
     assert export(page) == box_stl
 
     # A centered sheet with thickness 2% of its span falls between the

@@ -12,7 +12,7 @@ The viewer accepts raw `.ngac` files up to 65,536 bytes. It checks the header, c
 
 **Export STL** writes the gold fit from that grid. Where a surface crosses the edge of the cube, the viewer caps the cut at the cube boundary. Details smaller than the sample spacing can disappear. The STL can be much larger than the field and can exceed the viewer’s 4 MiB input limit. Text meshes also have a 20,000-triangle limit.
 
-An uploaded mesh exports at its original size and position. The page remembers that transform in memory for byte-identical fields reopened in the same tab. If two uploads give identical files, the latest transform applies. Reloading clears the transforms. Built-ins and standalone files use the normalized cube from −1 to 1. The file format carries no source coordinates.
+**Original size and position** restores the uploaded mesh’s scale and offset. The page remembers that transform in memory for byte-identical fields reopened in the same tab. If two uploads give identical files, the latest transform applies. Reloading clears the transforms. **Standard size** uses the cube from −1 to 1 for built-ins and standalone files. The file format carries no source coordinates.
 
 ## Check a run
 
@@ -24,13 +24,28 @@ python -m tests.check_live
 
 It starts a loopback server and a fresh headless Chromium. The WebGPU check requires a software adapter and fails if unavailable. It uses SwiftShader so no physical GPU is needed.
 
-- Download all five built-in fits and a dropped tetrahedron. Re-encode each set of integer coefficients with the Python writer and require identical bytes. Compare browser queries against both repository readers at 4,096 random points and 729 grid points, including cell faces. The maximum absolute tolerance is 0.000002 field units. Reopen the downloads, verify identical grids and triangles, export STL and reject damaged files.
-- Check that each STL edge occurs twice in opposite directions, including for a plane cut by the cube. Check the six bounds of an off-center box within one grid interval. Verify that renaming its saved field keeps the transform and that an unrelated file with the same name gets normalized coordinates.
+- Download all five built-in fits and a dropped tetrahedron. Re-encode each set of integer coefficients with the Python writer and require identical bytes. Compare browser queries against both repository readers at 4,096 random points and 729 grid points, including cell faces. The maximum absolute tolerance is 0.000002 field units. Check that each example gets a different leaf count. Reopen the downloads and require identical 128³ grids and triangles. Also open a degree-eight field written in Python and reject 11 damaged or oversized files.
+- Check that each STL edge occurs twice in opposite directions, including for a plane cut by the cube. Check the six bounds of an off-center box within one grid interval. Verify that renaming its saved field keeps the transform and that an unrelated file with the same name uses standard size. Reimport the exported knot and test the 43³ preview on a thin sheet.
 - Compare all 16,121 CPU gradients for one batch of 128 points with [PyTorch](../../neural_geometry/models.py). Maximum absolute difference allowed is 0.000002.
 - Start CPU and WebGPU from the same weights and compare after each of four Adam steps on the same batches. The largest absolute differences must stay below 0.00005 for weights and 0.0001 for predictions on 256 points. This short test makes no claim that longer runs stay identical. A separate run destroys the software device after step 384 and checks that training finishes on the CPU.
 - Read both models from a 768-step browser run. Check the complete encoded lengths against 65,536 bytes. Recompute the knot distances in Python and check each reported RMS error to 0.000001 on the same 4,096 uniform points. Check the percentage labels, exact byte counts and underlying errors in **How it works**.
-- Refit every encoded leaf with [the Python fitter](../../neural_geometry/adaptive_chebyshev.py). Compare all coefficients within half a quantization step plus floating-point roundoff. The check also exercises the controls, shape changes, mesh inputs and the original cutaways.
+- Refit all 2,647 leaves of the saved knot with [the Python fitter](../../neural_geometry/adaptive_chebyshev.py). Compare all coefficients within half a quantization step plus floating-point roundoff. Scrub between preview and final grids, check the error colours against the original vertex count and exercise the keyboard controls, mesh inputs and original cutaways.
 - Check the shading normals on a smooth tilted tube against its analytic normals. The maximum angle away from the ends must stay below 0.5°.
+
+## CPU examples
+
+The network gets 768 training steps and uses 64,492 bytes for each shape. The browser fits the gold model directly to the shape. The two methods share the 65,536-byte limit and the same 4,096 held-out points. RMS is in field units. The percentages divide it by the longest side of the original bounding box.
+
+| Shape | Network RMS | Adaptive RMS | Network error | Adaptive error | Adaptive bytes | Leaves |
+|---|---:|---:|---:|---:|---:|---:|
+| Trefoil knot | 0.00519645 | 0.00050228 | 0.32% | 0.03% | 65,269 | 2,647 |
+| Links | 0.00440486 | 0.00044338 | 0.29% | 0.03% | 65,342 | 2,878 |
+| Spring | 0.00643527 | 0.00064505 | 0.42% | 0.04% | 65,106 | 2,990 |
+| Bloom | 0.01395498 | 0.00020909 | 0.95% | 0.01% | 65,083 | 4,012 |
+| Drilled block | 0.00601831 | 0.00067028 | 0.52% | 0.06% | 65,064 | 2,409 |
+| Uploaded tetrahedron | 0.00539349 | 0.00027750 | 0.37% | 0.02% | 65,196 | 3,305 |
+
+The tetrahedron comes from the [file checks](../../tests/check_ngac.py). The [README recording](training.gif) shows the trefoil run at about 1.4× speed, then the error map and the saved field. It skips the wait for the final 128³ surfaces and for the file to reopen. The [project benchmarks](../../docs/field-results.md) use a different fitting procedure.
 
 ## Reading the display
 
@@ -46,6 +61,6 @@ The network has the project's two layers of 124 sine units at frequency 30 and a
 
 The project’s C++ implementation reads adaptive fields. The worker ports the Python fitter’s degree-five Chebyshev basis, seven Gauss points per axis, weighted projection, border checks and near-surface emphasis. It splits the highest weighted error first after two mandatory levels. The split score integrates squared projection error over the cell, with extra weight near zero. Quadrature nodes and border probes are deterministic. Neither scoring points nor training samples enter the split or precision choices.
 
-A second worker packs the projections in the [repository format](../../docs/adaptive-format.md). It rewrites each parent polynomial in the child’s coordinates and quantizes the residual with zero growth and a base step of 2⁻¹². Larger cells and cells near the surface can use finer steps. The worker measures the actual stream, estimates how many more splits fit, and bisects if it overshoots. It keeps the largest valid tree it tried. To bound computation, it stops within 0.8% of the byte limit, after nine encodes, at depth eight or after 640 splits. The page decodes those bytes before drawing or measuring the fit.
+The adaptive worker packs the projections in the [repository format](../../docs/adaptive-format.md). It rewrites each parent polynomial in the child’s coordinates and quantizes the residual with zero growth and a base step of 2⁻¹². Larger cells and cells near the surface can use finer steps. The worker measures the actual stream, estimates how many more splits fit, and bisects if it overshoots. It keeps the largest valid tree it tried. To bound computation, it stops within 0.8% of the byte limit, after nine encodes, at depth eight or after 640 splits. The page decodes those bytes before drawing or measuring the fit.
 
 Both predictions use the same 42³ preview grid during training. If the original is invisible, both predictions use 43³ to sample the center planes. The original can fall back to 128³ if both previews miss it. Workers resample all three fields on 128³ grids for the last frame. They switch both predictions together, including on replay. Surface nets join zero crossings. The error map uses full predictions at the original mesh vertices. Each replay frame keeps its colours, surface and weights. The display data is separate from the models.
