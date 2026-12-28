@@ -1,4 +1,4 @@
-// The curve and mesh share a bounding-volume hierarchy. Only the subdivision
+// Search curves with a bounding-volume hierarchy. Only the subdivision
 // points of a curve are stored. Distances are to whole segments, not vertices.
 function tree(items) {
     const lo = [Infinity, Infinity, Infinity],
@@ -142,7 +142,8 @@ function triangles(file, bytes) {
     if (/\.stl$/i.test(file) && 84 + 50 * count === bytes.byteLength) {
         for (let i = 0; i < count; i++) {
             const vertex = (k) => [0, 4, 8].map((j) => view.getFloat32(96 + 50 * i + 12 * k + j, true));
-            add(vertex(0), vertex(1), vertex(2));
+            // The 4 MiB file cap already bounds binary STL at 83,884 faces.
+            faces.push([vertex(0), vertex(1), vertex(2)]);
         }
     } else {
         const obj = /\.obj$/i.test(file);
@@ -174,52 +175,123 @@ function triangles(file, bytes) {
     return faces;
 }
 
-function triangle([a, b, c]) {
-    const u = sub(b, a),
-        v = sub(c, a);
-    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    const area2 = dot(n, n),
-        uu = dot(u, u),
-        uv = dot(u, v),
-        vv = dot(v, v);
-    check(area2 > 1e-24, 'Broken mesh. Remove zero-area triangles.');
-    const ab = segment(a, b),
-        bc = segment(b, c),
-        ca = segment(c, a);
+// Keep mesh data contiguous. A 4 MiB binary STL can contain 83,884
+// triangles. Per-edge closures would stay live for every query.
+function meshField(faces) {
+    const count = faces.length;
+    const order = Uint32Array.from(faces, (_, i) => i);
+    const centers = new Float64Array(3 * count);
+    // Each leaf holds complete triangles in its traversal order. The last
+    // four entries store dot products used for the barycentric test.
+    const stride = 16;
+    const data = new Float64Array(stride * count);
+    for (let i = 0; i < count; i++) {
+        const [a, b, c] = faces[i];
+        for (let j = 0; j < 3; j++) centers[3 * i + j] = a[j] + b[j] + c[j];
+    }
+    function build(first, end) {
+        const lo = [Infinity, Infinity, Infinity],
+            hi = [-Infinity, -Infinity, -Infinity];
+        for (let i = first; i < end; i++)
+            for (const v of faces[order[i]])
+                for (let j = 0; j < 3; j++) {
+                    lo[j] = Math.min(lo[j], v[j]);
+                    hi[j] = Math.max(hi[j], v[j]);
+                }
+        if (end - first <= 4) {
+            for (let i = first; i < end; i++) {
+                const [a, b, c] = faces[order[i]];
+                const u = sub(b, a),
+                    v = sub(c, a);
+                const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+                const area = dot(n, n);
+                check(area > 1e-24, 'Broken mesh. Remove zero-area triangles.');
+                const at = i * stride;
+                data.set(a, at);
+                data.set(b, at + 3);
+                data.set(c, at + 6);
+                data.set(n, at + 9);
+                data[at + 12] = dot(u, u);
+                data[at + 13] = dot(u, v);
+                data[at + 14] = dot(v, v);
+                data[at + 15] = area;
+            }
+            return { lo, hi, begin: first * stride, end: end * stride };
+        }
+        const span = sub(hi, lo),
+            axis = span.indexOf(Math.max(...span));
+        order.subarray(first, end).sort((a, b) => centers[3 * a + axis] - centers[3 * b + axis]);
+        const mid = (first + end) >> 1;
+        return { lo, hi, left: build(first, mid), right: build(mid, end) };
+    }
+    const root = build(0, count);
+    function segment2(i, j, x, y, z) {
+        x -= data[i];
+        y -= data[i + 1];
+        z -= data[i + 2];
+        const dx = data[j] - data[i],
+            dy = data[j + 1] - data[i + 1],
+            dz = data[j + 2] - data[i + 2];
+        const t = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) / (dx * dx + dy * dy + dz * dz)));
+        return (x - t * dx) ** 2 + (y - t * dy) ** 2 + (z - t * dz) ** 2;
+    }
+    function squared(i, x, y, z) {
+        const dx = x - data[i],
+            dy = y - data[i + 1],
+            dz = z - data[i + 2];
+        const s =
+            dx * (data[i + 3] - data[i]) +
+            dy * (data[i + 4] - data[i + 1]) +
+            dz * (data[i + 5] - data[i + 2]);
+        const t =
+            dx * (data[i + 6] - data[i]) +
+            dy * (data[i + 7] - data[i + 1]) +
+            dz * (data[i + 8] - data[i + 2]);
+        const l = data[i + 14] * s - data[i + 13] * t,
+            m = data[i + 12] * t - data[i + 13] * s;
+        if (l >= 0 && m >= 0 && l + m <= data[i + 15])
+            return (data[i + 9] * dx + data[i + 10] * dy + data[i + 11] * dz) ** 2 / data[i + 15];
+        return Math.min(
+            segment2(i, i + 3, x, y, z),
+            segment2(i + 3, i + 6, x, y, z),
+            segment2(i + 6, i, x, y, z)
+        );
+    }
+    function closest(node, x, y, z, best) {
+        if (!node.left) {
+            for (let i = node.begin; i < node.end; i += stride) best = Math.min(best, squared(i, x, y, z));
+            return best;
+        }
+        const { left, right } = node;
+        const a = bound(left, x, y, z),
+            b = bound(right, x, y, z);
+        if (Math.min(a, b) < best) best = closest(a < b ? left : right, x, y, z, best);
+        if (Math.max(a, b) < best) best = closest(a < b ? right : left, x, y, z, best);
+        return best;
+    }
     // A half-open ray test handles shared edges once, even at vertices.
     function edge(p, q, y, z) {
-        if (p[2] > z === q[2] > z) return false;
-        if (p[2] > q[2]) [p, q] = [q, p];
-        return y < p[1] + ((q[1] - p[1]) * (z - p[2])) / (q[2] - p[2]);
+        if (data[p + 2] > z === data[q + 2] > z) return false;
+        if (data[p + 2] > data[q + 2]) [p, q] = [q, p];
+        return (
+            y < data[p + 1] + ((data[q + 1] - data[p + 1]) * (z - data[p + 2])) / (data[q + 2] - data[p + 2])
+        );
     }
-    return {
-        vertices: [a, b, c],
-        hit(x, y, z) {
-            if (n[0] === 0 || ((x - a[0]) * n[0] + (y - a[1]) * n[1] + (z - a[2]) * n[2]) * n[0] >= 0)
-                return 0;
-            return edge(a, b, y, z) ^ edge(b, c, y, z) ^ edge(c, a, y, z);
-        },
-        squared(x, y, z) {
-            const dx = x - a[0],
-                dy = y - a[1],
-                dz = z - a[2];
-            const s = dx * u[0] + dy * u[1] + dz * u[2],
-                t = dx * v[0] + dy * v[1] + dz * v[2];
-            const l = vv * s - uv * t,
-                m = uu * t - uv * s;
-            if (l >= 0 && m >= 0 && l + m <= area2) return (n[0] * dx + n[1] * dy + n[2] * dz) ** 2 / area2;
-            return Math.min(ab(x, y, z), bc(x, y, z), ca(x, y, z));
-        },
-    };
-}
-
-function inside(node, x, y, z) {
-    const { lo, hi, items } = node;
-    if (x > hi[0] || y < lo[1] || y > hi[1] || z < lo[2] || z > hi[2]) return 0;
-    if (!items) return inside(node.left, x, y, z) ^ inside(node.right, x, y, z);
-    let parity = 0;
-    for (const face of items) parity ^= face.hit(x, y, z);
-    return parity;
+    function inside(node, x, y, z) {
+        const { lo, hi } = node;
+        if (x > hi[0] || y < lo[1] || y > hi[1] || z < lo[2] || z > hi[2]) return 0;
+        if (node.left) return inside(node.left, x, y, z) ^ inside(node.right, x, y, z);
+        let parity = 0;
+        for (let i = node.begin; i < node.end; i += stride) {
+            const nx = data[i + 9];
+            const side =
+                (x - data[i]) * nx + (y - data[i + 1]) * data[i + 10] + (z - data[i + 2]) * data[i + 11];
+            if (nx === 0 || side * nx >= 0) continue;
+            parity ^= edge(i, i + 3, y, z) ^ edge(i + 3, i + 6, y, z) ^ edge(i + 6, i, y, z);
+        }
+        return parity;
+    }
+    return (x, y, z) => (inside(root, x, y, z) ? -1 : 1) * sqrt(closest(root, x, y, z, Infinity));
 }
 
 export function mesh(name, bytes) {
@@ -255,8 +327,8 @@ export function mesh(name, bytes) {
         [...edges.values()].every((n) => n === 2),
         'Open or non-manifold mesh. Each edge needs two triangles.'
     );
-    const root = tree(faces.map(triangle));
-    const distance = (x, y, z) => (inside(root, x, y, z) ? -1 : 1) * sqrt(nearest(root, x, y, z));
+    const distance = meshField(faces);
     distance.span = span;
+    distance.transform = { scale: size / span, center: lo.map((x, i) => x + (hi[i] - x) / 2) };
     return distance;
 }

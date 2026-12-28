@@ -32,7 +32,7 @@ main {
     position: relative; display: grid;
     grid-template-columns: 26% 48% 22%;
     justify-content: space-between;
-    grid-template-rows: 1fr 1fr auto;
+    grid-template-rows: auto auto max-content;
     min-height: min(940px, 86svh);
     padding-bottom: 0;
 }
@@ -192,22 +192,27 @@ dialog button { width: 44px; font-size: 30px; border-radius: 50%; background: va
     }
 }
 
-#save { position: relative; z-index: 2; margin: 7px auto 0; padding: 0 14px; min-height: 36px; border-radius: 8px; background: var(--wash); color: var(--ink); font-weight: 560 }
+#downloads { position: relative; z-index: 2; margin-top: 7px; display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: center; justify-content: center }
+#coordinates { flex-basis: 100%; text-align: center; font-size: max(12px,.8em); color: var(--sub) }
+#save, main:not(.opened) #export { padding: 0 14px; min-height: 36px; border-radius: 8px; background: var(--wash); color: var(--ink); font-weight: 560 }
 #save:hover { color: var(--accent) }
 #save svg { width: 17px; height: 17px }
-main:not(.opened) .saved, .opened :is(.training,.network,.original), .opened .controls > :not(#rotate,#export) { display: none }
+main:not(.opened) .saved, .opened :is(.training,.network,.original), .opened .controls > :not(#rotate,#downloads) { display: none }
 #filename { overflow-wrap: anywhere; font-size: clamp(28px,3vw,44px) }
 .opened .adaptive { grid-area: 1 / 2 / 3 / -1 }
 .opened .adaptive .slot { height: clamp(380px,65svh,739px) }
 .opened .adaptive figcaption { font-size: 18px }
-.opened .controls { justify-content: center; background: none; margin-top: 0; gap: 30px }
-#export { background: var(--ink); color: white; border-radius: 10px; padding: 0 20px }
-#export:enabled:hover { background: var(--accent) }
+.opened #downloads { display: grid; justify-items: center; margin: 0 }
+.opened .controls { align-items: flex-start; justify-content: center; background: none; margin-top: 0; gap: 30px }
+.opened #export { background: var(--ink); color: white; border-radius: 10px; padding: 0 20px }
+.opened #export:enabled:hover { background: var(--accent) }
 @media(max-width:760px) {
-    #save { min-height: 32px; margin-top: 4px }
+    #downloads { margin-top: 4px; gap: 2px 5px }
+    #save, main:not(.opened) #export { min-height: 32px; padding: 0 7px; gap: 4px }
+    #save svg { width: 14px }
     .original { align-self: start }
     .selection { padding-top: 5px }
-    .network .slot { height: min(79vw,32svh) }
+    .network .slot { height: min(79vw,30svh) }
     .opened .adaptive { grid-area: network }
     .opened .adaptive .slot { height: min(91vw,46svh) }
     .opened .controls { padding: 14px 0 20px }

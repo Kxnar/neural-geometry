@@ -1,8 +1,7 @@
 import { cpu, encode, samples, random, TEST, BATCH, STEPS } from './network.js';
 import { gpu } from './gpu.js';
-import { allocate, degree } from './adaptive.js';
 import { formulas, mesh, objectSpan } from './shapes.js';
-import { lattice, evaluate, surface, surfacePoints } from './surface.js';
+import { lattice, evaluate, surface, surfacePoints, detail, buffers, PREVIEW, DETAIL } from './surface.js';
 
 let sdf, network, trainGPU, reference, test, grid;
 let running = false,
@@ -10,15 +9,16 @@ let running = false,
     step = 0,
     elapsed = 0;
 const rand = random(7654);
-const resolution = 42;
+let resolution = PREVIEW;
+let fineReference;
 
 function measure(values, points) {
     let sum = 0;
     for (let i = 0; i < values.length; i++) sum += (values[i] - points[4 * i + 3]) ** 2;
     return Math.sqrt(sum / values.length);
 }
-function errors(values) {
-    return values.map((v, i) => Math.abs(v - reference[4 * i + 3]));
+function errors(values, points = reference) {
+    return values.map((v, i) => Math.abs(v - points[4 * i + 3]));
 }
 function snapshot() {
     const bytes = encode(network.weights);
@@ -38,14 +38,23 @@ async function prepare({ name, file, useGPU }) {
         .then((r) => r.arrayBuffer())
         .then(cpu);
     grid = lattice(resolution);
-    const model = surface(resolution, evaluate(grid, sdf));
+    let model = surface(resolution, evaluate(grid, sdf));
+    // An even grid misses the centre plane of a thin sheet. Try an odd
+    // grid for all three previews before resorting to a full source pass.
+    if (!model.faces.length) {
+        resolution = PREVIEW + 1;
+        grid = lattice(resolution);
+        model = surface(resolution, evaluate(grid, sdf));
+    }
+    if (!model.faces.length) model = await detail((points) => evaluate(points, sdf));
     if (!model.faces.length) throw Error('No surface visible. Try a thicker, closed mesh.');
-    postMessage({ type: 'shape', model, span: objectSpan(name, sdf) });
+    postMessage({ type: 'shape', model, span: objectSpan(name, sdf), transform: sdf.transform });
     reference = surfacePoints(model, sdf);
     test = samples(random(167), sdf, TEST);
+    if (model.n === DETAIL) fineReference = reference;
+    postMessage({ type: 'encode', name, file, resolution, reference, test, fineSource: !!fineReference });
     network = await wasm;
     postMessage({ type: 'frame', ...snapshot(), elapsed: 0 });
-    const root = allocate(sdf);
     if (useGPU && navigator.gpu) {
         try {
             const adapter = await navigator.gpu.requestAdapter();
@@ -57,8 +66,19 @@ async function prepare({ name, file, useGPU }) {
         }
     }
     postMessage({ type: 'ready', backend: trainGPU ? 'WebGPU' : 'CPU' });
-    // The training loop can start while a separate worker encodes the tree.
-    postMessage({ type: 'encode', root, degree, reference, test, resolution });
+}
+
+// Only the final snapshot needs another prediction pass. Running this on
+// the trainer keeps the same weights, including after WebGPU device loss.
+async function finish() {
+    if (step !== STEPS || !fineReference) return;
+    const start = performance.now();
+    const model = await detail(network.predict);
+    const heat = errors(network.predict(fineReference), fineReference);
+    postMessage({ type: 'refined', model, heat, detailMs: performance.now() - start }, [
+        ...buffers(model),
+        heat.buffer,
+    ]);
 }
 
 async function advance() {
@@ -90,7 +110,8 @@ async function advance() {
     elapsed += performance.now() - start;
     postMessage({ type: 'frame', ...frame, elapsed });
     busy = false;
-    setTimeout(() => advance().catch(fail), 0);
+    if (step === STEPS) await finish();
+    else setTimeout(() => advance().catch(fail), 0);
 }
 
 function fail(e) {
@@ -98,6 +119,10 @@ function fail(e) {
     postMessage({ type: 'failed', message: e.message || 'Could not fit this shape.' });
 }
 onmessage = ({ data }) => {
+    if (data.type === 'reference') {
+        fineReference = data.reference;
+        finish().catch(fail);
+    }
     if (data.type === 'init') prepare(data).catch(fail);
     if (data.type === 'run') {
         running = data.running;

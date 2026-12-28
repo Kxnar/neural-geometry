@@ -1,4 +1,4 @@
-import { stl } from './surface.js';
+import { DETAIL } from './surface.js';
 import { renderer } from './render.js';
 import { STEPS } from './network.js';
 
@@ -8,6 +8,16 @@ const canvas = $('view'),
     scrub = $('scrub'),
     replay = $('replay');
 const choices = [...$('choices').children];
+const main = document.querySelector('main');
+// Match the complete stream, including its header. A name or checksum alone
+// cannot establish that a file is the same fit. Never persist the source mesh.
+const sources = [];
+function match(bytes) {
+    return sources.find(
+        (entry) => entry.bytes.length === bytes.length && entry.bytes.every((v, i) => bytes[i] === v)
+    );
+}
+let fineShape, fineNetwork, fineFit, transform, exporting;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const about = document.querySelector('dialog');
 $('about').onclick = () => about.showModal();
@@ -46,7 +56,14 @@ function initView() {
     }
 }
 function draw() {
-    engine?.draw([shape, frames[current], fit], yaw, pitch, heat, selected === 0 ? -0.13 : 0);
+    const frame = frames[current];
+    // Swap both predictions at once, including when scrubbing into or out
+    // of the last frame. Error colours must match the source vertex count.
+    const detailed = frame?.step === STEPS && fineNetwork && fineShape && fineFit;
+    const views = detailed ? [fineShape, fineNetwork, fineFit] : [shape, frame, fit];
+    const resolution = String(views[2]?.model.n || '');
+    if (main.dataset.resolution !== resolution) main.dataset.resolution = resolution;
+    engine?.draw(views, yaw, pitch, heat, selected === 0 ? -0.13 : 0);
 }
 function resetView() {
     yaw = [0.19, 0.38, 0.28, 0.27, 0.6, 0.34][selected];
@@ -71,7 +88,9 @@ function label(button, text) {
 }
 function update() {
     $('save').hidden = opened || !fit;
-    $('export').disabled = !opened || !fit;
+    $('downloads').hidden = !fit;
+    $('export').disabled = !fineFit || exporting || fieldFailed || !fineFit.model.faces.length;
+    $('coordinates').textContent = transform ? 'Original coordinates' : 'Normalized coordinates';
     if (opened) {
         $('fit-error').textContent = fit ? fit.size.toLocaleString('en-US') + ' bytes' : '';
         $('fit-size').textContent = '';
@@ -109,7 +128,7 @@ function update() {
         run: 'Training',
         paused: 'Paused',
         replay: 'Replay',
-        done: 'Complete',
+        done: (fineNetwork && fineFit) || fieldFailed ? 'Complete' : 'Refining…',
         failed: 'Stopped',
         loading: 'Preparing',
     };
@@ -160,6 +179,7 @@ function play() {
 function start() {
     current = frames.length - 1;
     mode = 'run';
+    fieldWorker?.postMessage({ type: 'train' });
     worker.postMessage({ type: 'run', running: true });
     update();
 }
@@ -170,7 +190,11 @@ function choose(index, mesh, auto = false) {
     worker = fieldWorker = null;
     fieldFailed = false;
     opened = !!mesh && /\.ngac$/i.test(mesh.name);
-    document.querySelector('main').classList.toggle('opened', opened);
+    main.classList.toggle('opened', opened);
+    if (opened) $('rotate').before($('downloads'));
+    else document.querySelector('.adaptive figcaption').append($('downloads'));
+    fineShape = fineNetwork = fineFit = transform = null;
+    exporting = false;
     $('filename').textContent = opened ? mesh.name : '';
     canvas.setAttribute(
         'aria-label',
@@ -212,13 +236,46 @@ function choose(index, mesh, auto = false) {
         job.onmessage = ({ data }) => {
             if (job !== fieldWorker) return;
             if (data.type === 'failed') return fieldFailure(data.message);
-            fit = data;
-            job.terminate();
+            switch (data.type) {
+                case 'fit':
+                    fit = data;
+                    if (transform) {
+                        const entry = match(data.bytes);
+                        if (entry) entry.transform = transform;
+                        else sources.push({ bytes: data.bytes, transform });
+                    }
+                    break;
+                case 'opened':
+                    fit = fineFit = data;
+                    transform = match(data.bytes)?.transform;
+                    break;
+                case 'detail':
+                    fineFit = data;
+                    if (fineShape) fineFit.heat = fit.heat;
+                    break;
+                case 'original':
+                    fineShape = { model: data.model, span: shape.span };
+                    fineFit.heat = data.heat;
+                    worker.postMessage({ type: 'reference', reference: data.reference }, [
+                        data.reference.buffer,
+                    ]);
+                    break;
+                case 'stl':
+                    exporting = false;
+                    if (data.message) warn(data.message);
+                    else
+                        download(
+                            data.bytes,
+                            (file?.name.replace(/\.[^.]*$/, '') ||
+                                choices[selected].dataset.shape.toLowerCase()) + '.stl'
+                        );
+                    break;
+            }
             update();
         };
         job.postMessage(input);
     }
-    if (opened) return fieldJob({ file: mesh });
+    if (opened) return fieldJob({ type: 'open', file: mesh });
     const trainer = (worker = new Worker('./worker.js', { type: 'module' }));
     trainer.onerror = () => {
         if (trainer === worker)
@@ -231,6 +288,11 @@ function choose(index, mesh, auto = false) {
                 return fail(data.message);
             case 'shape':
                 shape = data;
+                transform = data.transform;
+                if (shape.model.n === DETAIL) fineShape = shape;
+                break;
+            case 'refined':
+                fineNetwork = data;
                 break;
             case 'encode':
                 return fieldJob(data);
@@ -265,7 +327,11 @@ function download(bytes, name) {
 }
 $('save').onclick = () =>
     download(fit.bytes, (choices[selected].dataset.shape?.toLowerCase() || 'mesh') + '.ngac');
-$('export').onclick = () => download(stl(fit.model), file.name.replace(/\.ngac$/i, '.stl'));
+$('export').onclick = () => {
+    exporting = true;
+    $('export').disabled = true;
+    fieldWorker.postMessage({ type: 'export', transform });
+};
 choices.slice(0, -1).forEach((b, i) => (b.onclick = () => choose(i)));
 $('upload').onclick = () => $('file').click();
 $('file').onchange = () => {

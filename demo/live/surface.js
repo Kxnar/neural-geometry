@@ -1,7 +1,10 @@
-export function lattice(n) {
-    const points = new Float32Array(n ** 3 * 4);
+export const PREVIEW = 42,
+    DETAIL = 128;
+
+export function lattice(n, start = 0, layers = n) {
+    const points = new Float32Array(layers * n * n * 4);
     let at = 0;
-    for (let z = 0; z < n; z++)
+    for (let z = start; z < start + layers; z++)
         for (let y = 0; y < n; y++)
             for (let x = 0; x < n; x++) {
                 points[at++] = (2 * x) / (n - 1) - 1;
@@ -17,6 +20,23 @@ export function evaluate(points, sdf) {
     for (let i = 0; i < values.length; i++)
         values[i] = sdf(points[4 * i], points[4 * i + 1], points[4 * i + 2]);
     return values;
+}
+
+// Four 128² slices fit in a single inference batch. Avoid retaining a
+// second full volume of xyz coordinates alongside each 8 MiB field.
+export async function detail(predict, interruptible = false) {
+    const values = new Float32Array(DETAIL ** 3);
+    for (let z = 0; z < DETAIL; z += 4) {
+        values.set(predict(lattice(DETAIL, z, 4)), z * DETAIL * DETAIL);
+        // Let the worker handle export requests between source batches.
+        if (interruptible) await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    if (!values.every(Number.isFinite)) throw Error('This field has values outside the display range.');
+    return surface(DETAIL, values);
+}
+
+export function buffers({ vertices, faces, values }) {
+    return [vertices.buffer, faces.buffer, values.buffer];
 }
 
 // A cell can contain more than one piece of surface. Join the crossings
@@ -42,15 +62,46 @@ function contours(mask) {
             );
             if (crossed.length === 2) join(...crossed);
             if (crossed.length === 4)
-                for (let k = 0; k < 4; k++)
-                    if (mask & (1 << corners[k])) join(edges[(k + 3) % 4], edges[k]);
+                for (let k = 0; k < 4; k++) if (mask & (1 << corners[k])) join(edges[(k + 3) % 4], edges[k]);
         }
     }
     return groups;
 }
 const pieces = Array.from({ length: 256 }, (_, mask) => contours(mask));
 
+// A positive layer outside the sampled cube supplies the missing quads
+// along a cut edge. Collapse just that layer onto the six boundary planes.
+function touchesBoundary(n, values) {
+    for (let i = 0; i < n; i++)
+        for (let j = 0; j < n; j++) {
+            const a = i + n * j;
+            if (
+                values[a] < 0 ||
+                values[a + n * n * (n - 1)] < 0 ||
+                values[n * a] < 0 ||
+                values[n * a + n - 1] < 0 ||
+                values[i + n * n * j] < 0 ||
+                values[i + n * n * j + n * (n - 1)] < 0
+            )
+                return true;
+        }
+    return false;
+}
+
 export function surface(n, values) {
+    if (n !== DETAIL || !touchesBoundary(n, values)) return extract(n, values, 0);
+    const m = n + 2,
+        padded = new Float32Array(m ** 3).fill(1);
+    for (let z = 0; z < n; z++)
+        for (let y = 0; y < n; y++) {
+            const at = n * (y + n * z);
+            padded.set(values.subarray(at, at + n), 1 + m * (y + 1 + m * (z + 1)));
+        }
+    const { vertices, faces } = extract(m, padded, 1);
+    return { vertices, faces, values, n };
+}
+
+function extract(n, values, pad) {
     const strides = [1, n, n * n];
     const offsets = [0, 1, n, n + 1, n * n, n * n + 1, n * n + n, n * n + n + 1];
     const indices = new Int32Array(values.length);
@@ -60,7 +111,9 @@ export function surface(n, values) {
     }
     const vertices = [],
         faces = [];
-    const h = 2 / (n - 1);
+    const h = 2 / (n - 1 - 2 * pad);
+    const coord = (t) => Math.max(-1, Math.min(1, (t - pad) * h - 1));
+    const radii = [2, 5, 9].map((r) => (r * 2) / ((PREVIEW - 1) * h));
     // Trilinear sampling keeps lighting continuous as a vertex moves.
     function sample(x, y, z) {
         x = Math.max(0, Math.min(n - 1.001, x));
@@ -86,6 +139,9 @@ export function surface(n, values) {
                 let mask = 0;
                 for (let i = 0; i < 8; i++) if (values[start + offsets[i]] < 0) mask |= 1 << i;
                 if (mask === 0 || mask === 255) continue;
+                // Bound work on dense oscillating or malformed fields.
+                if (vertices.length > 7 * 400000)
+                    throw Error('Too many surface crossings. Try a simpler field.');
                 const ids = pieces[mask].length > 1 ? new Int32Array(24) : null;
                 if (ids) multiple.set(start, ids);
                 for (const piece of pieces[mask]) {
@@ -102,7 +158,10 @@ export function surface(n, values) {
                             p[0] += i & 1;
                             p[1] += (i >> 1) & 1;
                             p[2] += i >> 2;
-                            p[d] += a / (a - b);
+                            // Keep exact zeros from collapsing adjacent cells
+                            // onto a single vertex after float32 rounding.
+                            const t = a / (a - b);
+                            p[d] += n >= DETAIL ? Math.max(0.001, Math.min(0.999, t)) : t;
                             hits++;
                         }
                     }
@@ -120,16 +179,16 @@ export function surface(n, values) {
                     // A few concentric samples near the outward normal approximate
                     // occlusion at crossings. This only affects shading.
                     let visibility = 1;
-                    for (const r of [2, 5, 9]) {
+                    for (const r of radii) {
                         const t = r / length;
                         const dist = sample(u + t * normal[0], v0 + t * normal[1], w + t * normal[2]);
                         visibility -= 0.21 * Math.max(0, Math.min(1, 1 - dist / (r * h)));
                     }
                     indices[start] = vertices.length / 7;
                     vertices.push(
-                        (x + p[0] / hits) * h - 1,
-                        (y + p[1] / hits) * h - 1,
-                        (z + p[2] / hits) * h - 1,
+                        coord(u),
+                        coord(v0),
+                        coord(w),
                         normal[0] / length,
                         normal[1] / length,
                         normal[2] / length,
@@ -164,8 +223,19 @@ export function surfacePoints(mesh, sdf) {
     return points;
 }
 
-// Binary STL in the normalized model coordinates of the sampled field.
-export function stl({ vertices, faces }) {
+// Use the exact displayed triangles. The inverse normalization belongs
+// to this tab and is never written into the .ngac stream.
+export function stl({ vertices, faces }, transform) {
+    if (!faces.length) throw Error('No surface to export on the 128³ grid.');
+    if (transform) {
+        vertices = vertices.slice();
+        for (let i = 0; i < vertices.length; i += 7)
+            for (let j = 0; j < 3; j++) {
+                vertices[i + j] = transform.center[j] + vertices[i + j] * transform.scale;
+                if (!Number.isFinite(vertices[i + j]))
+                    throw Error('Source coordinates exceed the STL range.');
+            }
+    }
     const buffer = new ArrayBuffer(84 + 50 * (faces.length / 3));
     const view = new DataView(buffer);
     let at = 84;
@@ -187,7 +257,7 @@ export function stl({ vertices, faces }) {
             y = uz * vx - ux * vz,
             z = ux * vy - uy * vx;
         const length = Math.hypot(x, y, z);
-        if (!length) continue;
+        if (!length) throw Error('STL precision cannot resolve a triangle at this scale.');
         write(x / length);
         write(y / length);
         write(z / length);

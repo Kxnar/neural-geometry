@@ -1,7 +1,6 @@
 // Raw adaptive Chebyshev files. See docs/adaptive-format.md and
 // neural_geometry/adaptive_chebyshev.py. Only the fitter is degree-specific.
 export const MAX_BYTES = 65536;
-export const INITIAL_STEP = 2 ** -15;
 const HEADER = 24,
     LIMIT = 31,
     MASS = 16384,
@@ -337,17 +336,15 @@ function traverse(space, step, growth, next, capacity, root) {
     return { link, coeff };
 }
 
-export function encode(root, degree, limit = MAX_BYTES) {
+// Measure an actual stream at a fixed precision. The fitter decides which
+// splits fit the byte limit; the wire format does not depend on that search.
+export function encoder(degree, step) {
     const space = polynomialSpace(degree);
-    // Keep the fitted tree fixed. Only change precision if the packed
-    // residuals for a complex input would overflow the file budget.
-    for (let step = INITIAL_STEP; step <= 1; step *= 2) {
+    return (root) => {
         const stream = writer(degree);
-        traverse(space, step, 0, stream.next, Math.floor((16 * limit + 4095) / space.terms), root);
-        const bytes = stream.finish(step);
-        if (bytes.length <= limit) return bytes;
-    }
-    throw Error('Cannot fit this field in 64 KiB.');
+        traverse(space, step, 0, stream.next, Math.floor((16 * MAX_BYTES + 4095) / space.terms), root);
+        return stream.finish(step);
+    };
 }
 
 export function decode(bytes) {

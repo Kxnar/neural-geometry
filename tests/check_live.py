@@ -143,7 +143,7 @@ def adaptive(blob, points):
                 "ni,kij->nkj", built[split], restriction(degree)
             ).reshape(-1, 56)
     print("Chebyshev leaves vs Tree", leaves, "max coefficient error", max_miss)
-    assert leaves == 554
+    assert leaves == 2647
     return (
         AdaptiveField(blob)(torch.as_tensor(points, dtype=torch.float32))
         .numpy()
@@ -281,9 +281,20 @@ def check_ui(page, url):
     page.click("#restart")
     expect(status).to_contain_text("Training", timeout=15000)
     expect(status).to_contain_text("Complete", timeout=120000)
+    expect(page.locator("main")).to_have_attribute("data-resolution", "128")
+    assert page.evaluate("""() => {
+        const {original,refined,detail}=last;
+        return [original,refined,detail].every(d=>d.model.n===128 && d.model.faces.length>0)
+            && original.model.vertices.length===7*refined.heat.length
+            && original.heat.length===refined.heat.length;
+    }""")
     check_scores(page)
     page.click("#replay")
     expect(status).to_contain_text("Replay")
+    page.locator("#scrub").press("Home")
+    expect(page.locator("main")).to_have_attribute("data-resolution", "42")
+    page.locator("#scrub").press("End")
+    expect(page.locator("main")).to_have_attribute("data-resolution", "128")
     page.locator("#scrub").press("Home")
     page.locator("#scrub").press("ArrowRight")
     expect(page.locator("#steps")).to_have_text("Step 2 / 768")
