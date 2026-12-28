@@ -1,14 +1,12 @@
 # Neural Geometry
 
-Can you fit two plates in 64 KiB and keep the gap between them?
+Neural Geometry compares how well small neural networks and polynomials can store a 3D shape in 64 KiB.
 
-Compare a global polynomial, an adaptive fit and a small neural network.
-In the first example, **the adaptive fit kept the 0.05-unit gap open** in the numerical check.
+[Train a network in your browser](https://kxnar.github.io/neural-geometry/demo/live/) · [Explore the plate cutaways](https://kxnar.github.io/neural-geometry/demo/) · [Follow the bridge proof](https://kxnar.github.io/neural-geometry/demo/#crossing)
 
-[Try it in your browser](https://kxnar.github.io/neural-geometry/demo/). Drag to rotate
-all four shapes. Move the cut through the plates to see where they touch.
+[![A network learns a trefoil knot beside an adaptive polynomial. The saved knot reopens at the end.](demo/live/training.gif)](https://kxnar.github.io/neural-geometry/demo/live/)
 
-![A cut through the original plates and three 64 KiB fits. Orange marks material in the gap. The global polynomial and the network join the plates. The adaptive fit keeps them apart.](demo/plates.png)
+CPU training at about 1.4× speed. The recording skips the wait for the final surfaces. [Run the live demo and its checks locally](demo/live/README.md).
 
 ## Run it locally
 

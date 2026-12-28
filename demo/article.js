@@ -24,6 +24,8 @@ const view = {};
 const bend = -.262378998269388;
 const bridgeStep = () => Math.round(500*(1+bend / fields.examples[0].half[1]));
 
+const firstHeading = $('h1').textContent;
+const firstLead = [...$('.lead').childNodes];
 function describe(index) {
     const {models, dims, size} = fields.examples[index];
     const gap = dims.at(-1);
@@ -32,7 +34,16 @@ function describe(index) {
         'Here the plates are only about ' + gap.toFixed(3) + ' units apart. The adaptive fit looks clear in some slices, but the test could not settle the question within 150,000 cells.',
         'The spheres start about ' + gap.toFixed(3) + ' units apart. The neural network keeps them separate on the grid, with a lower average error than the global polynomial.'
     ];
-    $('#finding').textContent = messages[index];
+    const heading = [firstHeading, 'Can 64 KiB keep a narrower gap open?', 'Can 64 KiB keep two spheres apart?'][index];
+    $('h1').textContent = heading;
+    document.title = heading + ' · Neural Geometry';
+    if (index) $('.lead').textContent = messages[index];
+    else $('.lead').replaceChildren(...firstLead);
+    $('#finding').textContent = [
+        messages[0],
+        'The grid shows a bridge in both the global polynomial and the network.',
+        'All three fits keep the gap open on the grid.'
+    ][index];
     $('#sizes').textContent = 'For this shape the global polynomial uses ' + models[0].bytes.toLocaleString('en-US') +
         ' bytes, the adaptive fit ' + models[1].bytes.toLocaleString('en-US') + ' and the network ' +
         models[2].bytes.toLocaleString('en-US') + ', including metadata. The display grids are ' + size.join(' × ') + ' samples each.';

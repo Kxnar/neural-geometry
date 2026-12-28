@@ -27,6 +27,7 @@ header, footer, .toolbar, .controls, .key, #shapes, .tools, .brand, button {
   display: flex; align-items: center;
 }
 header, footer, .toolbar, .key { justify-content: space-between }
+header a + a { margin-left: 0 }
 header { height: 70px; border-bottom: 1px solid var(--rule) }
 .brand { gap: 10px; font-size: 17px; font-weight: 650; letter-spacing: -.035em }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round }
@@ -111,6 +112,7 @@ footer { border-top: 1px solid var(--rule); padding: 20px 0 }
 }
 
 #crossing { margin: 64px auto 0; padding-top: 30px; border-top: 1px solid var(--rule); scroll-margin-top: 12px }
+#crossing .pair { display: block; color: var(--accent); font-size: 14px; margin-bottom: 8px }
 #crossing h2 { margin: 0 0 12px }
 #crossing p { margin: 0 0 24px; font-size: 18px }
 .sections { display: grid; grid-template-columns: 1fr 1fr; gap: 18px }
