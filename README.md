@@ -10,15 +10,20 @@ Selected checkpoints from 768 CPU training steps. [Browser setup and checks](dem
 
 ## Does a narrow gap survive?
 
-At 64 KiB, one polynomial joined two plates that started 0.05 units apart.
+The display grid missed a solid bridge between two plates. An exact check
+found it. Editing 13 of 5,279 octree leaves recovered **55% of the gap**
+for 83 extra bytes, still within 64 KiB. Sampled RMS error rose by 0.164%.
+[See the repair](https://kxnar.github.io/neural-geometry/demo/#repair) · [Replay it](docs/repair.md)
+
+In the wider example, a single polynomial joined two plates that started 0.05 units apart.
 The adaptive fit kept **74% of the gap**. An exact check bounds the widest
 empty band between the plates to within 0.000001 units on this example.
-[Replay both proofs](docs/clearance.md) · [See the cutaway](https://kxnar.github.io/neural-geometry/demo/#crossing)
+[All six polynomial checks](docs/clearance.md) · [See the cutaway](https://kxnar.github.io/neural-geometry/demo/#crossing)
 
 ## Run it locally
 
 Open [demo/index.html](demo/index.html) from a copy of the repository. It works
-offline and needs no build. To check the bridge in Python, follow the steps below.
+offline and needs no build. To check the proofs in Python, follow the steps below.
 
 Use Python 3.10 or newer in a virtual environment. From the repository root, install CPU-only PyTorch first. The C++ kernels are optional. Without a compiler, queries fall back to NumPy.
 
@@ -26,7 +31,7 @@ Use Python 3.10 or newer in a virtual environment. From the repository root, ins
 python -m pip install "torch>=2.5" --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e ".[dev]"
 python -m scripts.verify_clearance
-python -m pytest -q tests/test_gap_witness.py tests/test_separation.py
+python -m pytest -q tests/test_gap_witness.py tests/test_separation.py tests/test_repair.py
 python -m scripts.plot_thin_gap runs/gap.png
 ```
 

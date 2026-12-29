@@ -25,7 +25,27 @@ For the first global polynomial the exporter verifies the exact negative path.
 For the adaptive fits it starts with 16 cells per axis and allows 150,000 cells.
 For the other global fits and all three networks it checks six-neighbour
 connectivity between the samples nearest the centres of the two bodies.
-That last test describes only the grid.
+That last test describes only the grid. The cutaway labels now show
+[exact results for all six polynomial fits](../docs/clearance.md), including
+the [narrow bridge](../docs/repair.md) missed by the grid. The original
+`fields.js` retains the inconclusive adaptive verdict.
+
+## The bridge the grid missed
+
+The [close-ups](index.html#repair) compare a trilinear interpolation of the
+stored eight-bit display grid with direct queries of the original and
+repaired adaptive fields. All use world x = 0.25121, y from 0.201 to 0.289
+and z from 0.111 down to 0.045. The exporter checks the signs under the
+orange strip and green band before colouring them.
+
+Run `python -m scripts.export_clearance` to rebuild the [proof inputs and
+close-ups](proofs) for the narrow plates and spheres. It checks all four
+original display textures byte for byte. The `.f32` files are 25³
+little-endian global coefficients in C order. The `.ngac` files are
+[adaptive payloads](../docs/adaptive-format.md). The comparison counts
+21 bytes of metadata in addition to each adaptive payload. The original
+fits stay in the four-way view. The proof files are only needed for Python
+verification, so opening the page does not load them.
 
 ## How much does the display change?
 
@@ -77,5 +97,4 @@ Every stroke must follow the segments in order, including the bend.
 
 The readout uses samples spaced at 1/512 of each segment. The adaptive marker
 stops at the last negative sample before the first nonnegative one. This locates
-an exit along one route to within a sample step. The separate cell test in the
-four-way view checks connectivity over the whole cube.
+an exit along one route to within a sample step. The separate slab proof checks the whole cube.

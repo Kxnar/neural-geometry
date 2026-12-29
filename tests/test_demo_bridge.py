@@ -16,6 +16,7 @@ from neural_geometry.adaptive_chebyshev import AdaptiveField
 from neural_geometry.chebyshev import ChebyshevField, evaluate_reference_f64
 from neural_geometry.witness import prove
 from scripts.export_bridge import BEND, DEMO, STEPS, positions
+from scripts.verify_clearance import PROOFS, shape_at, stored
 
 
 def read_data(file, name):
@@ -56,23 +57,7 @@ def test_displayed_witness_and_fields():
     )
 
     # Check the same fits back the four-way view, independently of the path.
-    fields = read_data("fields.js", "fields")
-    example = fields["examples"][0]
-    size = np.array(example["size"])
-    xyz = np.random.default_rng(13).integers(size, size=(4096, 3))
-    lattice = (xyz / (size - 1) * 2 - 1) * example["half"]
-    points = torch.tensor(lattice @ turn.T + shape["center"], dtype=torch.float32)
-    for i, query in enumerate((ChebyshevField(coeff), adaptive)):
-        raw = gzip.decompress(base64.b64decode(example["models"][i]["data"]))
-        codes = np.frombuffer(raw, "u1").reshape(size[::-1])[tuple(xyz[:, ::-1].T)]
-        decoded = query(points).numpy().ravel()
-        packed = (codes.astype(float) - 128) * fields["band"] / 127
-        np.testing.assert_allclose(
-            packed,
-            np.clip(decoded, -fields["band"], fields["band"]),
-            rtol=0,
-            atol=fields["band"] / 127 + 1e-6,
-        )
+    check_lattice(0, shape, coeff, adaptive)
 
     for name in ("global", "adaptive"):
         image = Image.open(DEMO / f"{name}-section.png").convert("RGBA")
@@ -122,3 +107,57 @@ def test_every_drawn_segment_is_a_witness_prefix():
         np.testing.assert_allclose(frame["point"], samples[i], rtol=0, atol=1e-15)
         assert frame["value"] == values[i] < 0
         assert frame["stopped"] == (k > i)
+
+
+def check_lattice(index, shape, coeff, adaptive):
+    fields = read_data("fields.js", "fields")
+    example = fields["examples"][index]
+    turn = tf.rotation_matrix(shape["rotation"])
+    size = np.array(example["size"])
+    xyz = np.random.default_rng(13).integers(size, size=(4096, 3))
+    lattice = (xyz / (size - 1) * 2 - 1) * example["half"]
+    points = torch.tensor(lattice @ turn.T + shape["center"], dtype=torch.float32)
+    for i, query in enumerate((ChebyshevField(coeff), adaptive)):
+        raw = gzip.decompress(base64.b64decode(example["models"][i]["data"]))
+        codes = np.frombuffer(raw, "u1").reshape(size[::-1])[tuple(xyz[:, ::-1].T)]
+        decoded = query(points).numpy().ravel()
+        packed = (codes.astype(float) - 128) * fields["band"] / 127
+        np.testing.assert_allclose(
+            packed,
+            np.clip(decoded, -fields["band"], fields["band"]),
+            rtol=0,
+            atol=fields["band"] / 127 + 1e-6,
+        )
+
+
+@pytest.mark.parametrize("index,name", [(1, "narrow"), (2, "spheres")])
+def test_remaining_display_fields(index, name):
+    coeff, blob = stored(name)
+    check_lattice(index, shape_at(index), coeff, AdaptiveField(blob))
+
+
+def test_cut_overlays_match_the_proved_geometry():
+    from scripts.verify_clearance import BENDS, NARROW_SLAB, RADIUS
+
+    # At a common pixel the grid shows empty, the stored fit shows solid,
+    # and the repaired field is in the separating slab.
+    z, y = np.mgrid[0.111:0.045:440j, 0.201:0.289:586j]
+    x = BENDS[0][0]
+    (nx, ny, nz), lo, hi = NARROW_SLAB
+    projection = nx * x + ny * y + nz * z
+    band = (lo <= projection) & (projection <= hi)
+    tube = (
+        (abs(y - BENDS[0][1]) <= float(RADIUS))
+        & (BENDS[1][2] <= z)
+        & (z <= BENDS[0][2])
+    )
+
+    def image(name):
+        return np.array(Image.open(PROOFS / f"{name}.png").convert("RGB"))
+
+    assert (tube & band).any()
+    assert np.all(image("grid")[tube & band] == [242, 244, 246])
+    np.testing.assert_array_equal((image("stored") == [247, 151, 36]).all(axis=2), tube)
+    np.testing.assert_array_equal(
+        (image("repaired") == [150, 211, 187]).all(axis=2), band
+    )

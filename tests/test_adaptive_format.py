@@ -2,6 +2,7 @@
 
 import struct
 import zlib
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -115,3 +116,19 @@ def test_specification_is_complete(degree, scale):
     for ours, theirs, written in zip(found, ac.decode(blob)[0], levels, strict=True):
         for a, b, c in zip(ours, theirs, written, strict=True):
             assert np.array_equal(a, b) and np.array_equal(a, c)
+
+
+@pytest.mark.parametrize("name", ["narrow", "narrow-repaired", "spheres"])
+def test_proof_files_match_independent_reader(name):
+    blob = (Path(__file__).resolve().parents[1] / "demo" / "proofs" / f"{name}.ngac").read_bytes()
+    levels, *header = read(blob)
+    decoded, *actual = ac.decode(blob)
+    assert header == actual
+    for expected, found in zip(levels, decoded, strict=True):
+        for a, b in zip(expected, found, strict=True):
+            np.testing.assert_array_equal(a, b)
+    # Exact sign certificates also need identical expanded binary coefficients.
+    field = ac.AdaptiveField(blob)
+    degree, link, coeff = ac.expand(blob)
+    assert degree == field.degree and link.tobytes() == field.link.tobytes()
+    assert coeff.tobytes() == field.coeff.tobytes()

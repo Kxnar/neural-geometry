@@ -7,8 +7,10 @@ All three fits in the [plate example](../README.md) fit in 64 KiB each. The glob
 The [network](../demo/README.md) had an RMS error of 0.0015 on the same points.
 Neighbouring grid samples formed a bridge, but that check only describes the sampled
 grid and can miss a thin connection. For the first gap an [exact check](clearance.md) proves that the
-widest empty band in the adaptive fit is between 0.037003 and 0.037004 units. For the narrower gap the result was `undecided`. The [demo
-data](../demo/fields.js) include the error and connectivity result for each fit.
+widest empty band in the adaptive fit is between 0.037003 and 0.037004 units. On the narrower plates the 150,000-cell test returned `undecided` and the
+grid missed a bridge. A [solid-tube proof and repair](repair.md) resolved the
+case and recovered 55% of the original width at a cost of 83 bytes. The original
+[demo data](../demo/fields.js) retain the earlier numerical verdicts.
 
 ## Why RMS is not enough
 

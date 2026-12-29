@@ -32,23 +32,32 @@ function describe(index) {
     document.title = heading + ' · Neural Geometry';
     $('.lead').textContent = '64 KiB per model · Gap ' + Number(gap.toFixed(3)) + ' · ' + [
         'Global RMS ' + models[0].rms.toFixed(4),
-        'Adaptive test undecided at 150,000 cells',
+        'Exact checks found two bridges',
         '65,536 uniform test points'
     ][index];
     $('#finding').textContent = [
         'The global polynomial joins the plates. The adaptive fit keeps 74% of the gap open. The network shows a bridge on the grid despite its lower RMS error.',
-        'Both the global polynomial and the network bridge the gap on the display grid.',
-        'All three fits preserve the gap on the display grid.'
+        'Both polynomial fits join the plates. The display grid misses the adaptive bridge. The network also shows a bridge on the grid.',
+        'Both polynomial fits keep the spheres apart. The widest empty bands measure about 0.11857 and 0.11879 units, respectively. The network gap is open on the grid.'
     ][index];
+    if (index === 1) {
+        const link = document.createElement('a');
+        link.href = '#repair';
+        link.textContent = 'See the repair';
+        $('#finding').append(' ', link);
+    }
     $('#sizes').textContent = 'For this shape the global polynomial uses ' + models[0].bytes.toLocaleString('en-US') +
         ' bytes, the adaptive fit ' + models[1].bytes.toLocaleString('en-US') + ' and the network ' +
         models[2].bytes.toLocaleString('en-US') + ', including metadata. The display grids are ' + size.join(' × ') + ' samples each.';
     $('#figures').replaceChildren(...names.map((name,i) => {
         const figure = document.createElement('figure');
         const model = models[i-1];
-        const status = model?.gap ?? 'open';
+        // fields.js retains the inconclusive 150,000-cell result. The stored
+        // narrow adaptive field now has an independent negative-tube proof.
+        const status = index === 1 && i === 2 ? 'closed' : model?.gap ?? 'open';
         const verdict = {open:'Gap open',closed:'Gap closed',undecided:'Undecided'}[status];
-        const evidence = ['Original shape', index ? 'Grid test' : 'Exact path', index ? 'Numerical bounds' : 'Exact separation', 'Grid test'][i];
+        const proof = status === 'closed' ? 'Exact path' : 'Exact separation';
+        const evidence = ['Original shape', proof, proof, 'Grid test'][i];
         const error = model ? 'RMS ' + model.rms.toFixed(4) : 'Width ' + Number(gap.toFixed(3));
         figure.innerHTML = `<div class="scene"></div><figcaption><h3>${name}</h3>
           <div class="metrics"><b class="${status}" title="${evidence}">${verdict}</b><span>${error}</span></div></figcaption>`;

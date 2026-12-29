@@ -95,11 +95,31 @@
     </div>
     <p class="caption">The dashed lines mark the original gap. The green band crosses the entire adaptive field, including the parts outside this slice. The marker stops at the last inside sample before the field reaches <span id="outside"></span>.</p>
   </section>
+  <section id="repair" aria-labelledby="repair-title">
+    <h2 id="repair-title">The bridge the grid missed</h2>
+    <p>On the narrow plate pair, the grid showed a gap and a check of 150,000 cells was inconclusive. Here’s the same slice through the edge of the plates, before and after a local repair.</p>
+    <div class="cuts">
+      <figure>
+        <img src="proofs/grid.png" width="586" height="440" alt="The display grid shows two separate blue plates.">
+        <figcaption><h3>Display grid</h3>Appears open</figcaption>
+      </figure>
+      <figure>
+        <img src="proofs/stored.png" width="586" height="440" alt="An orange strip inside the stored field connects the plates near the right edge.">
+        <figcaption><h3>Stored fit</h3>Solid bridge · 65,270 bytes</figcaption>
+      </figure>
+      <figure>
+        <img src="proofs/repaired.png" width="586" height="440" alt="A green band crosses the repaired fit between the two plates.">
+        <figcaption><h3>Repaired fit</h3>Gap open · 65,353 bytes</figcaption>
+      </figure>
+    </div>
+    <p>The orange strip is part of a solid path wide enough for a cube of side 0.0024 to pass through. Changing 13 of 5,279 leaves opens the green band across the whole domain. The widest empty band measures 0.008248–0.008249 units, recovering 55% of the original gap.</p>
+    <p>The repair adds 83 bytes and raises sampled RMS error by 0.164%. Raising each affected leaf by a constant opens the same band but raises that error by 22.94%. <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/repair.md">Replay the comparison</a></p>
+  </section>
   <article id="method">
     <h2 id="proof">Connectivity checks</h2>
     <p>For the first plate pair, the <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/field-results.md">exact path test</a> bounds the global polynomial above by <span id="ceiling"></span> along both segments. The entire path lies inside the fit.</p>
     <p>In the adaptive fit, any path between the plate centres must cross the empty band. The <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/clearance.md">exact check</a> covers all 1,569 cells that touch it. Four points inside the plates rule out a wider band than 0.037004 in any direction.</p>
-    <p>For the other two examples, adaptive fits use floating-point cell bounds without a general rounding guarantee. The remaining global fits and all networks use grid connectivity, which can miss thin bridges.</p>
+    <p>Exact checks cover all six polynomial fits. The networks use grid connectivity, which can miss thin bridges. The four-way view always shows the original fits.</p>
     <details>
       <summary>Models and sampling</summary>
       <p>Global Chebyshev fit with 25 coefficients per axis, adaptive piecewise polynomials and a sine network with two hidden layers trained for 10,000 steps. RMS errors use 65,536 uniform points from the full decoders.</p>

@@ -14,3 +14,7 @@ results/v4/** -text
 
 # Keep published campaign checksums reproducible across platforms
 results/campaign/** text eol=lf
+
+# Stored fields used by the exact clearance proofs
+demo/proofs/*.ngac binary
+demo/proofs/*.f32 binary

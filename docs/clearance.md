@@ -5,15 +5,28 @@ limit, the adaptive fit leaves a straight gap **between 0.037003 and 0.037004
 units wide**. That's about 74% of the original width. This is one development
 case, the first pair in the [cutaway](../demo/index.html#crossing).
 
+Exact checks now cover both polynomial methods on each public cutaway.
+Intervals below bound the widest straight separating band, in any orientation.
+A bridge links the two centres through strictly negative values.
+
+| Development example | Original gap | Global polynomial | Adaptive polynomial |
+|---|---:|---|---|
+| First plates | 0.05 | Two-segment bridge | (0.037003, 0.037004) |
+| Narrow plates | 0.014995 | Straight bridge | Solid tube, side 0.0024 |
+| Spheres | 0.119002 | (0.118571, 0.118572) | (0.118789, 0.118790) |
+
+The table uses the original fits. The [narrow plate repair](repair.md)
+bounds the widest band between 0.008248 and 0.008249 after editing the adaptive field.
+
 Run the proof from the repository root with the [CPU install](../README.md).
 
 ```sh
 python -m scripts.verify_clearance
-python -m pytest -q tests/test_separation.py tests/test_demo_bridge.py
+python -m pytest -q tests/test_separation.py tests/test_demo_bridge.py tests/test_repair.py
 ```
 
-The [verifier](../scripts/verify_clearance.py) reads the [two saved
-fits](../demo/bridge-data.js) and [witnesses](../demo/clearance.js). It needs
+The [verifier](../scripts/verify_clearance.py) reads the [first pair](../demo/bridge-data.js),
+its [witnesses](../demo/clearance.js) and [the other fits](../demo/proofs). It needs
 neither a refit nor a GPU. The sign tests use exact arithmetic on the decoded
 binary coefficients. A rounded field query or the picture can differ close to zero.
 
@@ -79,5 +92,17 @@ gap, then solving a small linear program for a separating direction. Those
 floating-point searches can change without affecting the proof. Only the
 saved candidates have to pass the [integer and rational checks](../neural_geometry/separation.py).
 
-The sine network in the same demo still has a sampled connectivity test.
-Neither proof applies to that network.
+## Two spheres
+
+For the sphere pair (seed 1002, index 0), the global polynomial has all
+25³ coefficients, including mixed terms of total degree up to 72. The same
+slab proof uses a dense degree-24 tensor along each axis and starts with the
+entire domain as a single box. It takes 527 box checks and 277 splits. Two
+strictly negative line segments connect the centres to one support point
+each. Their support points' distance gives the upper bound.
+
+The adaptive proof covers 3,645 of 4,341 leaves with 3,814 box checks and
+85 splits. One support per side suffices here too, linked by three steps as
+in the plate argument above. Both sphere intervals use exact comparisons
+of squared widths. The sphere and plate results concern these stored
+development fits only. All three sine networks still have grid checks only.
