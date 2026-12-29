@@ -7,12 +7,17 @@ That recovers 60% of the source gap. The file grew from 65,270 to 65,522
 bytes. Shifting only constants at finer precision used seven more bytes and
 changed the field **18.36 times as much** in whole-volume RMS.
 
+On two much coarser fits, [solving the constraints together at the original
+precision](#when-the-edits-do-not-fit) cut the increase in sampled error
+by about half.
+
 ## Replay on CPU
 
 From the repository root with the [CPU install](../README.md), run
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m scripts.compare_repairs
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m scripts.compare_repairs --compare-budget
 python -m pytest -q tests/test_repair.py
 ```
 
@@ -46,7 +51,7 @@ and sampled errors can vary with floating-point arithmetic.
 
 ## Five development fits
 
-All four strategies certified the same requested widths within their caps.
+All four original strategies certified the same requested widths within their caps.
 The ratio divides whole-volume RMS change from refined constant shifts by
 the change from adaptive projections. The last column measures the increase
 in sampled distance error for adaptive projections.
@@ -104,3 +109,67 @@ already had gaps.
 
 These are development examples used to improve the method. The comparison
 doesn't test automatic feature discovery or preservation of other features.
+
+## When the edits do not fit
+
+The 8 KiB repairs had a budgeting problem. Encoding all the proposed
+`project` upgrades would take 8,380 and 8,545 bytes. To fit, the method
+used constant shifts on five leaves in the first case and seven in the
+second. Those shifts raised whole cells to clear a small part of each one.
+They accounted for **49.94% and 55.77%** of the integrated squared change.
+
+A development check kept the 16 successive projections, fixed the step
+to the original one and omitted fine constant upgrades. Both proofs passed
+at 7,755 and 7,741 bytes. Whole-volume RMS change fell to 0.001008 and
+0.0008942 before changing the solver. This diagnostic did not measure
+error against the true distance.
+
+The opt-in `repair_slab(..., strategy="project_budget")` keeps the original
+`project` result if all upgrades fit. Otherwise it also tries a second
+allocation with no increase in precision. Both allocations use the same
+constant fallback, byte counter and proof limits. Try the smaller exact
+integrated change first, then the other if the proof fails. No sampled
+distance errors enter the choice.
+
+For the second allocation, solve the sampled constraints together on each
+leaf. In units of the existing step, let `A` evaluate the basis at the
+same clipped probes, `c` be the decoded coefficients and `G` the uniform
+Gram matrix. Seek a change `d` minimising `dᵀ G d / 2` subject to
+`A d ≥ 1 − A c`. Scale each row `a` and its target by dividing by
+`sqrt(a G⁻¹ aᵀ)`. At each of up to 128 steps, update the nonnegative dual
+weight giving the largest increase in the dual objective. This can undo
+part of an earlier lift if another correction made it redundant. Round
+the proposal, then try constant steps for any remaining misses. Neither the
+bounded solve nor rounding guarantees an optimum or a gap. The proof checks
+the entire closed band again on the final decoded bytes.
+
+### Paired replay
+
+The criteria set before scoring were lower whole-volume RMS change and
+lower sampled RMS error on **both** small fits, no loss of accuracy on
+the three archived fits, and five successful proofs with the original
+anchors, bands and caps.
+The `--compare-budget` command compares the policies on identical inputs.
+
+Both policies proved the full requested band on all five inputs. The three
+64 KiB outputs matched **byte for byte**, so the first three rows of the
+[original table](#five-development-fits) apply to both. Each small fit
+retained a certified width of at least 0.006. Both methods edited 22 leaves
+and changed 2,869 sampled queries on seed 1001, and 24 leaves and 3,153
+queries on seed 1002.
+
+| Seed | Policy | Bytes | Whole-volume RMS change | Sampled RMS error | Increase vs input | Final proof boxes |
+|---|---|---:|---:|---:|---:|---:|
+| 1001 | Input | 7,685 | — | 0.001467373 | — | — |
+| 1001 | `project` | 8,159 | 0.001359096 | 0.001986972 | 35.41% | 11,237 |
+| 1001 | `project_budget` | 7,734 | 0.000919406 | 0.001716716 | 16.99% | 20,477 |
+| 1002 | Input | 7,691 | — | 0.001231596 | — | — |
+| 1002 | `project` | 8,174 | 0.001223808 | 0.001734362 | 40.82% | 14,551 |
+| 1002 | `project_budget` | 7,732 | 0.000855715 | 0.001496140 | 21.48% | 33,759 |
+
+All edited leaves on the small fits now have shaped corrections. Whole-volume
+RMS change fell by 32.4% and 30.1% versus `project`. Sampled RMS error fell
+by 13.6% and 13.7%, but **both repairs still cost accuracy** versus their
+inputs. The second allocation takes extra work and the final proofs examined
+1.82 and 2.32 times as many boxes. These are development cases. A smaller
+change to a stored field need not mean lower error against the true distance.

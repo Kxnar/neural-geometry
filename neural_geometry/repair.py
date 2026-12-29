@@ -74,6 +74,43 @@ def _project(coeff, degree, normal, low, high, unit):
     return np.rint(delta / unit)
 
 
+@lru_cache
+def _inverse_gram(degree):
+    """Metric for evaluation functionals under the uniform cube measure."""
+    p = exponents(degree)
+    gram = _gram(degree).astype(float)[p[:, None, :], p[None, :, :]].prod(axis=2)
+    return np.linalg.inv(gram)
+
+
+def _dual_project(coeff, degree, normal, low, high, unit):
+    """Approximate a joint minimum-change lift in units of the original step."""
+    matrix = design(_samples(degree, normal, low, high), degree)
+    if not len(matrix):
+        return np.zeros_like(coeff, dtype=float)
+    target = 1 - matrix @ (coeff.astype(float) / unit)
+    # Minimise delta.T G delta / 2 subject to A delta >= target. Scale
+    # each row to have unit dual curvature, a G^-1 a.T = 1.
+    directions = matrix @ _inverse_gram(degree)
+    norm = np.sqrt((directions * matrix).sum(axis=1))
+    matrix /= norm[:, None]
+    directions /= norm[:, None]
+    target /= norm
+    weights = np.zeros(len(target))
+    delta = np.zeros_like(coeff, dtype=float)
+    for _ in range(128):
+        # Best single dual coordinate step. Unlike successive point lifts,
+        # this can withdraw a correction when its constraint becomes slack.
+        residual = target - matrix @ delta
+        step = np.maximum(-weights, residual)
+        gain = step * (2 * residual - step)
+        j = gain.argmax()
+        if gain[j] < 1e-12:
+            break
+        weights[j] += step[j]
+        delta += step[j] * directions[j]
+    return np.rint(delta)
+
+
 def _lift(coeff, unit, limit, cell):
     """Find the first passing constant shift by doubling, then bisection.
 
@@ -101,10 +138,16 @@ def _lift(coeff, unit, limit, cell):
 
 
 def _upgrade(coeff, values, fine, lift, unit, cell, strategy):
-    """Try fine constant and optionally shaped edits on a failing leaf."""
+    """Find the best proposed improvement over a constant lift on one leaf."""
     grid, scale, center, normal, low, high = cell
     degree = grid.shape[1] - 1
-    proposals = [(FINE - 1, np.zeros_like(coeff, dtype=float))]
+    if strategy == "dual":
+        delta = _dual_project(
+            coeff, degree, normal, low * scale - center, high * scale - center, unit
+        )
+        proposals = [(fine, delta)]
+    else:
+        proposals = [(FINE - 1, np.zeros_like(coeff, dtype=float))]
     if strategy in ("project", "project_fine"):
         # Before decoder rounding, |T_k| <= 1 bounds the perturbation from
         # rounding N coefficients by N*q/2. If possible, keep this at most
@@ -144,7 +187,7 @@ def _upgrade(coeff, values, fine, lift, unit, cell, strategy):
 
 
 def _pack(levels, degree, step, growth, upgrades, budget):
-    """Try prefixes ordered by estimated reduction in integrated squared change."""
+    """Try ranked prefixes and report whether the full encoding fit."""
     upgrades.sort(key=lambda row: row[0], reverse=True)
     # Entropy coding is global. Size need not be monotone, so bisection is a
     # heuristic for selecting a prefix, never a substitute for measuring it.
@@ -153,16 +196,20 @@ def _pack(levels, degree, step, growth, upgrades, budget):
         values, _, fine = levels[depth]
         saved.append((values[j].copy(), fine[j]))
 
-    def pack(count):
+    def apply(count):
         for i, (_, depth, j, updated, code) in enumerate(upgrades):
             values, _, fine = levels[depth]
             values[j], fine[j] = (updated, code) if i < count else saved[i]
+
+    def pack(count):
+        apply(count)
         return encode(levels, degree, step, growth)
 
     hi = len(upgrades)
     best = pack(hi)
     if len(best) <= budget:
-        return best
+        apply(0)
+        return best, True
     lo, best = -1, None
     while hi > lo + 1:
         mid = (lo + hi) // 2
@@ -171,7 +218,8 @@ def _pack(levels, degree, step, growth, upgrades, budget):
             lo, best = mid, candidate
         else:
             hi = mid
-    return best
+    apply(0)  # Restore the constant lifts for an alternative allocation.
+    return best, False
 
 
 def repair_slab(
@@ -193,11 +241,19 @@ def repair_slab(
     number of quantisation steps. "refine" also tries shifts at the finest
     precision. "project" adds automatic point corrections on the slab.
     "project_fine" always uses the finest precision for these projections.
+    "project_budget" also tries joint projections at the original precision
+    if the complete set of "project" upgrades does not fit.
     All require a feasible initial constant lift in each failing leaf and spend
     spare bytes to reduce whole-volume change. Proposals are numerical. Only
     return bytes if they fit and their actual decoded field passes the proof.
     """
-    if strategy not in ("constant", "refine", "project", "project_fine"):
+    if strategy not in (
+        "constant",
+        "refine",
+        "project",
+        "project_fine",
+        "project_budget",
+    ):
         raise ValueError("Unknown repair strategy")
     normal = tuple(map(index, normal))
     low, high, budget, max_lift = map(index, (low, high, budget, max_lift))
@@ -227,7 +283,7 @@ def repair_slab(
     grid = np.indices((degree + 1,) * 3, dtype=object)
     radius = sum(map(abs, normal))
     start = 0
-    upgrades = []
+    failures = []
     for depth, (values, split, fine) in enumerate(levels):
         scale = 1 << depth
         for j in np.flatnonzero(~split):
@@ -244,21 +300,36 @@ def repair_slab(
             if lift is None:
                 return None
             if strategy != "constant" and lift:
-                proposal = _upgrade(
-                    coeff, values[j], int(fine[j]), lift, unit, cell, strategy
+                failures.append(
+                    (depth, j, coeff, values[j].copy(), int(fine[j]), lift, unit, cell)
                 )
-                if proposal is not None:
-                    gain, updated, code = proposal
-                    upgrades.append((gain, depth, j, updated, code))
             values[j, 0] += lift
         start += len(values)
-    candidate = _pack(levels, degree, step, growth, upgrades, budget)
-    if candidate is None:
-        return None
-    proof = certify_slab(candidate, anchors, normal, low, high)
-    if proof is None:
-        return None
-    return candidate, proof
+
+    modes = ("project", "dual") if strategy == "project_budget" else (strategy,)
+    candidates = []
+    for mode in modes:
+        upgrades = []
+        for depth, j, *args in failures:
+            proposal = _upgrade(*args, mode)
+            if proposal is not None:
+                gain, updated, code = proposal
+                upgrades.append((gain, depth, j, updated, code))
+        candidate, complete = _pack(levels, degree, step, growth, upgrades, budget)
+        if candidate is not None and candidate not in candidates:
+            candidates.append(candidate)
+        if complete:
+            break
+
+    # Rank actual decoded changes, then check every candidate we might return.
+    # A tight local bound can fail after decoding or exhaust the global limit.
+    if len(candidates) > 1:
+        candidates.sort(key=lambda candidate: mean_square_change(blob, candidate))
+    for candidate in candidates:
+        proof = certify_slab(candidate, anchors, normal, low, high)
+        if proof is not None:
+            return candidate, proof
+    return None
 
 
 def mean_square_change(before, after):

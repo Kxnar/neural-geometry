@@ -1,5 +1,6 @@
 """Compare certified edits on three archived fits and two small CPU examples."""
 
+import argparse
 import base64
 from fractions import Fraction
 from math import ceil, floor, sqrt
@@ -61,7 +62,7 @@ def crossing(blob, anchors):
     return certify_tube(blob, path, Fraction(1, 2000))
 
 
-def compare(name, shape, blob, target, budget):
+def compare(name, shape, blob, target, budget, *, compare_budget=False):
     anchors = np.vstack(tf.anchors(shape))
     slab = band(anchors, shape["center"], target)
     print(name, slab, flush=True)
@@ -79,11 +80,16 @@ def compare(name, shape, blob, target, budget):
     if certify_slab(blob, anchors, *slab) is not None:
         print("Already certified")
         return
+    modes = (
+        ("project", "project_budget")
+        if compare_budget
+        else ("constant", "refine", "project_fine", "project")
+    )
     attempts = {
         mode: repair_slab(
             blob, anchors, *slab, budget=budget - HEADER, max_lift=4096, strategy=mode
         )
-        for mode in ("constant", "refine", "project_fine", "project")
+        for mode in modes
     }
 
     points = torch.rand(65536, 3, generator=torch.Generator().manual_seed(1)) * 2 - 1
@@ -114,6 +120,27 @@ def compare(name, shape, blob, target, budget):
             f"({100 * (rms / reference - 1):+.6g}%), {proof}",
             flush=True,
         )
+        if compare_budget:
+            shifts = changed[
+                (field.coeff[changed, 1:] == original.coeff[changed, 1:]).all(axis=1)
+            ]
+            # A constant change c contributes exactly c^2 times the volume fraction.
+            cost = sum(
+                (
+                    Fraction(float(field.coeff[j, 0]))
+                    - Fraction(float(original.coeff[j, 0]))
+                )
+                ** 2
+                / 8 ** int(field.depth[j])
+                for j in shifts
+            )
+            share = float(cost / changes[mode]) if changes[mode] else 0.0
+            print(
+                f"  Constant-only edits: {len(shifts)} ({share:.2%} of squared change)"
+            )
+    if compare_budget and all(attempts.values()):
+        same = attempts["project"][0] == attempts["project_budget"][0]
+        print(f"Identical repaired bytes: {same}")
     if "project" in changes and "refine" in changes:
         print(
             f"Refined constant / projected RMS change: {sqrt(changes['refine'] / changes['project']):.6g}x"
@@ -121,6 +148,13 @@ def compare(name, shape, blob, target, budget):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--compare-budget",
+        action="store_true",
+        help="Compare project with project_budget on the same five cases.",
+    )
+    args = parser.parse_args()
     torch.set_num_threads(1)
     for example in examples():
-        compare(*example)
+        compare(*example, compare_budget=args.compare_budget)

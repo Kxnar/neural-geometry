@@ -17,7 +17,9 @@ for 83 extra bytes, still within 64 KiB. Sampled RMS error rose by 0.164%.
 
 [Automatic edits for a specified gap](docs/automatic-repair.md) recovered at
 least **60%** on the same plates. They cost 252 extra bytes and raised
-sampled RMS error by 0.105%. The comparison covers five development fits.
+sampled RMS error by 0.105%. On two 8 KiB stress tests, a
+[second edit policy](docs/automatic-repair.md#when-the-edits-do-not-fit)
+cut the error increases from 35.4% and 40.8% to 17.0% and 21.5%.
 
 In the wider example, a single polynomial joined two plates that started 0.05 units apart.
 The adaptive fit kept **74% of the gap**. An exact check bounds the widest
@@ -36,6 +38,7 @@ python -m pip install "torch>=2.5" --index-url https://download.pytorch.org/whl/
 python -m pip install -e ".[dev]"
 python -m scripts.verify_clearance
 python -m scripts.compare_repairs
+python -m scripts.compare_repairs --compare-budget
 python -m pytest -q tests/test_gap_witness.py tests/test_separation.py tests/test_repair.py
 python -m scripts.plot_thin_gap runs/gap.png
 ```

@@ -252,6 +252,58 @@ def test_automatic_neck_repair_and_byte_fallback():
         repair.repair_slab(blob, *args, budget=1024, strategy="unknown")
 
 
+def test_joint_projection_on_parallel_faces():
+    # For -x² - 1/8 the two tight faces are x = ±1/4. Averaging over y,z
+    # and reflecting x cannot increase the norm. Solve in span{1, T2(x)}
+    # using the uniform moments E[T2] = -1/3 and E[T2²] = 7/15.
+    step = 1 / 128
+    coeff = ac.AdaptiveField(polynomial(-64, -80, step)).coeff[0]
+    face = np.array([1, -7 / 8])
+    gram = np.array([[1, -1 / 3], [-1 / 3, 7 / 15]])
+    direction = np.linalg.solve(gram, face)
+    expected = np.zeros_like(coeff)
+    terms = [0, ac.exponents(2).tolist().index([2, 0, 0])]
+    expected[terms] = np.rint(25 * direction / (face @ direction))
+    actual = repair._dual_project(coeff, 2, (4, 0, 0), -1, 1, step)
+    np.testing.assert_array_equal(actual, expected)
+
+
+def test_joint_projection_budget_and_anchor_fallback():
+    blob = polynomial(-64, -80, 1 / 128)
+    slab = [4, 0, 0], -1, 1
+
+    def run(mode, budget, x=1):
+        return repair.repair_slab(
+            blob,
+            [[-x, 0, 0], [x, 0, 0]],
+            *slab,
+            budget=budget,
+            max_lift=32,
+            strategy=mode,
+        )
+
+    # With ample room the published allocation is retained byte for byte.
+    large = run("project", 1024)
+    assert run("project_budget", 1024) == large
+    cap = len(blob)
+    assert len(large[0]) > cap
+    plain, _ = run("project", cap)
+    fixed, proof = run("project_budget", cap)
+    assert fixed == polynomial(-85, -73, 1 / 128)
+    assert len(fixed) == cap and proof == sep.certify_slab(
+        fixed, [[-1, 0, 0], [1, 0, 0]], *slab
+    )
+    assert repair.mean_square_change(blob, fixed) < repair.mean_square_change(
+        blob, plain
+    )
+    assert run("project_budget", cap - 1) is None
+
+    # The smaller edit is positive at these anchors. Only the plain shift
+    # leaves them inside (sqrt(9/128) < 0.2654 < sqrt(12/170)).
+    assert run("project_budget", cap, 0.2654)[0] == plain
+    assert run("project_budget", cap, 0.26) is None
+
+
 def test_projection_on_all_archived_inputs():
     # No supplied node, point, lift or code. Require both the promised width
     # and a ceiling on the volume integral, independently of sampled errors.
