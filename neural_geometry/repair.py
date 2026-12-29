@@ -1,12 +1,13 @@
 """Local changes to a quantised field, followed by a fresh exact slab check."""
 
 from fractions import Fraction
+from functools import lru_cache
 from operator import index
 
 import numpy as np
 from numpy.polynomial import chebyshev, legendre
 
-from .adaptive_chebyshev import AdaptiveField, FINE, decode, encode, exponents
+from .adaptive_chebyshev import AdaptiveField, FINE, decode, design, encode, exponents
 from .separation import _slab_cell, certify_slab
 from .witness import integers
 
@@ -37,16 +38,167 @@ def point_correction(degree, point):
     return tensor[tuple(powers.T)]
 
 
+def _samples(degree, normal, low, high):
+    """Probe the intersection of the local cube and band, including cut edges."""
+    axis = np.linspace(-1, 1, 2 * degree + 1)
+    u, v = np.meshgrid(axis, axis)
+    points = []
+    # Clip axis-parallel grid lines to the slab, retaining both ends.
+    for i, n in enumerate(normal):
+        if not n:
+            continue
+        j, k = (i + 1) % 3, (i + 2) % 3
+        other = normal[j] * u + normal[k] * v
+        a, b = sorted((low, high), reverse=n < 0)
+        left = np.maximum(-1, (a - other) / n)
+        right = np.minimum(1, (b - other) / n)
+        use = left <= right
+        for t in (left, (left + right) / 2, right):
+            points.append(np.roll(np.stack([t[use], u[use], v[use]], 1), i, axis=1))
+    return np.concatenate(points)
+
+
+def _project(coeff, degree, normal, low, high, unit):
+    """Successively project onto sampled sign constraints, then quantise."""
+    points = _samples(degree, normal, low, high)
+    matrix = design(points, degree)
+    delta = np.zeros_like(coeff, dtype=float)
+    # Aim one fine step above zero. New constraints can spoil earlier ones.
+    # This is a proposal only: a separate exact check covers the entire band.
+    for _ in range(16):
+        values = matrix @ (coeff + delta)
+        if not len(values) or values.min() >= unit:
+            break
+        j = values.argmin()
+        delta += (unit - values[j]) * point_correction(degree, points[j])
+    return np.rint(delta / unit)
+
+
+def _lift(coeff, unit, limit, cell):
+    """Find the first passing constant shift by doubling, then bisection.
+
+    Raising the constant preserves every successful local bound, so it can
+    only prune the subdivision tree. Work with rounded trial coefficients.
+    """
+    trial = coeff.copy()
+
+    def passes(lift):
+        trial[0] = float(coeff[0]) + lift * unit
+        return _slab_cell(trial, *cell, 100_000, 36) is not None
+
+    lo, hi = -1, 0
+    while not passes(hi):
+        if hi == limit:
+            return None
+        lo, hi = hi, min(limit, max(1, 2 * hi))
+    while hi > lo + 1:
+        mid = (lo + hi) // 2
+        if passes(mid):
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+def _upgrade(coeff, values, fine, lift, unit, cell, strategy):
+    """Try fine constant and optionally shaped edits on a failing leaf."""
+    grid, scale, center, normal, low, high = cell
+    degree = grid.shape[1] - 1
+    proposals = [(FINE - 1, np.zeros_like(coeff, dtype=float))]
+    if strategy in ("project", "project_fine"):
+        # Before decoder rounding, |T_k| <= 1 bounds the perturbation from
+        # rounding N coefficients by N*q/2. If possible, keep this at most
+        # 1/8 of the constant lift, avoiding new bits on large corrections.
+        code = fine if strategy == "project" else FINE - 1
+        while code < FINE - 1 and lift * (1 << (code - fine)) < 4 * len(coeff):
+            code += 1
+        delta = _project(
+            coeff,
+            degree,
+            normal,
+            low * scale - center,
+            high * scale - center,
+            unit / (1 << (code - fine)),
+        )
+        proposals.append((code, delta))
+    best = None
+    cost = (unit * lift) ** 2
+    for code, delta in proposals:
+        factor = 1 << (code - fine)
+        quantum = unit / factor
+        trial = (coeff + delta * quantum).astype(np.float32)
+        extra = _lift(trial, quantum, lift * factor, cell)
+        if extra is None:
+            continue
+        delta[0] += extra
+        updated = values * factor + delta
+        if not (np.abs(updated) < 2**31).all():
+            continue
+        change = _leaf_change(
+            coeff, (coeff + delta * quantum).astype(np.float32), degree
+        )
+        gain = (cost - float(change)) / scale**3
+        if gain > 0 and (best is None or gain > best[0]):
+            best = gain, updated, code
+    return best
+
+
+def _pack(levels, degree, step, growth, upgrades, budget):
+    """Try prefixes ordered by estimated reduction in integrated squared change."""
+    upgrades.sort(key=lambda row: row[0], reverse=True)
+    # Entropy coding is global. Size need not be monotone, so bisection is a
+    # heuristic for selecting a prefix, never a substitute for measuring it.
+    saved = []
+    for _, depth, j, _, _ in upgrades:
+        values, _, fine = levels[depth]
+        saved.append((values[j].copy(), fine[j]))
+
+    def pack(count):
+        for i, (_, depth, j, updated, code) in enumerate(upgrades):
+            values, _, fine = levels[depth]
+            values[j], fine[j] = (updated, code) if i < count else saved[i]
+        return encode(levels, degree, step, growth)
+
+    hi = len(upgrades)
+    best = pack(hi)
+    if len(best) <= budget:
+        return best
+    lo, best = -1, None
+    while hi > lo + 1:
+        mid = (lo + hi) // 2
+        candidate = pack(mid)
+        if len(candidate) <= budget:
+            lo, best = mid, candidate
+        else:
+            hi = mid
+    return best
+
+
 def repair_slab(
-    blob, anchors, normal, low, high, *, budget, corrections=(), max_lift=8
+    blob,
+    anchors,
+    normal,
+    low,
+    high,
+    *,
+    budget,
+    corrections=(),
+    max_lift=8,
+    strategy="constant",
 ):
     """Try to open a prescribed slab without adding nodes or reading labels.
 
     Optional (node, local point, height, fine) corrections target larger leaves.
     For any remaining failures try lifting the constant by a small integer
-    number of quantisation steps. These proposals use floating point. Only
+    number of quantisation steps. "refine" also tries shifts at the finest
+    precision. "project" adds automatic point corrections on the slab.
+    "project_fine" always uses the finest precision for these projections.
+    All require a feasible initial constant lift in each failing leaf and spend
+    spare bytes to reduce whole-volume change. Proposals are numerical. Only
     return bytes if they fit and their actual decoded field passes the proof.
     """
+    if strategy not in ("constant", "refine", "project", "project_fine"):
+        raise ValueError("Unknown repair strategy")
     normal = tuple(map(index, normal))
     low, high, budget, max_lift = map(index, (low, high, budget, max_lift))
     if len(normal) != 3 or not any(normal) or low >= high or budget < 1 or max_lift < 0:
@@ -75,6 +227,7 @@ def repair_slab(
     grid = np.indices((degree + 1,) * 3, dtype=object)
     radius = sum(map(abs, normal))
     start = 0
+    upgrades = []
     for depth, (values, split, fine) in enumerate(levels):
         scale = 1 << depth
         for j in np.flatnonzero(~split):
@@ -84,21 +237,23 @@ def repair_slab(
             )
             if center + radius < low * scale or center - radius > high * scale:
                 continue
-            coeff = field.coeff[node].copy()
+            coeff = field.coeff[node]
             unit = step * 2 ** (depth * growth - int(fine[j]))
-            original = float(coeff[0])
-            for lift in range(max_lift + 1):
-                coeff[0] = original + lift * unit
-                if _slab_cell(
-                    coeff, grid, scale, center, normal, low, high, 100_000, 36
-                ):
-                    values[j, 0] += lift
-                    break
-            else:
+            cell = grid, scale, center, normal, low, high
+            lift = _lift(coeff, unit, max_lift, cell)
+            if lift is None:
                 return None
+            if strategy != "constant" and lift:
+                proposal = _upgrade(
+                    coeff, values[j], int(fine[j]), lift, unit, cell, strategy
+                )
+                if proposal is not None:
+                    gain, updated, code = proposal
+                    upgrades.append((gain, depth, j, updated, code))
+            values[j, 0] += lift
         start += len(values)
-    candidate = encode(levels, degree, step, growth)
-    if len(candidate) > budget:
+    candidate = _pack(levels, degree, step, growth, upgrades, budget)
+    if candidate is None:
         return None
     proof = certify_slab(candidate, anchors, normal, low, high)
     if proof is None:
@@ -111,27 +266,36 @@ def mean_square_change(before, after):
     a, b = AdaptiveField(before), AdaptiveField(after)
     if a.degree != b.degree or not np.array_equal(a.link, b.link):
         raise ValueError("Expected identical tree and polynomial degree")
-    powers = exponents(a.degree)
-    # Under the uniform probability measure, E[T_n] = 1/(1-n^2) for even n.
-    # Use 2 T_i T_j = T_(i+j) + T_|i-j| and independence of the three axes.
-    means = [
-        Fraction(0) if i % 2 else Fraction(1, 1 - i * i)
-        for i in range(2 * a.degree + 1)
-    ]
-    gram = np.array(
-        [
-            [(means[i + j] + means[abs(i - j)]) / 2 for i in range(a.degree + 1)]
-            for j in range(a.degree + 1)
-        ],
-        object,
-    )
     total = Fraction(0)
     changed = (a.link < 0) & (a.coeff != b.coeff).any(axis=1)
     for j in np.flatnonzero(changed):
-        use = a.coeff[j] != b.coeff[j]
-        pair, den = integers(np.stack([a.coeff[j, use], b.coeff[j, use]]))
-        delta = pair[1] - pair[0]
-        p = powers[use]
-        products = gram[p[:, None, :], p[None, :, :]].prod(axis=2)
-        total += (delta @ products @ delta) / (den**2 * 8 ** int(a.depth[j]))
+        total += _leaf_change(a.coeff[j], b.coeff[j], a.degree) / 8 ** int(a.depth[j])
     return total
+
+
+@lru_cache
+def _gram(degree):
+    # Under the uniform probability measure, E[T_n] = 1/(1-n^2) for even n.
+    # Use 2 T_i T_j = T_(i+j) + T_|i-j| and independence of the three axes.
+    means = [
+        Fraction(0) if i % 2 else Fraction(1, 1 - i * i) for i in range(2 * degree + 1)
+    ]
+    return np.array(
+        [
+            [(means[i + j] + means[abs(i - j)]) / 2 for i in range(degree + 1)]
+            for j in range(degree + 1)
+        ],
+        object,
+    )
+
+
+def _leaf_change(a, b, degree):
+    gram, powers = _gram(degree), exponents(degree)
+    use = a != b
+    if not use.any():
+        return Fraction(0)
+    pair, den = integers(np.stack([a[use], b[use]]))
+    delta = pair[1] - pair[0]
+    p = powers[use]
+    products = gram[p[:, None, :], p[None, :, :]].prod(axis=2)
+    return (delta @ products @ delta) / den**2

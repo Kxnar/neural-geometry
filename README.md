@@ -15,6 +15,10 @@ found it. Editing 13 of 5,279 octree leaves recovered **55% of the gap**
 for 83 extra bytes, still within 64 KiB. Sampled RMS error rose by 0.164%.
 [See the repair](https://kxnar.github.io/neural-geometry/demo/#repair) · [Replay it](docs/repair.md)
 
+[Automatic edits for a specified gap](docs/automatic-repair.md) recovered at
+least **60%** on the same plates. They cost 252 extra bytes and raised
+sampled RMS error by 0.105%. The comparison covers five development fits.
+
 In the wider example, a single polynomial joined two plates that started 0.05 units apart.
 The adaptive fit kept **74% of the gap**. An exact check bounds the widest
 empty band between the plates to within 0.000001 units on this example.
@@ -31,6 +35,7 @@ Use Python 3.10 or newer in a virtual environment. From the repository root, ins
 python -m pip install "torch>=2.5" --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e ".[dev]"
 python -m scripts.verify_clearance
+python -m scripts.compare_repairs
 python -m pytest -q tests/test_gap_witness.py tests/test_separation.py tests/test_repair.py
 python -m scripts.plot_thin_gap runs/gap.png
 ```

@@ -10,6 +10,10 @@ measures **0.008248 to 0.008249 units**, or 55.01% of the original width.
 The change cost 83 bytes within the same 64 KiB limit. This is a targeted repair of one public development fit
 (plate pair, seed 1000, index 0).
 
+A [follow-up on five fits](automatic-repair.md) chooses the edits automatically
+for a specified band. On these plates it proves at least **0.009 units** of
+clearance for 252 extra bytes. The images below show the original targeted edit.
+
 | Display grid | Stored adaptive field | After repair |
 |---|---|---|
 | ![Apparent gap on the grid](../demo/proofs/grid.png) | ![Orange strip inside the bridge](../demo/proofs/stored.png) | ![Green band in the gap](../demo/proofs/repaired.png) |
@@ -95,7 +99,8 @@ The plate orientation gives a target slab. In world coordinates it is
 
 The [repair routine](../neural_geometry/repair.py) keeps the tree fixed.
 It tests each intersecting leaf and, on failure, tries lifting its constant
-term one quantisation step at a time, up to 64 steps in this comparison.
+term by up to 64 quantisation steps in this comparison. Doubling and
+bisection find the first passing step.
 Raising a whole coarse cell to fix one corner is expensive in squared error.
 
 The targeted version first adjusts the coarse leaf containing the middle
@@ -133,6 +138,13 @@ the last hop in the distance bound, and uses exact rational convex weights.
 The resulting upper bound is less than 0.008249 units. All these checks
 apply to the same repaired bytes.
 
+Keep the four support coordinates in binary64. Each lies just inside a
+leaf, with field value about −10⁻¹⁰. Rounding the coordinates to binary32
+switches leaves at all four points. Even exact evaluation then gives
+positive values (0.00327 to 0.00531), so those rounded points cannot prove
+the upper bound.
+
 The check makes no claim about other features or an optimal edit.
-Exact signs refer to the polynomials with decoded binary32 coefficients. Rounded queries and texture interpolation
-can differ. The original display and measurements are still available.
+Exact signs refer to the polynomials with decoded binary32 coefficients.
+Rounded queries and texture interpolation can differ. The original display
+and measurements are still available.

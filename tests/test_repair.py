@@ -1,7 +1,7 @@
 """Independent checks of the tube, quantised edit and whole-volume integral."""
 
 from fractions import Fraction
-from itertools import product
+from itertools import islice, product
 
 import numpy as np
 import pytest
@@ -9,7 +9,15 @@ from numpy.polynomial.legendre import leggauss
 
 from neural_geometry import adaptive_chebyshev as ac
 from neural_geometry import repair, separation as sep
-from scripts.verify_clearance import PROOFS, stored, verify_narrow, verify_spheres
+from neural_geometry import thin_features as tf
+from scripts.compare_repairs import band, crossing, examples
+from scripts.verify_clearance import (
+    HEADER,
+    PROOFS,
+    stored,
+    verify_narrow,
+    verify_spheres,
+)
 
 
 def test_clipped_segment_against_face_intersections():
@@ -190,3 +198,91 @@ def test_saved_sphere_bounds():
     global_proof, adaptive_proof = verify_spheres()
     assert global_proof == sep.Separation(1, 1, 527, 277)
     assert adaptive_proof == sep.Separation(4341, 3645, 3814, 85)
+
+
+def test_clipped_probes_include_vertices_and_respect_sign():
+    # Include negative and vanishing components.
+    for normal in [(4, -3, 2), (-4, 0, 0), (0, 3, -2)]:
+        samples = repair._samples(5, normal, -2, 1)
+        assert (np.abs(samples) <= 1).all()
+        values = samples @ normal
+        assert values.min() == pytest.approx(-2)
+        assert values.max() == pytest.approx(1)
+        reverse = repair._samples(5, tuple(-x for x in normal), -1, 2)
+        np.testing.assert_allclose(samples, reverse, atol=1e-14)
+    tip = repair._samples(2, (4, -3, 2), 9, 10)
+    assert len(tip) and np.all(tip == [1, -1, 1])
+
+
+def test_automatic_neck_repair_and_byte_fallback():
+    # y² + z² - x² - 1/8, a solid neck centred on the x axis.
+    powers = ac.exponents(2).tolist()
+    row = np.zeros((1, len(powers)), np.int64)
+    row[0, 0] = 3
+    for axis, value in zip(np.eye(3, dtype=int) * 2, (-4, 4, 4)):
+        row[0, powers.index(axis.tolist())] = value
+    blob = ac.encode([(row, np.array([False]), np.array([0]))], 2, 0.125, 0)
+    anchors = [[-0.75, 0, 0], [0.75, 0, 0]]
+    args = anchors, [4, 0, 0], -1, 1
+    assert sep.certify_tube(blob, anchors, Fraction(1, 8))
+    assert sep.certify_slab(blob, *args) is None
+    plain, fine, projected = [
+        repair.repair_slab(blob, *args, budget=1024, strategy=mode)[0]
+        for mode in ("constant", "refine", "project")
+    ]
+    assert sep.certify_slab(projected, *args)
+    assert repair.mean_square_change(blob, plain) == Fraction(1, 16)
+    assert repair.mean_square_change(blob, fine) == Fraction(193, 1024) ** 2
+    assert repair.mean_square_change(blob, projected) < repair.mean_square_change(
+        blob, fine
+    )
+    assert len(projected) > len(plain)
+    # With no room to raise precision, the plain shift still fits exactly.
+    limited = repair.repair_slab(blob, *args, budget=len(plain), strategy="project")
+    assert limited[0] == plain
+    assert (
+        repair.repair_slab(blob, *args, budget=len(plain) - 1, strategy="project")
+        is None
+    )
+    assert (
+        repair.repair_slab(blob, *args, budget=1024, max_lift=1, strategy="project")
+        is None
+    )
+    with pytest.raises(ValueError, match="strategy"):
+        repair.repair_slab(blob, *args, budget=1024, strategy="unknown")
+
+
+def test_projection_on_all_archived_inputs():
+    # No supplied node, point, lift or code. Require both the promised width
+    # and a ceiling on the volume integral, independently of sampled errors.
+    limits = {
+        "plates": (8, "0.000002"),
+        "narrow": (21, "0.000014"),
+        "spheres": (1, "0.00000005"),
+    }
+    for name, shape, blob, width, budget in islice(examples(), 3):
+        anchors = np.vstack(tf.anchors(shape))
+        slab = band(anchors, shape["center"], width)
+        expected_edits, max_change = limits.pop(name)
+        fixed, proof = repair.repair_slab(
+            blob,
+            anchors,
+            *slab,
+            budget=budget - HEADER,
+            strategy="project",
+            max_lift=4096,
+        )
+        assert len(fixed) + HEADER <= 65536
+        a, b = ac.AdaptiveField(blob), ac.AdaptiveField(fixed)
+        assert proof.leaves == a.leaves == b.leaves
+        changed = np.flatnonzero((a.coeff != b.coeff).any(axis=1))
+        assert len(changed) == expected_edits and (a.link[changed] < 0).all()
+        assert 0 < repair.mean_square_change(blob, fixed) < Fraction(max_change) ** 2
+    assert not limits
+
+
+def test_small_plate_bridges():
+    for _, shape, blob, _, budget in islice(examples(), 3, None):
+        assert len(blob) + HEADER <= budget == 8192
+        anchors = np.vstack(tf.anchors(shape))
+        assert crossing(blob, anchors).upper < 0
