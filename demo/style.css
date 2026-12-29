@@ -74,6 +74,11 @@ footer { border-top: 1px solid var(--rule); padding: 12px 0 }
 .stops button { min-height: 32px; padding-inline: 0 }
 .stops button:first-child { justify-content: start }
 .stops button:last-child { justify-content: end }
+.clearance { display: flex; align-items: center; gap: 6px 20px; flex-wrap: wrap; font-size: 14px; margin-top: 12px }
+.clearance label { display: flex; gap: 7px; align-items: center; cursor: pointer; font-weight: 600; min-height: 32px }
+#band { margin: 0; width: 17px; height: 17px; accent-color: #09866a }
+.clearance b { font: 600 14px var(--mono) }
+.clearance span span { color: var(--muted) }
 #crossing .caption { color: var(--muted); margin: 14px 0 20px; font-size: 14px }
 #proof { scroll-margin: 24px }
 @media (max-width: 960px) {

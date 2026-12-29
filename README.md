@@ -8,6 +8,13 @@ Neural networks and polynomial fits for 3D signed distance fields under a 64 KiB
 
 Selected checkpoints from 768 CPU training steps. [Browser setup and checks](demo/live/README.md).
 
+## Does a narrow gap survive?
+
+At 64 KiB, one polynomial joined two plates that started 0.05 units apart.
+The adaptive fit kept **74% of the gap**. An exact check bounds the widest
+empty band between the plates to within 0.000001 units on this example.
+[Replay both proofs](docs/clearance.md) · [See the cutaway](https://kxnar.github.io/neural-geometry/demo/#crossing)
+
 ## Run it locally
 
 Open [demo/index.html](demo/index.html) from a copy of the repository. It works
@@ -18,7 +25,8 @@ Use Python 3.10 or newer in a virtual environment. From the repository root, ins
 ```bash
 python -m pip install "torch>=2.5" --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e ".[dev]"
-python -m pytest -q tests/test_gap_witness.py
+python -m scripts.verify_clearance
+python -m pytest -q tests/test_gap_witness.py tests/test_separation.py
 python -m scripts.plot_thin_gap runs/gap.png
 ```
 

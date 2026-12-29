@@ -12,6 +12,14 @@ function route(data, step, adaptive) {
     return {path, point, value, stopped: adaptive && step > limit};
 }
 
+// The stored affine projection on this y,z slice is c + a*y + b*z.
+// The certificate covers the full cube. This overlay only illustrates it.
+function slabSection(slab, left, right) {
+    const [c, a, b] = slab.section;
+    const edge = limit => [left, right].map(y => [y, (limit - c - a * y) / b]);
+    return [...edge(slab.high), ...edge(slab.low).reverse()];
+}
+
 function initCrossing(data) {
     const slider = $('#progress');
     const follow = $('#follow');
@@ -99,6 +107,16 @@ function initCrossing(data) {
             stroke([[0,y],[w,y]],1,'#8394ab',[3,5]);
         }
         if (cy > 10 && cy < h-10) label('Gap', w-12, cy, 'right');
+        if (adaptive && $('#band').checked) {
+            const band = slabSection(clearance, -cx/unit, (w-cx)/unit).map(project);
+            ctx.beginPath();
+            for (const [x,y] of band) ctx.lineTo(x,y);
+            ctx.closePath();
+            ctx.fillStyle = '#11b78c40';
+            ctx.fill();
+            stroke(band.slice(0,2), 1, '#139b79');
+            stroke(band.slice(2), 1, '#139b79');
+        }
         const ahead = route(data, total, adaptive).path.map(project);
         stroke(ahead, 2, '#e4f1ff', [4,5]);
         stroke(path.map(project), 6, '#102941');
@@ -151,6 +169,7 @@ function initCrossing(data) {
         draw();
         animation = requestAnimationFrame(advance);
     };
+    $('#band').onchange = draw;
     slider.onpointerdown = slider.oninput = pause;
     document.querySelectorAll('.stops button').forEach((button,i) => {
         button.onclick = () => {

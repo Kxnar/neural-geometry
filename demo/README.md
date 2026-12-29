@@ -57,7 +57,11 @@ small features, so the page reports the connectivity tests separately.
 
 [The side cuts](index.html#crossing) show the plane through the centres of the
 first two plates and the bend used in the [exact test](../tests/test_gap_witness.py).
-The path belongs to the global polynomial. The network has a grid check only.
+The path belongs to the global polynomial. The green band shows the independent
+[separation proof](../docs/clearance.md) for the first adaptive fit. Run
+`python -m scripts.verify_clearance` after any export. The plane and witness
+coordinates in [clearance.js](clearance.js) are tied to those stored fields.
+The network has a grid check only.
 
 Run `python -m scripts.export_bridge` to rebuild both cuts and
 [the path data](bridge-data.js). The exporter checks the two display grids

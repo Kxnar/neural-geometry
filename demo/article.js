@@ -36,7 +36,7 @@ function describe(index) {
         '65,536 uniform test points'
     ][index];
     $('#finding').textContent = [
-        'The global polynomial bridges the gap along a certified path. The network also shows a bridge on the grid despite its lower RMS error.',
+        'The global polynomial joins the plates. The adaptive fit keeps 74% of the gap open. The network shows a bridge on the grid despite its lower RMS error.',
         'Both the global polynomial and the network bridge the gap on the display grid.',
         'All three fits preserve the gap on the display grid.'
     ][index];
@@ -48,7 +48,7 @@ function describe(index) {
         const model = models[i-1];
         const status = model?.gap ?? 'open';
         const verdict = {open:'Gap open',closed:'Gap closed',undecided:'Undecided'}[status];
-        const evidence = ['Original shape', index ? 'Grid test' : 'Exact path', 'Numerical bounds', 'Grid test'][i];
+        const evidence = ['Original shape', index ? 'Grid test' : 'Exact path', index ? 'Numerical bounds' : 'Exact separation', 'Grid test'][i];
         const error = model ? 'RMS ' + model.rms.toFixed(4) : 'Width ' + Number(gap.toFixed(3));
         figure.innerHTML = `<div class="scene"></div><figcaption><h3>${name}</h3>
           <div class="metrics"><b class="${status}" title="${evidence}">${verdict}</b><span>${error}</span></div></figcaption>`;

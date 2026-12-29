@@ -11,6 +11,7 @@
   <script defer src="render.js"></script>
   <script defer src="article.js"></script>
   <script defer src="bridge-data.js"></script>
+  <script defer src="clearance.js"></script>
   <script defer src="bridge.js"></script>
 </head>
 <body>
@@ -71,7 +72,7 @@
         </figcaption>
       </figure>
       <figure>
-        <canvas id="adaptive-cut" role="img" aria-label="Side view of the adaptive polynomial. The route stops at the edge of the lower plate."></canvas>
+        <canvas id="adaptive-cut" role="img" aria-label="Side view of the adaptive polynomial. The route stops at the edge of the lower plate. A green band runs through the empty gap."></canvas>
         <figcaption>
           <h3>Adaptive polynomial</h3>
           <span id="adaptive-state"></span>
@@ -88,12 +89,17 @@
         </div>
       </div>
     </div>
-    <p class="caption">The adaptive marker stops at the last inside sample. The next field value is <span id="outside"></span>.</p>
+    <div class="clearance">
+      <label><input id="band" type="checkbox" checked> Show empty band</label>
+      <span>Widest band <b>0.037003–0.037004</b> <span>of 0.05</span></span>
+    </div>
+    <p class="caption">The dashed lines mark the original gap. The green band crosses the entire adaptive field, including the parts outside this slice. The marker stops at the last inside sample before the field reaches <span id="outside"></span>.</p>
   </section>
   <article id="method">
     <h2 id="proof">Connectivity checks</h2>
     <p>For the first plate pair, the <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/field-results.md">exact path test</a> bounds the global polynomial above by <span id="ceiling"></span> along both segments. The entire path lies inside the fit.</p>
-    <p>Adaptive fits use floating-point cell bounds without a general rounding guarantee. Other global fits and all networks use grid connectivity, which can miss thin bridges.</p>
+    <p>In the adaptive fit, any path between the plate centres must cross the empty band. The <a href="https://github.com/Kxnar/neural-geometry/blob/main/docs/clearance.md">exact check</a> covers all 1,569 cells that touch it. Four points inside the plates rule out a wider band than 0.037004 in any direction.</p>
+    <p>For the other two examples, adaptive fits use floating-point cell bounds without a general rounding guarantee. The remaining global fits and all networks use grid connectivity, which can miss thin bridges.</p>
     <details>
       <summary>Models and sampling</summary>
       <p>Global Chebyshev fit with 25 coefficients per axis, adaptive piecewise polynomials and a sine network with two hidden layers trained for 10,000 steps. RMS errors use 65,536 uniform points from the full decoders.</p>

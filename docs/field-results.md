@@ -6,8 +6,8 @@ All three fits in the [plate example](../README.md) fit in 64 KiB each. The glob
 
 The [network](../demo/README.md) had an RMS error of 0.0015 on the same points.
 Neighbouring grid samples formed a bridge, but that check only describes the sampled
-grid and can miss a thin connection. The adaptive fit kept the first gap open in
-the numerical test. For the narrower gap the result was `undecided`. The [demo
+grid and can miss a thin connection. For the first gap an [exact check](clearance.md) proves that the
+widest empty band in the adaptive fit is between 0.037003 and 0.037004 units. For the narrower gap the result was `undecided`. The [demo
 data](../demo/fields.js) include the error and connectivity result for each fit.
 
 ## Why RMS is not enough
